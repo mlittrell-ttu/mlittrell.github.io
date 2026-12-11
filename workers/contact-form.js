@@ -3,7 +3,8 @@
 // The destination address is set on the EMAIL binding in Cloudflare, not here,
 // so it never appears in the site or this code.
 
-const ALLOWED_ORIGINS = ['https://teachapps.org', 'https://www.teachapps.org', 'null'];
+// raw.githack.com is allowed while testing branches; remove it after launch.
+const ALLOWED_ORIGINS = ['https://teachapps.org', 'https://www.teachapps.org', 'null', 'https://raw.githack.com'];
 const TOPICS = { problem: 'A problem', idea: 'An app idea', other: 'Something else' };
 const MIN_SECONDS = 3;        // people take longer than this to write a message
 const WAIT_SECONDS = 60;      // one message per visitor per minute
