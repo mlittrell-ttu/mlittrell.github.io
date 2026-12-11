@@ -10,7 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Contact · Teacher Apps</title>
-<meta name="description" content="Report a problem, suggest an app, or send a note to the Teach Apps team.">
+<meta name="description" content="Report a problem, suggest an app, or send a note about Teach Apps.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
 
 <style>
@@ -504,8 +504,8 @@ a:hover { color: var(--focus); }
 <main class="wrap">
   <section class="ct">
     <div>
-      <h1>Get in touch</h1>
-      <p class="lede">Questions, problems, and ideas for new apps are all welcome. Every message goes straight to Michael.</p>
+      <h1>Get in touch.</h1>
+      <p class="lede">Questions, problems, and ideas for new apps and features are always welcome.</p>
       <ul class="ct-points">
         <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E8F68" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><strong>Found a problem?</strong>Say which app, what you clicked, and what happened.</span></li>
         <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E8F68" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span><strong>Have an idea?</strong>Describe the tool you wish you had and who would use it.</span></li>
@@ -533,7 +533,7 @@ a:hover { color: var(--focus); }
             <textarea id="message" name="message" required maxlength="5000"></textarea>
           </div>
           <div>
-            <label for="email">Your email <span class="opt">(optional, so Michael can reply)</span></label>
+            <label for="email">Your email <span class="opt">(optional, for a reply)</span></label>
             <input type="email" id="email" name="email" autocomplete="email" maxlength="200">
           </div>
           <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
@@ -542,7 +542,7 @@ a:hover { color: var(--focus); }
             <button class="btn btn-primary" type="submit" id="send">Send message</button>
             <span class="status" id="status" role="status" aria-live="polite"></span>
           </div>
-          <p class="hint">This form is the one place the site sends anything over the internet, and it only goes to Michael's inbox.</p>
+          <p class="hint">This form is the one place the site sends anything over the internet, and it only goes to the Teach Apps inbox.</p>
         </div>
       </form>
     </div>
@@ -581,7 +581,7 @@ a:hover { color: var(--focus); }
         .then(function (res) {
           if (res.ok) {
             var keep = panel.innerHTML;
-            panel.innerHTML = '<div class="done"><span class="tick"></span><h2>Thanks, your message was sent.</h2><p>' + (email.value ? 'Michael will reply to ' + email.value.replace(/[<>&]/g, '') + '.' : 'You did not leave an email, so there will be no reply.') + '</p><button type="button" id="again">Send another message</button></div>';
+            panel.innerHTML = '<div class="done"><span class="tick"></span><h2>Thanks, your message was sent.</h2><p>' + (email.value ? 'A reply will go to ' + email.value.replace(/[<>&]/g, '') + '.' : 'You did not leave an email, so there will be no reply.') + '</p><button type="button" id="again">Send another message</button></div>';
             panel.querySelector('.tick').innerHTML = document.querySelector('.ct-points svg').outerHTML.replace(/20/g, '32');
             document.getElementById('again').onclick = function () { location.reload(); };
             panel.querySelector('h2').setAttribute('tabindex', '-1'); panel.querySelector('h2').focus();
