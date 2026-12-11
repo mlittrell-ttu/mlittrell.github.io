@@ -161,6 +161,21 @@ footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875r
 }
 .answer.shown { border: 1px solid var(--app); background: var(--app); color: #FFFFFF; }
 .bar-spacer { flex: 1; }
+/* "On paper": the same problem written the way students would work it by hand */
+.paper { min-width: 120px; min-height: 60px; padding: 6px 16px 8px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.ptab { display: grid; column-gap: 0.3em; justify-items: center; align-items: end; font-size: 1.125rem; font-weight: 700; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ptab .c { min-width: 0.75em; text-align: center; }
+.ptab .sign { min-width: 1em; color: var(--ink-2); }
+.ptab.wide { column-gap: 0.7em; }
+.ptab .mk { font-size: 0.8125rem; line-height: 1.2; min-height: 0.9rem; color: var(--app); font-weight: 700; white-space: nowrap; }
+.ptab .rule { grid-column: 1 / -1; justify-self: stretch; height: 2px; background: var(--ink); margin: 2px 0 3px; }
+.ptab s { color: #9AA6A4; text-decoration-thickness: 2px; }
+.ptab .ans { color: var(--app-dark); }
+.ptab .new { color: var(--app-dark); }
+.ptab .over { border-top: 2px solid var(--ink); }
+.ptab .paren { font-weight: 400; font-size: 1.375rem; line-height: 1; color: var(--ink-2); }
+.ptab sup { font-size: 0.65rem; color: var(--app); margin-right: 1px; vertical-align: 0.5em; }
+.paper-empty { font-size: 0.875rem; font-weight: 400; color: var(--field-edge); }
 .bar-end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .bar-end small { font-size: 0.8125rem; color: var(--ink-2); }
 
@@ -403,6 +418,9 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     <div class="field">Answer
       <output class="answer" id="answer" aria-live="polite">?</output>
     </div>
+    <div class="field">On paper
+      <div class="paper" id="paper" aria-live="polite"></div>
+    </div>
     <span class="bar-spacer"></span>
     <div class="bar-end">
       <small>Numbers from 0 to 999</small>
@@ -464,7 +482,7 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     landing: $('landing'), calc: $('calc'), mat: $('mat'),
-    a: $('in-a'), b: $('in-b'), op: $('in-op'), answer: $('answer'),
+    a: $('in-a'), b: $('in-b'), op: $('in-op'), answer: $('answer'), paper: $('paper'),
     list: $('step-list'), chip: $('step-chip'), back: $('back-btn'), next: $('next-btn'),
     sep: $('crumb-sep'), here: $('crumb-here')
   };
@@ -561,6 +579,98 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     return { a: a, b: b };
   }
 
+  /* ---------- ON PAPER: the written method, step by step ---------- */
+  // cells: right-aligned strings, padded to width w
+  function cellsOf(v, w) { var d = String(v).split(''); while (d.length < w) d.unshift(''); return d; }
+  function ptab(w, rows, label, cls) {
+    var html = '<div class="ptab' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + esc(label) + '" style="grid-template-columns: 1em repeat(' + w + ', auto)">';
+    rows.forEach(function (r) {
+      if (r.rule) { html += '<span class="rule"></span>'; return; }
+      html += '<span class="' + (r.mk ? 'mk' : 'sign') + '">' + (r.sign || '') + '</span>';
+      r.cells.forEach(function (c) { html += '<span class="c' + (r.mk ? ' mk' : '') + (r.cls ? ' ' + r.cls : '') + '">' + (c === '' ? '&nbsp;' : c) + '</span>'; });
+    });
+    return html + '</div>';
+  }
+
+  // Addition. phase 0: just the problem; 1: ones done; 2: tens done; 3: answer.
+  function addPaper(a, b, phase) {
+    var A = digits(a), B = digits(b), w = 3;
+    var c1 = A.o + B.o >= 10 ? 1 : 0, c2 = A.t + B.t + c1 >= 10 ? 1 : 0;
+    var sum = cellsOf(a + b, w);
+    var ans = ['', '', ''];
+    if (phase >= 1) ans[2] = sum[2];
+    if (phase >= 2) ans[1] = sum[1];
+    if (phase >= 3) ans = sum;
+    var marks = ['', phase >= 1 && c1 ? '1' : '', ''];
+    if (phase >= 2 && c2) marks[0] = '1';
+    return ptab(w, [
+      { mk: true, cells: marks },
+      { cells: cellsOf(a, w) },
+      { sign: '+', cells: cellsOf(b, w) },
+      { rule: true },
+      { cells: ans, cls: 'ans' }
+    ], a + ' plus ' + b + ' written in columns');
+  }
+
+  // Subtraction. top: original digits (some crossed out), marks: new values written above.
+  function subPaper(a, b, marks, struck, done) {
+    var w = 3, top = cellsOf(a, w), keys = ['h', 't', 'o'];
+    var topCells = top.map(function (d, i) { return struck[keys[i]] && d !== '' ? '<s>' + d + '</s>' : d; });
+    var markCells = keys.map(function (k) {
+      var list = marks[k] || [];
+      return list.map(function (m, j) { return j < list.length - 1 ? '<s>' + m + '</s>' : m; }).join(' ');
+    });
+    var diff = a - b, ans = done ? cellsOf(diff, w) : ['', '', ''];
+    return ptab(w, [
+      { mk: true, cells: markCells },
+      { cells: topCells },
+      { sign: '−', cells: cellsOf(b, w) },
+      { rule: true },
+      { cells: ans, cls: 'ans' }
+    ], a + ' minus ' + b + ' written in columns', 'wide');
+  }
+
+  // Multiplication with the standard method: one row for each digit of the smaller number.
+  function mulPaper(a, b, phase) {
+    var top = Math.max(a, b), bot = Math.min(a, b), w = 3;
+    var bo = bot % 10, bt = Math.floor(bot / 10);
+    var rows = [{ cells: cellsOf(top, w) }, { sign: '×', cells: cellsOf(bot, w) }, { rule: true }];
+    if (phase >= 1) {
+      rows.push({ cells: cellsOf(top * bo, w), cls: bt ? '' : (phase >= 2 ? 'ans' : '') });
+      if (bt) rows.push({ sign: '+', cells: cellsOf(top * bt * 10, w) });
+      if (bt && phase >= 2) { rows.push({ rule: true }); rows.push({ cells: cellsOf(top * bot, w), cls: 'ans' }); }
+    }
+    return ptab(w, rows, a + ' times ' + b + ' written in columns');
+  }
+
+  // Division as short division: divisor ) dividend, answer on top, carried remainders as small numbers.
+  function divPaper(a, b, upTo, final) {
+    var ds = String(a).split('').map(Number), n = ds.length;
+    var q = [], carry = [], r = 0;
+    ds.forEach(function (d, i) {
+      var cur = r * 10 + d;
+      q.push(Math.floor(cur / b));
+      r = cur % b;
+      carry.push(r);
+    });
+    var started = false;
+    var qCells = q.map(function (x, i) {
+      if (i > upTo) return '';
+      if (x === 0 && !started && i < n - 1) return '';
+      started = true; return String(x);
+    });
+    var dCells = ds.map(function (d, i) {
+      var c = i > 0 && i - 1 <= upTo && carry[i - 1] ? '<sup>' + carry[i - 1] + '</sup>' : '';
+      return c + d;
+    });
+    var rem = carry[n - 1];
+    var html = '<div class="ptab" role="img" aria-label="' + a + ' divided by ' + b + ' written as short division" style="grid-template-columns: auto auto repeat(' + n + ', auto) auto">';
+    html += '<span></span><span></span>' + qCells.map(function (c) { return '<span class="c ans">' + (c || '&nbsp;') + '</span>'; }).join('') +
+      '<span class="c ans" style="padding-left:6px;font-size:0.9375rem">' + (final && rem ? 'R ' + rem : '&nbsp;') + '</span>';
+    html += '<span class="c">' + b + '</span><span class="paren">)</span>' + dCells.map(function (c) { return '<span class="c over">' + c + '</span>'; }).join('') + '<span></span>';
+    return html + '</div>';
+  }
+
   /* ---------- ADD ---------- */
   function addSteps(a, b) {
     // Use the blocks exactly as built, so a mat with 12 units still shows 12 units.
@@ -586,17 +696,17 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
         return html + '</div>';
       };
     }
-    steps.push({ label: 'Push the blocks together, column by column', draw: draw(snap()) });
+    steps.push({ label: 'Push the blocks together, column by column', draw: draw(snap()), paper: addPaper(a, b, 0) });
     ['o', 't'].forEach(function (k, i) {
       var up = i === 0 ? 't' : 'h';
       while (cols[k].length >= 10) {
-        steps.push({ label: 'Bundle ten ' + (k === 'o' ? 'ones into a rod' : 'tens into a flat'), draw: draw(snap(), { bundle: k }) });
+        steps.push({ label: 'Bundle ten ' + (k === 'o' ? 'ones into a rod' : 'tens into a flat'), draw: draw(snap(), { bundle: k }), paper: addPaper(a, b, k === 'o' ? 1 : 2) });
         cols[k] = cols[k].slice(10);
         cols[up] = cols[up].concat(['']);
       }
     });
-    steps.push({ label: 'Read the answer', draw: draw(snap(), { final: true }), answer: String(a + b) });
-    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps };
+    steps.push({ label: 'Read the answer', draw: draw(snap(), { final: true }), answer: String(a + b), paper: addPaper(a, b, 3) });
+    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps, paper: addPaper(a, b, 0) };
   }
 
   /* ---------- SUBTRACT ---------- */
@@ -658,12 +768,18 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     }
 
     var traded = false;
+    var marks = { h: [], t: [], o: [] }, struck = {};
+    function paperNow(done) { return subPaper(a, b, { h: marks.h.slice(), t: marks.t.slice(), o: marks.o.slice() }, Object.assign({}, struck), done); }
     function trade(fromK, toK, label, note) {
       var before = { from: cols[fromK].length, to: cols[toK].length };
       cols[fromK].pop();
       for (var i = 0; i < 10; i++) cols[toK].push('out');
       traded = true;
-      steps.push({ label: label, draw: draw(snap(), { trade: { from: fromK, to: toK, before: before, note: note } }) });
+      // On paper: cross out the old digit and write the new amount above it.
+      struck[fromK] = true; struck[toK] = true;
+      marks[fromK].push(String(cols[fromK].length));
+      marks[toK].push(String(cols[toK].length));
+      steps.push({ label: label, draw: draw(snap(), { trade: { from: fromK, to: toK, before: before, note: note } }), paper: paperNow(false) });
     }
     function was(n, one, many) { return (n === 1 ? 'was only 1 ' + one : (n === 0 ? 'were no ' + many : 'were only ' + n + ' ' + many)); }
 
@@ -690,9 +806,9 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
       for (var i = cols[p.k].length - n; i < cols[p.k].length; i++) cols[p.k][i] = 'gone';
       if (n) parts.push(plural(n, p.word, p.words));
     });
-    steps.push({ label: parts.length ? 'Take away ' + joinWords(parts) : 'Take away nothing, since the second number is 0', draw: draw(snap(), { take: true, traded: traded }) });
-    steps.push({ label: 'Read what is left', draw: draw(snap(), { final: true, traded: traded }), answer: String(a - b) });
-    return { first: 'Build ' + a + ' on the mat. ' + b + ' is the amount to take away.', steps: steps };
+    steps.push({ label: parts.length ? 'Take away ' + joinWords(parts) : 'Take away nothing, since the second number is 0', draw: draw(snap(), { take: true, traded: traded }), paper: paperNow(false) });
+    steps.push({ label: 'Read what is left', draw: draw(snap(), { final: true, traded: traded }), answer: String(a - b), paper: paperNow(true) });
+    return { first: 'Build ' + a + ' on the mat. ' + b + ' is the amount to take away.', steps: steps, paper: subPaper(a, b, {}, {}, false) };
   }
 
   function joinWords(arr) {
@@ -803,17 +919,17 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     if (!mulCanGroups(a, b)) state.mulView = 'rect';
     var steps = [];
     if (state.mulView === 'rect') {
-      steps.push({ label: 'Mark ' + a + ' across the top and ' + b + ' down the side', draw: mulRectDraw(a, b, 'mark') });
-      steps.push({ label: 'Fill the rectangle with blocks', draw: mulRectDraw(a, b, 'fill') });
-      steps.push({ label: 'Count each kind of block', draw: mulRectDraw(a, b, 'count') });
-      steps.push({ label: 'Bundle tens and add it all up', draw: mulRectDraw(a, b, 'final'), answer: String(a * b) });
+      steps.push({ label: 'Mark ' + a + ' across the top and ' + b + ' down the side', draw: mulRectDraw(a, b, 'mark'), paper: mulPaper(a, b, 0) });
+      steps.push({ label: 'Fill the rectangle with blocks', draw: mulRectDraw(a, b, 'fill'), paper: mulPaper(a, b, 0) });
+      steps.push({ label: 'Count each kind of block', draw: mulRectDraw(a, b, 'count'), paper: mulPaper(a, b, 1) });
+      steps.push({ label: 'Bundle tens and add it all up', draw: mulRectDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(a, b, 2) });
     } else {
       var k = a <= 9 ? a : b, m = a <= 9 ? b : a;
-      steps.push({ label: 'Make ' + plural(k, 'group', 'groups') + ' of ' + m, draw: mulGroupsDraw(a, b, 'make') });
-      steps.push({ label: 'Count each kind of block', draw: mulGroupsDraw(a, b, 'count') });
-      steps.push({ label: 'Bundle tens and add it all up', draw: mulGroupsDraw(a, b, 'final'), answer: String(a * b) });
+      steps.push({ label: 'Make ' + plural(k, 'group', 'groups') + ' of ' + m, draw: mulGroupsDraw(a, b, 'make'), paper: mulPaper(a, b, 0) });
+      steps.push({ label: 'Count each kind of block', draw: mulGroupsDraw(a, b, 'count'), paper: mulPaper(a, b, 1) });
+      steps.push({ label: 'Bundle tens and add it all up', draw: mulGroupsDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(a, b, 2) });
     }
-    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps };
+    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps, paper: mulPaper(a, b, 0) };
   }
 
   /* ---------- DIVIDE (share into groups) ---------- */
@@ -846,14 +962,16 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
         return html;
       };
     }
-    steps.push({ label: 'Make ' + plural(b, 'empty group', 'empty groups'), draw: draw(snap()) });
+    var nd = String(a).length;
+    function pIdx(i) { return i - (3 - nd); }   // place index (h=0, t=1, o=2) to digit position in a
+    steps.push({ label: 'Make ' + plural(b, 'empty group', 'empty groups'), draw: draw(snap()), paper: divPaper(a, b, -1, false) });
     PLACES.forEach(function (p, i) {
       var n = pool[p.k];
       if (n >= b) {
         var each = Math.floor(n / b);
         groups.forEach(function (G) { G[p.k] += each; });
         pool[p.k] = n - each * b;
-        steps.push({ label: 'Deal out the ' + p.words + ', ' + each + ' to each group', draw: draw(snap()) });
+        steps.push({ label: 'Deal out the ' + p.words + ', ' + each + ' to each group', draw: draw(snap()), paper: divPaper(a, b, pIdx(i), false) });
       }
       var r = pool[p.k];
       if (r > 0 && p.k !== 'o') {
@@ -863,12 +981,13 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
         steps.push({
           label: 'Break the leftover ' + plural(r, p.word, p.words) + ' into ' + (r * 10) + ' ' + lower.words,
           draw: draw(snap(), { note: plural(r, p.one, p.many) + ' can’t go to every group, so ' + (r === 1 ? 'it becomes' : 'they become') + ' ' + (r * 10) + ' ' + lower.many + '.' })
+          , paper: divPaper(a, b, pIdx(i), false)
         });
       }
     });
     var q = val(groups[0]), rem = val(pool);
-    steps.push({ label: rem ? 'Read one group and what is left over' : 'Read one group', draw: draw(snap(), { final: true }), answer: q + (rem ? ' R ' + rem : '') });
-    return { first: 'Build ' + a + ' on the mat. Share it into ' + plural(b, 'group', 'groups') + '.', steps: steps };
+    steps.push({ label: rem ? 'Read one group and what is left over' : 'Read one group', draw: draw(snap(), { final: true }), answer: q + (rem ? ' R ' + rem : ''), paper: divPaper(a, b, nd - 1, true) });
+    return { first: 'Build ' + a + ' on the mat. Share it into ' + plural(b, 'group', 'groups') + '.', steps: steps, paper: divPaper(a, b, -1, false) };
   }
 
   function describe(n) {
@@ -883,7 +1002,7 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     if (pr.error) return { error: pr.error };
     var fn = { add: addSteps, sub: subSteps, mul: mulSteps, div: divSteps }[state.op];
     var p = fn(pr.a, pr.b);
-    return { steps: [{ label: p.first, build: true }].concat(p.steps) };
+    return { steps: [{ label: p.first, build: true, paper: p.paper }].concat(p.steps) };
   }
 
   /* ---------- render ---------- */
@@ -907,6 +1026,9 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     el.b.classList.toggle('active', building && state.target === 'b');
     el.a.parentNode.classList.toggle('active-field', building && state.target === 'a');
     el.b.parentNode.classList.toggle('active-field', building && state.target === 'b');
+
+    // on paper
+    el.paper.innerHTML = pl.error ? '<span class="paper-empty">Shows up once the<br>problem is ready</span>' : (cur.paper || '');
 
     // mat
     el.mat.innerHTML = cur.build ? buildMat() : cur.draw();
