@@ -138,6 +138,12 @@ footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875r
   font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums;
 }
 .num-input::placeholder { color: #B9C2C0; font-weight: 700; }
+/* While building, the number box you pick is the one the mat shows. */
+.num-input.active { border: 2px solid var(--app); padding: 0 15px; background: #FFFFFF; box-shadow: 0 0 0 4px var(--app-bg); }
+.num-input.active:focus-visible { outline: none; }
+.field.active-field { color: var(--app-dark); }
+.mat-label { font-size: 0.9375rem; color: var(--ink-2); }
+.mat-label strong { color: var(--ink); }
 .op-select {
   appearance: none; -webkit-appearance: none;
   width: 104px; height: 60px; border: 1px solid var(--app); border-radius: 14px; padding: 0 40px 0 22px;
@@ -502,23 +508,17 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
   /* ---------- the build step (step 1 for every operation) ---------- */
   function buildMat() {
     var opName = OPS[state.op].name.toLowerCase();
+    var who = state.target;
+    var whoName = who === 'a' ? 'first' : 'second';
     var html = '<div class="mat-top">' +
-      '<span class="seg-label" id="target-label">Blocks go to</span>' +
-      '<div class="seg" role="group" aria-labelledby="target-label">' +
-        '<button type="button" data-target="a" aria-pressed="' + (state.target === 'a') + '">First number' + (state.aSet ? ' · ' + val(state.a) : '') + '</button>' +
-        '<button type="button" data-target="b" aria-pressed="' + (state.target === 'b') + '">Second number' + (state.bSet ? ' · ' + val(state.b) : '') + '</button>' +
-      '</div>' +
-      legend([['fill', 'First number'], ['out', 'Second number']]) +
+      '<span class="mat-label">Showing the <strong>' + whoName + ' number</strong>. Pick the other number box to switch.</span>' +
       '<span class="mat-note">Tap a block on the mat to take it off</span>' +
       '</div><div class="columns">';
     PLACES.forEach(function (p) {
-      var items = rep('a', state.a[p.k]).split('').concat(rep('b', state.b[p.k]).split('')).filter(Boolean);
-      var classes = items.map(function (w) { return w === 'a' ? '' : 'out'; });
-      var count = state.a[p.k] + state.b[p.k];
-      html += column(p, String(count), pile(p.k, classes, {
-        btn: function (i) {
-          var who = items[i];
-          return 'data-remove="' + who + p.k + '" aria-label="Take off one ' + p.one + ' from the ' + (who === 'a' ? 'first' : 'second') + ' number"';
+      var n = state[who][p.k];
+      html += column(p, String(n), pile(p.k, fill(n), {
+        btn: function () {
+          return 'data-remove="' + who + p.k + '" aria-label="Take off one ' + p.one + ' from the ' + whoName + ' number"';
         }
       }));
     });
@@ -853,6 +853,11 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     el.answer.textContent = last && cur.answer ? cur.answer : '?';
     el.answer.classList.toggle('shown', !!(last && cur.answer));
     el.here.textContent = OPS[state.op].name;
+    var building = !!cur.build;
+    el.a.classList.toggle('active', building && state.target === 'a');
+    el.b.classList.toggle('active', building && state.target === 'b');
+    el.a.parentNode.classList.toggle('active-field', building && state.target === 'a');
+    el.b.parentNode.classList.toggle('active-field', building && state.target === 'b');
 
     // mat
     el.mat.innerHTML = cur.build ? buildMat() : cur.draw();
@@ -922,9 +927,17 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     if (clean !== input.value) input.value = clean;
     state[which + 'Set'] = clean !== '';
     state[which] = digits(clean === '' ? 0 : +clean);
+    state.target = which;
     state.step = 0;
     render();
   }
+  function pick(which) {
+    if (state.target === which) return;
+    state.target = which;
+    render();
+  }
+  el.a.addEventListener('focus', function () { pick('a'); });
+  el.b.addEventListener('focus', function () { pick('b'); });
   el.a.addEventListener('input', function () { onType('a', el.a); });
   el.b.addEventListener('input', function () { onType('b', el.b); });
   el.op.addEventListener('change', function () { state.op = el.op.value; state.step = 0; render(); });
@@ -932,7 +945,6 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
   el.mat.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
-    if (t.dataset.target) { state.target = t.dataset.target; render(); return; }
     if (t.dataset.add) {
       var n = state[state.target];
       var p = PLACES.filter(function (x) { return x.k === t.dataset.add; })[0];
