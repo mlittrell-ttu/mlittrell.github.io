@@ -209,7 +209,8 @@ footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875r
 .col-name strong { font-size: 1rem; }
 .col-name span { font-size: 0.8125rem; color: var(--ink-2); }
 .col-count { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.col-body { flex: 1; min-height: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.col-body { flex: 1; min-height: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.col-body .pile { min-height: 64px; }
 .col-body p.small { font-size: 0.8125rem; color: var(--ink-2); flex: none; }
 
 .hint { flex: none; padding: 12px 14px; border-radius: 14px; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; line-height: 1.45; }
@@ -321,6 +322,7 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
 .step.now { background: var(--app-bg); color: var(--ink); }
 .step.now .dot { border-color: var(--app); background: var(--app); color: #FFFFFF; }
 .step.now .txt { font-weight: 600; }
+.step .detail { display: block; margin-top: 6px; font-weight: 400; font-size: 0.875rem; line-height: 1.45; color: var(--app-dark); }
 .notice { padding: 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.9375rem; color: var(--ink); }
 .steps-spacer { flex: 1; min-height: 8px; }
 .steps-nav { display: flex; gap: 10px; }
@@ -688,8 +690,6 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
           var hot = opts.bundle === p.k;
           var ghost = opts.bundle && PLACES[PLACES.indexOf(p) + 1] && PLACES[PLACES.indexOf(p) + 1].k === opts.bundle;
           var body = pile(p.k, c[p.k], { bundle: hot, extra: ghost ? block(KIND[p.k], 'ghost') : '' });
-          if (ghost) body += '<p class="small">The dashed spot is where the new ' + p.word + ' will go.</p>';
-          if (hot) body += hint('Ten ' + PLACES[PLACES.indexOf(p)].words + ' make one ' + PLACES[PLACES.indexOf(p) - 1].word + '. Press Next to bundle them into a ' + PLACES[PLACES.indexOf(p) - 1].one + '.');
           if (opts.final && p.k === 'o') body += '<div style="flex:1"></div>' + hint(a + ' + ' + b + ' = <strong>' + (a + b) + '</strong>');
           html += column(p, String(c[p.k].length), body, { hot: hot });
         });
@@ -700,7 +700,9 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     ['o', 't'].forEach(function (k, i) {
       var up = i === 0 ? 't' : 'h';
       while (cols[k].length >= 10) {
-        steps.push({ label: 'Bundle ten ' + (k === 'o' ? 'ones into a rod' : 'tens into a flat'), draw: draw(snap(), { bundle: k }), paper: addPaper(a, b, k === 'o' ? 1 : 2) });
+        steps.push({ label: 'Bundle ten ' + (k === 'o' ? 'ones into a rod' : 'tens into a flat'),
+          detail: k === 'o' ? 'Ten ones make one ten. The dashed box shows the ten ones, and the dashed spot in the tens column is where the new rod will go.' : 'Ten tens make one hundred. The dashed box shows the ten rods, and the dashed spot in the hundreds column is where the new flat will go.',
+          draw: draw(snap(), { bundle: k }), paper: addPaper(a, b, k === 'o' ? 1 : 2) });
         cols[k] = cols[k].slice(10);
         cols[up] = cols[up].concat(['']);
       }
@@ -757,8 +759,6 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
             wrapLast: tr && tr.to === p.k ? 10 : 0,
             extra: tr && tr.from === p.k ? block(KIND[p.k], 'emptied traded-from') : ''
           });
-          if (tr && tr.from === p.k) body += '<p class="small">The dashed outline is the ' + p.word + ' that was traded.</p>';
-          if (tr && tr.to === p.k) body += '<p class="small">The 10 in the dashed box came from 1 ' + byKey(tr.from).word + '.</p>' + hint(tr.note);
           if (opts.final && p.k === 'o') body += '<div style="flex:1"></div>' + hint(a + ' − ' + b + ' = <strong>' + (a - b) + '</strong>');
           var dim = tr ? (tr.from !== p.k && tr.to !== p.k) : false;
           html += column(p, count, body, { hot: tr && tr.to === p.k, dim: dim, need: needHtml });
@@ -779,7 +779,9 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
       struck[fromK] = true; struck[toK] = true;
       marks[fromK].push(String(cols[fromK].length));
       marks[toK].push(String(cols[toK].length));
-      steps.push({ label: label, draw: draw(snap(), { trade: { from: fromK, to: toK, before: before, note: note } }), paper: paperNow(false) });
+      var toP = byKey(toK);
+      var detail = note + ' The dashed box holds the 10 new ' + toP.words + '.';
+      steps.push({ label: label, detail: detail, draw: draw(snap(), { trade: { from: fromK, to: toK, before: before, note: note } }), paper: paperNow(false) });
     }
     function was(n, one, many) { return (n === 1 ? 'was only 1 ' + one : (n === 0 ? 'were no ' + many : 'were only ' + n + ' ' + many)); }
 
@@ -1040,9 +1042,15 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     } else {
       el.list.innerHTML = steps.map(function (s, i) {
         var cls = i < state.step ? 'done' : i === state.step ? 'now' : '';
-        return '<li class="step ' + cls + '"' + (i === state.step ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + (i < state.step ? '✓' : i + 1) + '</span><span class="txt">' + esc(s.label) + '</span></li>';
+        return '<li class="step ' + cls + '"' + (i === state.step ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + (i < state.step ? '✓' : i + 1) + '</span><span class="txt">' + esc(s.label) + (i === state.step && s.detail ? '<span class="detail">' + esc(s.detail) + '</span>' : '') + '</span></li>';
       }).join('');
       el.chip.textContent = 'Step ' + (state.step + 1) + ' of ' + steps.length;
+      var now = el.list.querySelector('.now');
+      if (now) {
+        var top = now.offsetTop - el.list.offsetTop, bottom = top + now.offsetHeight;
+        if (bottom > el.list.scrollTop + el.list.clientHeight) el.list.scrollTop = bottom - el.list.clientHeight;
+        if (top < el.list.scrollTop) el.list.scrollTop = top;
+      }
     }
     el.back.disabled = state.step === 0;
     el.next.disabled = !!pl.error;
