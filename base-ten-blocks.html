@@ -215,8 +215,21 @@ footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875r
 .rod.flat-way { width: calc(var(--s) * 10); height: var(--s); background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); }
 .unit { --edge: var(--o-edge); --fill: var(--o-fill); width: var(--s); height: var(--s); }
 .out { background-color: #FFFFFF; }
-.gone { border-style: dashed; border-color: var(--field-edge); background: linear-gradient(45deg, transparent 45%, var(--field-edge) 45% 55%, transparent 55%); opacity: 0.6; }
-.rod.gone { background: linear-gradient(86deg, transparent 46%, var(--field-edge) 46% 54%, transparent 54%); }
+.gone { border-style: dashed; border-color: var(--field-edge); background: linear-gradient(45deg, transparent calc(50% - 1px), var(--field-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); opacity: 0.7; }
+.rod.gone { background: linear-gradient(86deg, transparent calc(50% - 1px), var(--field-edge) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+.emptied.traded-from { border: 2px dashed var(--app); }
+
+/* Subtraction: what each column needs, and trades between columns */
+.need { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 18px; border-bottom: 1px solid var(--rule); font-size: 0.875rem; color: var(--ink-2); }
+.need strong { color: var(--ink); font-size: 1rem; }
+.need .tag { padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 0.8125rem; background: var(--surface-2); color: var(--ink-2); }
+.need .tag.short { background: #FDE7D8; color: #8A3A10; }
+.traded { grid-column: 1 / -1; justify-self: start; display: grid; grid-template-columns: repeat(5, var(--s)); gap: calc(var(--s) * 0.35); padding: calc(var(--s) * 0.3); border: 2px dashed var(--app); border-radius: 10px; }
+.traded-rods { display: flex; gap: calc(var(--s) * 0.55); padding: 4px; border: 2px dashed var(--app); border-radius: 10px; }
+.trade-row { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.trade-arrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 12px; background: var(--app-bg); border: 1.5px solid var(--app); color: var(--app-dark); font-weight: 700; font-size: 0.9375rem; }
+.trade-arrow .line { flex: 1; height: 2px; background: var(--app); }
+.trade-arrow svg { flex: none; stroke: var(--app); }
 .ghost { border: 2px dashed var(--edge); background: transparent !important; }
 .emptied { border: 1.5px dashed var(--rule); background: transparent !important; }
 button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(--app); outline-offset: -2px; }
@@ -478,7 +491,10 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     var list = items.map(function (cls, i) {
       return block(KIND[k], cls, opts.btn ? opts.btn(i, cls) : null);
     });
-    if (opts.bundle && list.length >= 10) {
+    if (opts.wrapLast && list.length >= opts.wrapLast) {
+      var cut = list.length - opts.wrapLast;
+      inner = list.slice(0, cut).join('') + '<span class="' + (k === 'o' ? 'traded' : 'traded-rods') + '">' + list.slice(cut).join('') + '</span>';
+    } else if (opts.bundle && list.length >= 10) {
       var ten = list.slice(0, 10).join('');
       inner = (k === 'o' ? '<span class="bundle">' + ten + '</span>' : '<span class="bundle-rods">' + ten + '</span>') + list.slice(10).join('');
     } else {
@@ -493,7 +509,7 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     return '<section class="col ' + p.k + (opts.hot ? ' hot' : '') + (opts.dim ? ' dim' : '') + '" aria-label="' + p.name + ', ' + esc(count) + '">' +
       '<div class="col-head"><span class="col-swatch" aria-hidden="true"></span>' +
       '<div class="col-name"><strong>' + p.name + '</strong><span>' + p.piece + ', worth ' + p.worth + '</span></div>' +
-      '<span class="col-count">' + esc(count) + '</span></div>' +
+      '<span class="col-count">' + esc(count) + '</span></div>' + (opts.need || '') +
       '<div class="col-body">' + body + '</div></section>';
   }
 
@@ -590,59 +606,92 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     PLACES.forEach(function (p) { for (var i = 0; i < A[p.k]; i++) cols[p.k].push(''); });
     var steps = [];
     function snap() { return { h: cols.h.slice(), t: cols.t.slice(), o: cols.o.slice() }; }
+    function byKey(k) { return PLACES.filter(function (p) { return p.k === k; })[0]; }
+
     function draw(c, opts) {
       opts = opts || {};
+      var tr = opts.trade;   // { from, to, before: {from, to}, note }
       return function () {
-        var keys = [['fill', 'Stays']];
-        if (opts.broke || opts.take || opts.anyBroken) keys.push(['out', 'Came from breaking a bigger block']);
+        var keys = [['fill', 'Was already there']];
+        if (tr || opts.traded) keys.push(['out', 'Came from a trade']);
         if (opts.take) keys.push(['gone', 'Taken away']);
-        var html = '<div class="mat-top">' + legend(keys) + '</div><div class="columns">';
+        var html = '<div class="mat-top">' + legend(keys) + '</div>';
+        if (tr) {
+          var fi = PLACES.indexOf(byKey(tr.from));
+          html += '<div class="trade-row" aria-hidden="true"><div class="trade-arrow" style="grid-column:' + (fi + 1) + ' / span 2">' +
+            '1 ' + byKey(tr.from).word + ' <span class="line"></span> 10 ' + byKey(tr.to).words +
+            '<svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 7h19M14 1l6 6-6 6"/></svg></div></div>';
+        }
+        html += '<div class="columns">';
         PLACES.forEach(function (p) {
           var items = c[p.k];
-          var shown = items.filter(function (v) { return v !== 'gone'; }).length;
-          var taking = items.length - shown;
-          var count = opts.take && taking ? items.length + ' − ' + taking : String(opts.final ? shown : items.length);
-          var extra = (opts.emptied === p.k) ? block(KIND[p.k], 'emptied') : '';
-          var body = pile(p.k, opts.final ? items.filter(function (v) { return v !== 'gone'; }) : items, { extra: extra });
-          if (opts.emptied === p.k) body += '<p class="small">The empty outline is the ' + p.word + ' that was just broken apart.</p>';
-          if (opts.note && opts.note.k === p.k) body += hint(opts.note.text);
+          var have = items.filter(function (v) { return v !== 'gone'; }).length;
+          var need = B[p.k];
+          var count;
+          if (tr && tr.from === p.k) count = tr.before.from + ' → ' + items.length;
+          else if (tr && tr.to === p.k) count = tr.before.to + ' → ' + items.length;
+          else if (opts.take && need) count = items.length + ' − ' + need;
+          else count = String(have);
+
+          var needHtml = '';
+          if (!opts.final) {
+            var tag;
+            if (opts.take) tag = need ? '<span class="tag">' + have + ' left</span>' : '<span class="tag">Nothing to take</span>';
+            else if (items.length < need) tag = '<span class="tag short">Not enough yet</span>';
+            else tag = need ? '<span class="tag">' + (tr && tr.to === p.k ? 'Enough now' : 'Enough') + '</span>' : '';
+            needHtml = '<div class="need"><span>Take away <strong>' + need + '</strong></span>' + tag + '</div>';
+          }
+
+          var show = opts.final ? items.filter(function (v) { return v !== 'gone'; }) : items;
+          var body = pile(p.k, show, {
+            wrapLast: tr && tr.to === p.k ? 10 : 0,
+            extra: tr && tr.from === p.k ? block(KIND[p.k], 'emptied traded-from') : ''
+          });
+          if (tr && tr.from === p.k) body += '<p class="small">The dashed outline is the ' + p.word + ' that was traded.</p>';
+          if (tr && tr.to === p.k) body += '<p class="small">The 10 in the dashed box came from 1 ' + byKey(tr.from).word + '.</p>' + hint(tr.note);
           if (opts.final && p.k === 'o') body += '<div style="flex:1"></div>' + hint(a + ' − ' + b + ' = <strong>' + (a - b) + '</strong>');
-          var dim = !opts.final && items.length === 0 && B[p.k] === 0 && p.k === 'h';
-          html += column(p, count, body, { hot: opts.hot === p.k, dim: dim });
+          var dim = tr ? (tr.from !== p.k && tr.to !== p.k) : false;
+          html += column(p, count, body, { hot: tr && tr.to === p.k, dim: dim, need: needHtml });
         });
         return html + '</div>';
       };
     }
-    function breakFrom(fromK, toK) {
+
+    var traded = false;
+    function trade(fromK, toK, label, note) {
+      var before = { from: cols[fromK].length, to: cols[toK].length };
       cols[fromK].pop();
       for (var i = 0; i < 10; i++) cols[toK].push('out');
+      traded = true;
+      steps.push({ label: label, draw: draw(snap(), { trade: { from: fromK, to: toK, before: before, note: note } }) });
     }
-    var anyBroken = false;
-    // ones
+    function was(n, one, many) { return (n === 1 ? 'was only 1 ' + one : (n === 0 ? 'were no ' + many : 'were only ' + n + ' ' + many)); }
+
+    // Ones first
     if (cols.o.length < B.o) {
       if (cols.t.length === 0) {
-        breakFrom('h', 't'); anyBroken = true;
-        steps.push({ label: 'No tens to break, so break a hundred into 10 tens', draw: draw(snap(), { broke: true, emptied: 'h', hot: 't', note: { k: 't', text: 'A flat is the same as 10 rods. Now there are tens to break.' } }) });
+        trade('h', 't', 'No tens to trade yet, so trade 1 hundred for 10 tens first',
+          'We need a ten to trade for ones, but there are no tens. One hundred is the same as 10 tens, so trade a hundred first. The total is still ' + a + '.');
       }
-      var had = cols.o.length;
-      breakFrom('t', 'o'); anyBroken = true;
-      steps.push({ label: 'Not enough ones, so break a ten into 10 ones', draw: draw(snap(), { broke: true, emptied: 't', hot: 'o', note: { k: 'o', text: 'There ' + (had === 1 ? 'was' : 'were') + ' only ' + had + ' ' + (had === 1 ? 'one' : 'ones') + ', not enough to take away ' + B.o + '. Breaking a ten gave 10 more, so now there are ' + cols.o.length + '.' } }) });
+      var hadO = cols.o.length;
+      trade('t', 'o', 'Need ' + plural(B.o, 'one', 'ones') + ' but have ' + hadO + ', so trade 1 ten for 10 ones',
+        'There ' + was(hadO, 'one', 'ones') + ', and we need to take away ' + B.o + '. One ten is the same as 10 ones, so trade it. Now there are ' + (hadO + 10) + ' ones, and the total is still ' + a + '.');
     }
-    // tens
+    // Then tens
     if (cols.t.length < B.t) {
       var hadT = cols.t.length;
-      breakFrom('h', 't'); anyBroken = true;
-      steps.push({ label: 'Not enough tens, so break a hundred into 10 tens', draw: draw(snap(), { broke: true, emptied: 'h', hot: 't', note: { k: 't', text: 'There ' + (hadT === 1 ? 'was' : 'were') + ' only ' + hadT + ' ' + (hadT === 1 ? 'ten' : 'tens') + ', not enough to take away ' + B.t + '. Breaking a hundred gave 10 more, so now there are ' + cols.t.length + '.' } }) });
+      trade('h', 't', 'Need ' + plural(B.t, 'ten', 'tens') + ' but have ' + hadT + ', so trade 1 hundred for 10 tens',
+        'There ' + was(hadT, 'ten', 'tens') + ', and we need to take away ' + B.t + '. One hundred is the same as 10 tens, so trade it. Now there are ' + (hadT + 10) + ' tens, and the total is still ' + a + '.');
     }
-    // take away: mark the last B[k] blocks of each place
+    // Take away from every column at once
     var parts = [];
     PLACES.forEach(function (p) {
       var n = B[p.k];
       for (var i = cols[p.k].length - n; i < cols[p.k].length; i++) cols[p.k][i] = 'gone';
       if (n) parts.push(plural(n, p.word, p.words));
     });
-    steps.push({ label: parts.length ? 'Take away ' + joinWords(parts) : 'Take away nothing, since the second number is 0', draw: draw(snap(), { take: true, anyBroken: anyBroken }) });
-    steps.push({ label: 'Read what is left', draw: draw(snap(), { final: true }), answer: String(a - b) });
+    steps.push({ label: parts.length ? 'Take away ' + joinWords(parts) : 'Take away nothing, since the second number is 0', draw: draw(snap(), { take: true, traded: traded }) });
+    steps.push({ label: 'Read what is left', draw: draw(snap(), { final: true, traded: traded }), answer: String(a - b) });
     return { first: 'Build ' + a + ' on the mat. ' + b + ' is the amount to take away.', steps: steps };
   }
 
