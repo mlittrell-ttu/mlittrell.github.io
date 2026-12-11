@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  FLASHCARDS  (part of Teacher Apps)
+  FLASHCARDS  (part of Teach Apps)
   =================================================================
   One self-contained file: structure (HTML), look (CSS) and
   behaviour (JavaScript) all live here. Nothing is loaded from the
@@ -9,7 +9,7 @@
 
   How the file is laid out:
     1. <style>  ... design tokens, then one block per part of the page
-    2. <body>   ... Teacher Apps header, then three screens:
+    2. <body>   ... Teach Apps header, then three screens:
                     Home (welcome or your decks), Deck (study + edit
                     one deck) and Study; the New / Edit card dialog
                     and the save toast
@@ -19,13 +19,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flashcards · Teacher Apps</title>
+<title>Flashcards · Teach Apps</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
 
 <style>
 /* =================================================================
    1. DESIGN TOKENS
-   Shared Teacher Apps colours, plus this app's own colour (green).
+   Shared Teach Apps colours, plus this app's own colour (green).
    ================================================================= */
 :root {
   --paper:      #F5F7F6;  /* page background */
@@ -418,7 +418,7 @@ body.file-drag::after {
 <header class="app-bar">
   <div class="app-bar-inner">
     <div class="app-id">
-      <a class="home-link" href="apps.html" aria-label="Teacher Apps home">
+      <a class="home-link" href="apps.html" aria-label="Teach Apps home">
         <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
       </a>
       <span class="bar-divider" aria-hidden="true"></span>
