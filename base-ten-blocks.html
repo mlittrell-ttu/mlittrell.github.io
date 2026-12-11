@@ -163,12 +163,12 @@ footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875r
 .bar-spacer { flex: 1; }
 /* "On paper": the same problem written the way students would work it by hand */
 .paper { min-width: 120px; min-height: 60px; padding: 6px 16px 8px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; }
-.ptab { display: grid; column-gap: 0.3em; justify-items: center; align-items: end; font-size: 1.125rem; font-weight: 700; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ptab { display: grid; column-gap: 0.3em; justify-items: center; align-items: end; font-size: 1.0625rem; font-weight: 700; line-height: 1.08; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ptab .c { min-width: 0.75em; text-align: center; }
 .ptab .sign { min-width: 1em; color: var(--ink-2); }
 .ptab.wide { column-gap: 0.7em; }
 .ptab .mk { font-size: 0.8125rem; line-height: 1.2; min-height: 0.9rem; color: var(--app); font-weight: 700; white-space: nowrap; }
-.ptab .rule { grid-column: 1 / -1; justify-self: stretch; height: 2px; background: var(--ink); margin: 2px 0 3px; }
+.ptab .rule { grid-column: 1 / -1; justify-self: stretch; height: 2px; background: var(--ink); margin: 1px 0 2px; }
 .ptab s { color: #9AA6A4; text-decoration-thickness: 2px; }
 .ptab .ans { color: var(--app-dark); }
 .ptab .new { color: var(--app-dark); }
@@ -271,7 +271,15 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
 .rect .cell { --s: var(--u); }
 .rect .cell.slot { border: 1.5px dashed var(--rule); border-radius: 4px; background: transparent; }
 .rect .rod.flat-way, .rect .rod, .rect .flat, .rect .unit { width: 100%; height: 100%; }
-.tally-side { width: 340px; flex: none; display: flex; flex-direction: column; gap: 14px; }
+.tally-side { width: 320px; flex: none; display: flex; flex-direction: column; gap: 14px; }
+.tally-block { display: flex; flex-direction: column; gap: 10px; }
+.tally.parts .tally-row { grid-template-columns: 2.4fr 0 1fr; }
+.rect-wrap.stacked { flex-direction: column; gap: 18px; }
+.rect-wrap.stacked .tally-side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.rect-wrap.stacked .tally-side > * { flex: 1 1 280px; max-width: 460px; }
+.rect .faded { opacity: 0.25; }
+.rect .strip { z-index: 1; margin: -4px; border: 3px solid var(--app); border-radius: 8px; pointer-events: none; }
+.rect .lab-side.on { color: var(--app-dark); }
 .tally-side h3 { font-size: 1.0625rem; font-weight: 700; }
 .tally { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
 .tally-row { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr; padding: 11px 16px; border-bottom: 1px solid var(--rule); align-items: center; }
@@ -633,16 +641,18 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
   }
 
   // Multiplication with the standard method: one row for each digit of the smaller number.
-  function mulPaper(a, b, phase) {
-    var top = Math.max(a, b), bot = Math.min(a, b), w = 3;
-    var bo = bot % 10, bt = Math.floor(bot / 10);
+  // Multiplication with the standard method: top × bottom, one row per digit of the bottom number.
+  // show: { ones, tens, sum, cur } says which rows are written so far and which one is new.
+  function mulPaper(top, bot, show) {
+    show = show || {};
+    var w = 3, bo = bot % 10, bt = Math.floor(bot / 10);
     var rows = [{ cells: cellsOf(top, w) }, { sign: '×', cells: cellsOf(bot, w) }, { rule: true }];
-    if (phase >= 1) {
-      rows.push({ cells: cellsOf(top * bo, w), cls: bt ? '' : (phase >= 2 ? 'ans' : '') });
-      if (bt) rows.push({ sign: '+', cells: cellsOf(top * bt * 10, w) });
-      if (bt && phase >= 2) { rows.push({ rule: true }); rows.push({ cells: cellsOf(top * bot, w), cls: 'ans' }); }
-    }
-    return ptab(w, rows, a + ' times ' + b + ' written in columns');
+    var both = bo && bt;
+    if (show.ones && bo) rows.push({ cells: cellsOf(top * bo, w), cls: show.cur === 'ones' ? 'new' : (!both && show.sum ? 'ans' : '') });
+    if (show.tens && bt) rows.push({ sign: both ? '+' : '', cells: cellsOf(top * bt * 10, w), cls: show.cur === 'tens' ? 'new' : (!both && show.sum ? 'ans' : '') });
+    if (both && show.sum) { rows.push({ rule: true }); rows.push({ cells: cellsOf(top * bot, w), cls: 'ans' }); }
+    if (!bo && !bt && show.sum) rows.push({ cells: cellsOf(0, w), cls: 'ans' });
+    return ptab(w, rows, top + ' times ' + bot + ' written in columns');
   }
 
   // Division as short division: divisor ) dividend, answer on top, carried remainders as small numbers.
@@ -842,39 +852,63 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     return html;
   }
 
+  // A strip tally: the blocks in some rows of the rectangle and what they add up to.
+  function stripTally(title, F, R, U) {
+    var rows = [['h', 'Flats', F, 100], ['t', 'Rods', R, 10], ['o', 'Units', U, 1]].filter(function (r) { return r[2]; }).map(function (r) {
+      return '<div class="tally-row"><span class="tally-name"><span class="sw ' + r[0] + '"></span>' + r[1] + '</span><span class="muted">' + r[2] + ' × ' + r[3] + '</span><strong>' + (r[2] * r[3]) + '</strong></div>';
+    }).join('');
+    var total = F * 100 + R * 10 + U;
+    return '<div class="tally-block"><h3>' + title + '</h3><div class="tally">' + rows + '<div class="tally-row"><strong>Together</strong><span></span><strong>' + total + '</strong></div></div></div>';
+  }
+
   function mulRectDraw(a, b, mode) {
-    // a across the top, b down the side
+    // a across the top, b down the side. mode: mark, fill, ones, tens, final
     var aT = Math.floor(a / 10), aO = a % 10, bT = Math.floor(b / 10), bO = b % 10;
+    var across = 10 * aT + aO, down = 10 * bT + bO;
     return function () {
       var colsT = [], rowsT = [];
-      var gc = '42px', gr = '34px';
       var c, r;
       for (c = 0; c < aT; c++) colsT.push('calc(var(--u) * 10)');
       for (c = 0; c < aO; c++) colsT.push('var(--u)');
       for (r = 0; r < bT; r++) rowsT.push('calc(var(--u) * 10)');
       for (r = 0; r < bO; r++) rowsT.push('var(--u)');
-      var html = '<div class="rect" id="rect" data-across="' + (10 * aT + aO) + '" data-down="' + (10 * bT + bO) + '" data-gx="' + (aT + aO) + '" data-gy="' + (bT + bO) + '" style="grid-template-columns:' + gc + ' ' + colsT.join(' ') + ';grid-template-rows:' + gr + ' ' + rowsT.join(' ') + '" role="img" aria-label="A rectangle ' + a + ' wide and ' + b + ' tall">';
-      // labels
+      var html = '<div class="rect" id="rect" data-across="' + across + '" data-down="' + down + '" data-gx="' + (aT + aO) + '" data-gy="' + (bT + bO) + '" style="grid-template-columns:42px ' + colsT.join(' ') + ';grid-template-rows:34px ' + rowsT.join(' ') + '" role="img" aria-label="A rectangle ' + a + ' wide and ' + b + ' tall">';
       if (aT) html += '<span class="lab-top" style="grid-column:2 / span ' + aT + ';grid-row:1">' + (aT * 10) + '</span>';
       if (aO) html += '<span class="lab-top" style="grid-column:' + (2 + aT) + ' / span ' + aO + ';grid-row:1">' + aO + '</span>';
-      if (bT) html += '<span class="lab-side" style="grid-row:2 / span ' + bT + ';grid-column:1">' + (bT * 10) + '</span>';
-      if (bO) html += '<span class="lab-side" style="grid-row:' + (2 + bT) + ' / span ' + bO + ';grid-column:1">' + bO + '</span>';
+      if (bT) html += '<span class="lab-side' + (mode === 'tens' ? ' on' : '') + '" style="grid-row:2 / span ' + bT + ';grid-column:1">' + (bT * 10) + '</span>';
+      if (bO) html += '<span class="lab-side' + (mode === 'ones' ? ' on' : '') + '" style="grid-row:' + (2 + bT) + ' / span ' + bO + ';grid-column:1">' + bO + '</span>';
       for (r = 0; r < bT + bO; r++) {
         for (c = 0; c < aT + aO; c++) {
           var tenRow = r < bT, tenCol = c < aT;
           var kind = tenRow && tenCol ? 'flat' : (!tenRow && !tenCol ? 'unit' : 'rod');
           var cls = kind + (kind === 'rod' && !tenRow ? ' flat-way' : '');
+          var faded = (mode === 'ones' && tenRow) || (mode === 'tens' && !tenRow);
           var pos = 'grid-row:' + (r + 2) + ';grid-column:' + (c + 2);
-          html += mode === 'mark' ? '<span class="cell slot" style="' + pos + '"></span>' : '<span class="cell ' + cls + '" style="' + pos + '"></span>';
+          html += mode === 'mark' ? '<span class="cell slot" style="' + pos + '"></span>' : '<span class="cell ' + cls + (faded ? ' faded' : '') + '" style="' + pos + '"></span>';
         }
       }
+      // outline around the rows being counted
+      if (mode === 'ones' && bO) html += '<span class="strip" style="grid-row:' + (2 + bT) + ' / span ' + bO + ';grid-column:2 / span ' + (aT + aO) + '"></span>';
+      if (mode === 'tens' && bT) html += '<span class="strip" style="grid-row:2 / span ' + bT + ';grid-column:2 / span ' + (aT + aO) + '"></span>';
       html += '</div>';
-      var F = aT * bT, R = aO * bT + aT * bO, U = aO * bO;
-      var side = mode === 'mark'
-        ? hint(aT || bT ? 'The rectangle is ' + a + ' across and ' + b + ' down. Next, fill it with blocks.' : 'Next, fill the rectangle with units.')
-        : mode === 'fill' ? hint('A ten by ten square is a flat. A ten by one strip is a rod. A one by one square is a unit.')
-        : tallyHtml(F, R, U, mode === 'final');
-      return mulTop(a, b) + '<div class="panel rect-wrap"><div class="rect-area" id="rect-area">' + html + '</div><div class="tally-side">' + side + '</div></div>';
+
+      var onesTitle = 'Bottom ' + plural(bO, 'row', 'rows') + ': ' + bO + ' × ' + a;
+      var tensTitle = (bO ? 'Top ' : '') + (bT * 10) + ' rows: ' + (bT * 10) + ' × ' + a;
+      var side;
+      if (mode === 'mark') side = hint('The rectangle is ' + a + ' across and ' + b + ' down. Next, fill it with blocks.');
+      else if (mode === 'fill') side = hint('A ten by ten square is a flat. A ten by one strip is a rod. A one by one square is a unit.');
+      else if (mode === 'ones') side = stripTally(onesTitle, 0, aT * bO, aO * bO);
+      else if (mode === 'tens') side = stripTally(tensTitle, aT * bT, aO * bT, 0);
+      else {
+        var parts = [];
+        if (bO) parts.push('<div class="tally-row"><span>' + onesTitle + '</span><span></span><strong>' + (a * bO) + '</strong></div>');
+        if (bT) parts.push('<div class="tally-row"><span>' + tensTitle + '</span><span></span><strong>' + (a * bT * 10) + '</strong></div>');
+        side = '<div class="tally-block"><h3>Add the parts</h3><div class="tally parts">' + parts.join('') +
+          '<div class="tally-row"><strong>Total</strong><span></span><strong>' + (a * b) + '</strong></div></div></div>' +
+          hint(a + ' × ' + b + ' = <strong>' + (a * b) + '</strong>. The rows on paper are the same parts.');
+      }
+      var stacked = across >= 2.5 * down;
+      return mulTop(a, b) + '<div class="panel rect-wrap' + (stacked ? ' stacked' : '') + '"><div class="rect-area" id="rect-area">' + html + '</div><div class="tally-side">' + side + '</div></div>';
     };
   }
 
@@ -921,17 +955,30 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     if (!mulCanGroups(a, b)) state.mulView = 'rect';
     var steps = [];
     if (state.mulView === 'rect') {
-      steps.push({ label: 'Mark ' + a + ' across the top and ' + b + ' down the side', draw: mulRectDraw(a, b, 'mark'), paper: mulPaper(a, b, 0) });
-      steps.push({ label: 'Fill the rectangle with blocks', draw: mulRectDraw(a, b, 'fill'), paper: mulPaper(a, b, 0) });
-      steps.push({ label: 'Count each kind of block', draw: mulRectDraw(a, b, 'count'), paper: mulPaper(a, b, 1) });
-      steps.push({ label: 'Bundle tens and add it all up', draw: mulRectDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(a, b, 2) });
+      var bO = b % 10, bT = Math.floor(b / 10);
+      steps.push({ label: 'Mark ' + a + ' across the top and ' + b + ' down the side', draw: mulRectDraw(a, b, 'mark'), paper: mulPaper(a, b) });
+      steps.push({ label: 'Fill the rectangle with blocks', draw: mulRectDraw(a, b, 'fill'), paper: mulPaper(a, b) });
+      var both = bO && bT;
+      if (bO) steps.push({
+        label: (bT ? 'Count the bottom ' : 'Count the ') + plural(bO, 'row', 'rows') + ': ' + bO + ' × ' + a,
+        detail: 'On paper, this is the first row under the line: ' + bO + ' × ' + a + ' = ' + (a * bO) + '.',
+        draw: mulRectDraw(a, b, both ? 'ones' : 'final'), paper: mulPaper(a, b, { ones: true, cur: both ? 'ones' : '', sum: !both }),
+        answer: both ? null : String(a * b) });
+      if (bT) steps.push({
+        label: 'Count the ' + (bO ? 'top ' : '') + (bT * 10) + ' rows: ' + (bT * 10) + ' × ' + a,
+        detail: 'On paper, this is the ' + (bO ? 'second row' : 'row under the line') + ': ' + (bT * 10) + ' × ' + a + ' = ' + (a * bT * 10) + '.',
+        draw: mulRectDraw(a, b, both ? 'tens' : 'final'), paper: mulPaper(a, b, { ones: true, tens: true, cur: both ? 'tens' : '', sum: !both }),
+        answer: both ? null : String(a * b) });
+      if (both) steps.push({ label: 'Add the two parts', detail: (a * bO) + ' + ' + (a * bT * 10) + ' = ' + (a * b) + '.', draw: mulRectDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(a, b, { ones: true, tens: true, sum: true }) });
+      if (!bO && !bT) steps.push({ label: 'Nothing to fill, so the answer is 0', draw: mulRectDraw(a, b, 'final'), answer: '0', paper: mulPaper(a, b, { sum: true }) });
     } else {
       var k = a <= 9 ? a : b, m = a <= 9 ? b : a;
-      steps.push({ label: 'Make ' + plural(k, 'group', 'groups') + ' of ' + m, draw: mulGroupsDraw(a, b, 'make'), paper: mulPaper(a, b, 0) });
-      steps.push({ label: 'Count each kind of block', draw: mulGroupsDraw(a, b, 'count'), paper: mulPaper(a, b, 1) });
-      steps.push({ label: 'Bundle tens and add it all up', draw: mulGroupsDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(a, b, 2) });
+      steps.push({ label: 'Make ' + plural(k, 'group', 'groups') + ' of ' + m, draw: mulGroupsDraw(a, b, 'make'), paper: mulPaper(m, k) });
+      steps.push({ label: 'Count each kind of block', draw: mulGroupsDraw(a, b, 'count'), paper: mulPaper(m, k) });
+      steps.push({ label: 'Bundle tens and add it all up', draw: mulGroupsDraw(a, b, 'final'), answer: String(a * b), paper: mulPaper(m, k, { ones: true, sum: true }) });
     }
-    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps, paper: mulPaper(a, b, 0) };
+    var pTop = state.mulView === 'rect' ? a : (a <= 9 ? b : a), pBot = state.mulView === 'rect' ? b : (a <= 9 ? a : b);
+    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps, paper: mulPaper(pTop, pBot) };
   }
 
   /* ---------- DIVIDE (share into groups) ---------- */
@@ -1077,7 +1124,7 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
     if (rect && area) {
       var across = +rect.dataset.across, down = +rect.dataset.down, gx = +rect.dataset.gx, gy = +rect.dataset.gy;
       var w = area.clientWidth - 42 - 3 * gx, h = area.clientHeight - 34 - 3 * gy;
-      var u = Math.floor(Math.min(18, w / across, h / down));
+      var u = Math.floor(Math.min(28, w / across, h / down));
       rect.style.setProperty('--u', Math.max(3, u) + 'px');
     }
   }
