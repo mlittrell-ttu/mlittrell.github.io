@@ -1,14 +1,589 @@
 <!DOCTYPE html>
-<!-- This page has moved into the Teacher Apps apps page.
-     It stays here so old links and bookmarks still work. -->
+<!--
+  Teacher Apps: About page
+  Sections: why the project exists (a letter), how the apps work,
+  and the FAQ. The FAQ answers come from the FAQ sheet; edit the
+  text right here to change them. The one small script highlights
+  the FAQ topic you are reading. Nothing is loaded from the internet.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Teacher Apps</title>
-<meta http-equiv="refresh" content="0; url=apps.html#about">
-<link rel="canonical" href="apps.html#about">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · Teacher Apps</title>
+<meta name="description" content="Why Teach Apps exists, how the apps work, and answers to common questions about privacy, downloading and building your own apps.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
+
+<style>
+/* =================================================================
+   1. DESIGN TOKENS
+   Shared with every Teacher Apps tool. Change a value here and it
+   changes across the whole page.
+   ================================================================= */
+:root {
+  --paper:      #F5F7F6;  /* page background, a cool whiteboard white */
+  --surface:    #FFFFFF;  /* cards */
+  --surface-2:  #EEF2F1;  /* subtle fills */
+  --ink:        #1C2730;  /* main text: dark slate */
+  --ink-2:      #4A5862;  /* secondary text (about 7:1 contrast) */
+  --rule:       #D3DBDA;  /* light dividing lines */
+  --field-edge: #85918F;  /* outline buttons */
+  --focus:      #1D5FD1;  /* keyboard focus ring */
+
+  /* Each app has a colour: a soft tint ("bg") and a stronger mark. */
+  --timer-bg:   #D7E5FA; --timer:   #3A6BCB;
+  --cards-bg:   #CDEBDD; --cards:   #2A8462;
+  --pct-bg:     #ECE7F5; --pct:     #73639F;
+  --spread-bg:  #F8E9C9; --spread:  #A57A2E;
+  --noun-bg:    #F5D3D0; --noun:    #BE4A43;
+  --mwb-bg:     #D8ECEE; --mwb:     #3F848C;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* =================================================================
+   2. BASICS
+   ================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--ink); }
+a:hover { color: var(--focus); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+/* Pill-shaped buttons (they are links styled as buttons). */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px;
+  border-radius: 999px; border: 1px solid var(--field-edge);
+  background: var(--surface); color: var(--ink);
+  font-weight: 600; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); color: var(--ink); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.btn-primary:hover { background: #2C3A45; color: #FFFFFF; }
+.btn-big { min-height: 52px; padding: 0 26px; font-size: 1.0625rem; }
+
+/* The Teacher Apps logo: four tiles on a slate square. */
+.logo-mark {
+  width: 40px; height: 40px; padding: 8px; border-radius: 11px;
+  background: var(--ink);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+  flex: none;
+}
+.logo-mark span:nth-child(1) { background: #7FA6F0; border-radius: 4px 4px 4px 2px; }
+.logo-mark span:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo-mark span:nth-child(3) { background: #E2AB4C; border-radius: 4px; }
+.logo-mark span:nth-child(4) { background: #EEF2F1; border-radius: 4px 2px 4px 4px; }
+
+/* =================================================================
+   3. HEADER
+   ================================================================= */
+.site-header { border-bottom: 1px solid var(--rule); }
+.site-header .wrap {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 24px; padding-top: 18px; padding-bottom: 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand-name { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.02em; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.site-nav a {
+  padding: 10px 14px; border-radius: 999px;
+  color: var(--ink-2); font-weight: 500; text-decoration: none;
+}
+.site-nav a:hover { background: var(--surface-2); color: var(--ink); }
+
+/* =================================================================
+   4. HERO: headline, buttons and a picture of the timer in action
+   ================================================================= */
+.hero { padding-top: 88px; padding-bottom: 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--rule);
+  font-size: 0.875rem; font-weight: 600; color: var(--ink-2);
+}
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cards); }
+.hero h1 {
+  font-size: clamp(2.5rem, 5.5vw, 4rem); line-height: 1.05;
+  font-weight: 750; letter-spacing: -0.03em; max-width: 16ch;
+}
+.hero .lede { margin-top: 24px; font-size: 1.25rem; line-height: 1.55; color: var(--ink-2); max-width: 40ch; }
+.hero-actions { margin-top: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* The browser-window picture. It is decoration only (aria-hidden),
+   built from plain boxes so it stays sharp and needs no image file. */
+.shot { margin: 64px 0 0; width: 100%; max-width: 980px; text-align: left; }
+.shot-window {
+  border-radius: 20px; background: var(--ink); padding: 10px;
+  box-shadow: 0 2px 4px rgba(28,39,48,0.08), 0 48px 96px -40px rgba(28,39,48,0.55);
+}
+.shot-bar { display: flex; align-items: center; gap: 14px; padding: 6px 8px 14px; }
+.shot-dots { display: flex; gap: 7px; }
+.shot-dots span { width: 11px; height: 11px; border-radius: 50%; }
+.shot-url {
+  flex: 1; max-width: 360px; margin: 0 auto; padding: 5px 14px; border-radius: 8px;
+  background: #232D34; color: #B6C1C4; font-size: 0.8125rem; text-align: center;
+}
+.shot-screen { border-radius: 12px; background: var(--paper); padding: clamp(16px, 3vw, 32px); display: flex; flex-direction: column; gap: 16px; }
+.shot-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.shot-title { font-size: clamp(1.125rem, 2.2vw, 1.5rem); font-weight: 700; }
+.shot-total { color: var(--ink-2); }
+.shot-total strong { color: var(--ink); font-size: 1.5rem; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.shot-timeline { display: flex; gap: 4px; height: 10px; }
+.shot-timeline span { flex: 1; border-radius: 999px; }
+.shot-body { display: flex; flex-wrap: wrap; gap: 20px; }
+.shot-now {
+  flex: 999 1 420px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
+  padding: clamp(18px, 3vw, 32px);
+}
+.shot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); font-size: 0.9375rem; }
+.shot-state { display: inline-flex; align-items: center; gap: 7px; padding: 4px 13px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.shot-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--timer); }
+.shot-seg { margin-top: 18px; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 750; letter-spacing: -0.015em; line-height: 1.05; }
+.shot-desc { margin-top: 8px; font-size: clamp(1rem, 1.8vw, 1.25rem); color: var(--ink-2); }
+.shot-count { margin-top: 22px; font-size: clamp(4.5rem, 12vw, 8.5rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.shot-progress { margin-top: 18px; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.shot-progress span { display: block; width: 49%; height: 100%; border-radius: 999px; background: var(--timer); }
+.shot-labels { margin-top: 6px; display: flex; justify-content: space-between; font-size: 0.875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.shot-plan { flex: 1 1 240px; min-width: 0; }
+.shot-plan-title { margin-bottom: 10px; font-weight: 700; color: var(--ink-2); }
+.shot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.shot-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 10px; border: 2px solid transparent; font-size: 0.9375rem;
+}
+.shot-list .dot { width: 10px; height: 10px; border-radius: 50%; }
+.shot-list .time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.shot-list .tag { font-size: 0.75rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); }
+.shot-list .is-now { background: var(--surface); border-color: var(--timer); font-weight: 700; }
+.shot-list .is-now .tag { background: var(--timer-bg); }
+.shot-buttons { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+.shot-buttons span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 600; font-size: 0.9375rem; border: 1px solid var(--field-edge); }
+.shot-buttons span:first-child { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.shot figcaption { margin-top: 16px; text-align: center; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   5. "WHY" ROW: three short promises
+   ================================================================= */
+.why {
+  list-style: none; margin: 0; padding: 28px 32px;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 24px 32px;
+}
+.why li { display: flex; gap: 14px; align-items: flex-start; }
+.why-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.why strong { display: block; }
+.why span span { font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   6. SECTIONS AND APP CARDS
+   ================================================================= */
+.section { padding-top: 72px; padding-bottom: 24px; scroll-margin-top: 16px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 28px; }
+.section h2 { font-size: 2.25rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+.section-sub { margin-top: 8px; font-size: 1.0625rem; color: var(--ink-2); max-width: 60ch; }
+
+.app-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px;
+}
+.app-card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+  padding: 28px; display: flex; flex-direction: column; gap: 16px;
+}
+.app-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* Each card sets --tint and --mark to its app's colours. */
+.app-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--tint); display: flex; align-items: center; justify-content: center; }
+.app-icon svg { stroke: var(--mark); }
+.pill { padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; }
+.pill-new { background: var(--ink); color: #FFFFFF; }
+.pill-soon { background: var(--surface-2); color: var(--ink-2); }
+.app-kind { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.app-card h3 { margin-top: 4px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
+.app-card p.desc { margin-top: 8px; color: var(--ink-2); }
+.app-actions { margin-top: auto; padding-top: 8px; display: flex; gap: 10px; }
+.app-actions .btn { flex: 1; }
+/* Apps that aren't ready yet: no buttons, softer look. */
+.app-card.is-soon { background: transparent; border-style: dashed; }
+.app-card.is-soon .app-icon { opacity: 0.75; }
+.soon-note { margin-top: auto; padding-top: 8px; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   7. HOW TO DOWNLOAD
+   ================================================================= */
+.steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px;
+}
+.steps li { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 28px; }
+.step-num { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.0625rem; }
+.steps h3 { margin-top: 18px; font-size: 1.1875rem; font-weight: 700; }
+.steps p { margin-top: 6px; color: var(--ink-2); }
+.tip { margin-top: 20px; padding: 20px 24px; border-radius: 16px; background: var(--surface-2); display: flex; gap: 14px; align-items: flex-start; }
+.tip svg { flex: none; margin-top: 2px; }
+
+/* =================================================================
+   8. ABOUT AND FOOTER
+   ================================================================= */
+.about { padding-bottom: 88px; }
+.about-box {
+  background: var(--ink); color: #B6C1C4; border-radius: 24px; padding: 48px;
+  display: flex; flex-wrap: wrap; gap: 32px 56px;
+}
+.about-box h2 { flex: 1 1 300px; min-width: 0; color: #FFFFFF; font-size: 2rem; }
+.about-text { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; font-size: 1.0625rem; line-height: 1.6; }
+.about-text a { color: #FFFFFF; font-weight: 600; }
+.about-text a:focus-visible { outline-color: #7EA9FF; }
+
+.site-footer { border-top: 1px solid var(--rule); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 28px; padding-bottom: 28px; font-size: 0.875rem; color: var(--ink-2); }
+.site-footer a { color: var(--ink-2); }
+
+@media (max-width: 600px) {
+  .hero { padding-top: 56px; }
+  .about-box { padding: 32px 24px; }
+  .section h2 { font-size: 1.875rem; }
+}
+
+/* =================================================================
+   LANDING PAGE AND APPS PAGE
+   ================================================================= */
+.site-header .site-nav { align-items: center; }
+.site-nav a[aria-current="page"] { color: var(--ink); background: var(--surface-2); }
+.site-nav .btn { min-height: 40px; padding: 0 18px; margin-left: 6px; font-size: 0.9375rem; }
+.site-nav .btn-primary, .site-nav .btn-primary:hover { color: #FFFFFF; background: var(--ink); }
+.btn svg { stroke: currentColor; }
+
+/* Hero: words on the left, the apps in use on the right */
+.lp { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 40px; padding-bottom: 24px; }
+.lp .badge { margin: 0; }
+.lp h1 { margin-top: 20px; font-size: clamp(2.5rem, 4.6vw, 3.875rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+.lp h1 .accent { color: var(--timer); }
+.lp .lede { margin-top: 22px; font-size: 1.1875rem; line-height: 1.55; color: var(--ink-2); max-width: 44ch; }
+.lp .cta { margin-top: 30px; }
+.lp .cta .btn { min-height: 54px; padding: 0 26px; font-size: 1.0625rem; gap: 10px; }
+.stage { position: relative; height: 440px; }
+.win { position: absolute; left: 0; top: 0; width: 92%; border-radius: 16px; overflow: hidden; background: #FFFFFF; border: 1px solid var(--rule); box-shadow: 0 24px 60px rgba(28,39,48,0.16), 0 4px 12px rgba(28,39,48,0.06); }
+.win-bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--surface-2); border-bottom: 1px solid var(--rule); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; }
+.win-bar span { margin-left: 12px; font-size: 0.75rem; color: var(--ink-2); background: #FFFFFF; border-radius: 999px; padding: 2px 12px; }
+.win img, .phone img { display: block; width: 100%; height: auto; }
+.phone { position: absolute; right: 0; bottom: -10px; width: 198px; border-radius: 30px; padding: 8px; background: #1C2730; box-shadow: 0 24px 50px rgba(28,39,48,0.28); }
+.phone img { border-radius: 23px; }
+.phone::before { content: ""; position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 54px; height: 6px; border-radius: 9px; background: #1C2730; z-index: 2; }
+
+/* Feature columns under the hero */
+.feats ul { list-style: none; margin: 0; padding: 36px 0 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; border-top: 1px solid var(--rule); }
+.feat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.feats h2 { margin-top: 14px; font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; }
+.feats p { margin-top: 4px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+.lp-foot { margin-top: 40px; border-top: 1px solid var(--rule); }
+.lp-foot .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 20px; padding-bottom: 20px; font-size: 0.875rem; color: var(--ink-2); }
+.lp-foot a { color: inherit; }
+
+/* Apps page */
+.apps-head { padding-top: 48px; }
+.apps-head h1 { font-size: clamp(2.25rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.apps-head p { margin-top: 10px; color: var(--ink-2); font-size: 1.125rem; max-width: 52ch; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
+.filters button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: #FFFFFF; font: inherit; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); cursor: pointer; }
+.filters button:hover { border-color: var(--field-edge); color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.apps-page .app-grid { margin-top: 24px; }
+.app-card[hidden] { display: none; }
+
+@media (max-width: 860px) {
+  .lp { grid-template-columns: 1fr; gap: 36px; padding-top: 28px; }
+  .stage { height: 300px; max-width: 520px; }
+  .phone { width: 140px; border-radius: 24px; padding: 6px; }
+  .phone img { border-radius: 19px; }
+  .feats ul { grid-template-columns: 1fr 1fr; gap: 28px; }
+}
+@media (max-width: 600px) {
+  .site-nav a.nav-link { display: none; }
+  .site-nav a.nav-link[aria-current="page"] { display: inline-flex; }
+  .lp h1 { font-size: 2.5rem; }
+  .lp .lede { font-size: 1.0625rem; }
+  .stage { height: 250px; }
+  .win { width: 100%; }
+  .phone { width: 118px; right: -6px; bottom: -16px; }
+  .feats ul { grid-template-columns: 1fr; gap: 22px; }
+  .feats li { display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; }
+  .feat-icon { grid-row: span 2; }
+  .feats h2 { margin-top: 0; }
+}
+
+/* =================================================================
+   ABOUT PAGE
+   ================================================================= */
+.ab-hero { padding-top: 56px; padding-bottom: 8px; }
+.ab-hero h1 { font-size: clamp(2.5rem, 4.6vw, 3.5rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; max-width: 18ch; }
+.ab-hero .lede { margin-top: 18px; font-size: 1.1875rem; line-height: 1.55; color: var(--ink-2); max-width: 52ch; }
+.ab-jump { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px; }
+.ab-jump a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--rule); background: #fff; text-decoration: none; font-weight: 600; font-size: .9375rem; color: var(--ink-2); }
+.ab-jump a:hover { border-color: var(--field-edge); color: var(--ink); }
+
+.ab-sec { padding-top: 64px; }
+.ab-label { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.ab-sec h2 { margin-top: 8px; font-size: 2rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+
+/* 1. Why */
+.why2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); gap: 56px; align-items: start; }
+.why2-text { display: flex; flex-direction: column; gap: 16px; font-size: 1.125rem; line-height: 1.65; color: var(--ink); }
+.why2-text p.muted { color: var(--ink-2); }
+.person { margin-top: 28px; display: flex; gap: 16px; align-items: center; padding: 18px 20px; background: #fff; border: 1px solid var(--rule); border-radius: 18px; }
+.avatar { flex: none; width: 60px; height: 60px; border-radius: 50%; background: var(--timer-bg); display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--timer); font-size: 1.25rem; }
+.person strong { display: block; font-size: 1.0625rem; }
+.person span { font-size: .9375rem; color: var(--ink-2); }
+.values { margin-top: 22px; list-style: none; padding: 0; display: grid; gap: 10px; }
+.values li { display: flex; gap: 12px; align-items: baseline; font-size: 1rem; color: var(--ink-2); }
+.values li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); transform: translateY(-1px); }
+
+/* 2. How it works */
+.how { margin-top: 28px; display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 0; }
+.how-step { background: #fff; border: 1px solid var(--rule); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; }
+.how-art { height: 132px; border-radius: 14px; background: var(--tint); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.how-num { margin-top: 20px; font-size: .8125rem; font-weight: 700; color: var(--ink-2); letter-spacing: .06em; text-transform: uppercase; }
+.how-step h3 { margin-top: 4px; font-size: 1.1875rem; font-weight: 700; }
+.how-step p { margin-top: 6px; color: var(--ink-2); font-size: .9688rem; }
+.how-arrow { display: flex; align-items: center; justify-content: center; width: 40px; color: var(--field-edge); }
+/* little drawings */
+.file { width: 74px; height: 92px; background: #fff; border-radius: 8px; border: 2px solid var(--ink); position: relative; box-shadow: 0 8px 20px rgba(28,39,48,.12); }
+.file::after { content: ""; position: absolute; top: -2px; right: -2px; width: 22px; height: 22px; background: var(--tint); border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); border-bottom-left-radius: 6px; }
+.file i { position: absolute; left: 12px; right: 12px; height: 5px; border-radius: 3px; background: var(--surface-2); }
+.file b { position: absolute; left: 10px; bottom: 10px; font-size: 10px; font-weight: 700; color: var(--ink-2); font-style: normal; }
+.dl { position: absolute; right: 30px; bottom: 22px; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); display: flex; align-items: center; justify-content: center; }
+.mini-win { width: 170px; height: 100px; border-radius: 10px; background: #fff; border: 2px solid var(--ink); overflow: hidden; box-shadow: 0 8px 20px rgba(28,39,48,.12); }
+.mini-win .bar { height: 16px; background: var(--surface-2); border-bottom: 1.5px solid var(--rule); display: flex; gap: 4px; align-items: center; padding-left: 7px; }
+.mini-win .bar span { width: 5px; height: 5px; border-radius: 50%; background: var(--field-edge); }
+.mini-win .body { padding: 10px 12px; }
+.mini-win .big { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.mini-win .prog { margin-top: 10px; height: 6px; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
+.mini-win .prog span { display: block; width: 55%; height: 100%; background: var(--timer); }
+.laptop { position: relative; }
+.laptop .scr { width: 130px; height: 82px; border-radius: 8px 8px 0 0; border: 2px solid var(--ink); background: #fff; display: flex; align-items: center; justify-content: center; }
+.laptop .base { width: 160px; height: 10px; margin-left: -15px; border-radius: 0 0 8px 8px; background: var(--ink); }
+.badge-off { position: absolute; top: -14px; right: -22px; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; }
+.promise { margin-top: 20px; padding: 18px 22px; border-radius: 16px; background: var(--surface-2); display: flex; gap: 14px; align-items: flex-start; font-size: 1rem; }
+.promise svg { flex: none; margin-top: 2px; }
+.promise strong { display: block; }
+.promise span { color: var(--ink-2); }
+
+/* 3. FAQ */
+.faq { display: grid; grid-template-columns: 220px minmax(0,1fr); gap: 48px; align-items: start; margin-top: 28px; }
+.faq-nav { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 4px; }
+.faq-nav a { padding: 9px 14px; border-radius: 12px; text-decoration: none; font-weight: 600; color: var(--ink-2); display: flex; align-items: center; gap: 10px; }
+.faq-nav a i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.faq-group { scroll-margin-top: 24px; }
+.ab-sec { scroll-margin-top: 16px; }
+.faq-nav a.on { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+.faq-group + .faq-group { margin-top: 40px; }
+.faq-group h3 { font-size: 1.25rem; font-weight: 750; display: flex; align-items: center; gap: 10px; }
+.faq-group h3 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.qs { margin-top: 14px; background: #fff; border: 1px solid var(--rule); border-radius: 18px; overflow: hidden; }
+.qs details + details { border-top: 1px solid var(--rule); }
+.qs summary { list-style: none; cursor: pointer; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-weight: 650; font-size: 1.0625rem; }
+.qs summary::-webkit-details-marker { display: none; }
+.qs summary::after { content: ""; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231C2730' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E") center/14px no-repeat; }
+.qs details[open] summary::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231C2730' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
+.qs summary:hover { background: var(--paper); }
+.qs .a { padding: 0 22px 20px; color: var(--ink-2); max-width: 64ch; display: flex; flex-direction: column; gap: 10px; }
+.qs .a a { color: var(--ink); font-weight: 600; }
+.lic { margin-top: 4px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.lic div { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; color: var(--ink); font-weight: 600; font-size: .9375rem; }
+.lic div span { display: block; font-weight: 400; color: var(--ink-2); font-size: .875rem; }
+
+.ab-end { margin-top: 72px; padding: 36px 40px; border-radius: 24px; background: var(--ink); color: #B6C1C4; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+.ab-end h2 { color: #fff; font-size: 1.625rem; font-weight: 750; letter-spacing: -0.02em; }
+.ab-end p { margin-top: 4px; }
+.ab-end .btn { background: #fff; color: var(--ink); border-color: #fff; }
+
+@media (max-width: 860px) {
+  .why2 { grid-template-columns: 1fr; gap: 24px; }
+  .how { grid-template-columns: 1fr; gap: 12px; }
+  .how-arrow { width: auto; height: 24px; transform: rotate(90deg); }
+  .faq { grid-template-columns: 1fr; gap: 20px; }
+  .faq-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .faq-nav a { border-radius: 999px; padding: 8px 14px; }
+}
+@media (max-width: 600px) {
+  .ab-hero { padding-top: 36px; }
+  .ab-sec h2 { font-size: 1.625rem; }
+  .why2-text { font-size: 1.0625rem; }
+  .lic { grid-template-columns: 1fr; }
+  .ab-end { padding: 28px 24px; }
+  .qs summary { padding: 16px 18px; font-size: 1rem; }
+  .qs .a { padding: 0 18px 18px; }
+}
+
+.why2 { align-items: stretch; }
+.why2 .values { margin-top: 28px; gap: 0; border-top: 1px solid var(--rule); }
+.why2 .values li { padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: flex-start; }
+.why2 .values li::before { margin-top: 8px; }
+.why2 .values strong { display: block; color: var(--ink); font-size: 1.0625rem; }
+.story { background: #fff; border: 1px solid var(--rule); border-radius: 24px; padding: 36px 40px; }
+.sig { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.sig strong { display: block; font-size: 1.125rem; margin-top: 4px; }
+.sig span { display: block; }
+.sig span { color: var(--ink-2); font-size: .9375rem; }
+@media (max-width: 600px) { .story { padding: 24px 22px; } }
+
+.why2.solo { grid-template-columns: 1fr; gap: 24px; max-width: 820px; }
+</style>
 </head>
-<body style="font-family: system-ui, sans-serif; padding: 40px;">
-<p>This page has moved. <a href="apps.html#about">Go to About on the Teacher Apps apps page</a>.</p>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span><span class="brand-name">Teacher Apps</span></a>
+    <nav class="site-nav" aria-label="Main"><a class="nav-link" href="apps.html">Apps</a><a class="nav-link" href="apps.html#download">How to download</a><a class="nav-link" href="about.html" aria-current="page">About</a><a class="btn btn-primary" href="apps.html">See the apps</a></nav>
+  </div>
+</header>
+<main class="wrap">
+
+  <section class="ab-hero">
+    <h1>Simple tools and resources for classroom stakeholders.</h1>
+    <p class="lede">Learn details and answers to common questions about Teach Apps.</p>
+    <nav class="ab-jump" aria-label="On this page"><a href="#why">Why Teacher Apps</a><a href="#how">How the apps work</a><a href="#faq">Questions</a></nav>
+  </section>
+
+  <section class="ab-sec" id="why">
+    <div class="why2 solo">
+      <div>
+        <p class="ab-label">Why Teacher Apps</p>
+        <h2>Built from time in the classroom.</h2>
+      </div>
+      <div class="story">
+        <div class="why2-text">
+          <p>Greetings,</p>
+          <p>Teach Apps was conceived of while working as a teacher in K-12 public education for over 10 years. During this time, I often encountered issues where the tools I had access to were not sufficient. For instance, they contained advertisements, collected data about me and my classroom, and did not work well on the slow network and devices at my school.</p>
+          <p>After my time in the classroom, I worked as a senior product manager in the educational software industry. There I gained a perspective about how businesses perceive classrooms as markets, where most of the complexity of the software made was to support the needs of companies. Features like cloud hosted data and user accounts help industry players track usage and sell subscriptions while benefiting classroom stakeholders marginally at best.</p>
+          <p>Teach Apps is two things:</p>
+          <p><strong>First</strong>, it is a collection of free and open-source single file web apps that are built by classroom stakeholders, not industry. These apps collect no data, contain no ads, can run on older devices, and do not require a network connection.</p>
+          <p><strong>Second</strong>, Teach Apps is also an educational resource for classroom stakeholders to learn to build their own applications. Generative AI has given educators a meaningful point of entry to create software that prioritizes the needs of students and teachers. AI can be leveraged to learn about coding, increasing competencies while delivering functional apps.</p>
+          <p>As part of my research at Tennessee Tech University, Teach Apps are built transparently where all the code is available to the public so it can be read and adapted by anyone. Nothing is sold and the project is funded entirely out of pocket and through donations.</p>
+        </div>
+        <p class="sig"><span>Kindly,</span><strong>Michael Littrell</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-sec" id="how">
+    <p class="ab-label">How the apps work</p>
+    <h2>One file. Your computer. No internet needed.</h2>
+    <div class="how">
+      <div class="how-step">
+        <div class="how-art" style="--tint:var(--timer-bg)"><div class="file" style="--tint:var(--timer-bg)"><i style="top:30px"></i><i style="top:42px;right:24px"></i><i style="top:54px"></i><b>timer.html</b></div><span class="dl" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></span></div>
+        <p class="how-num">Step 1</p><h3>Each app is one file</h3>
+        <p>Everything the app needs lives inside it. Download it once and keep it anywhere.</p>
+      </div>
+      <div class="how-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="how-step">
+        <div class="how-art" style="--tint:var(--cards-bg)"><div class="mini-win"><div class="bar"><span></span><span></span><span></span></div><div class="body"><div class="big">4:32</div><div class="prog"><span></span></div></div></div></div>
+        <p class="how-num">Step 2</p><h3>It opens in your browser</h3>
+        <p>Double-click the file. It opens like any web page, with nothing to install.</p>
+      </div>
+      <div class="how-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="how-step">
+        <div class="how-art" style="--tint:var(--spread-bg)"><div class="laptop"><div class="scr"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div><div class="base"></div><span class="badge-off" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/></svg></span></div></div>
+        <p class="how-num">Step 3</p><h3>Your work stays with you</h3>
+        <p>It runs with no internet. When you save, the file goes on your computer.</p>
+      </div>
+    </div>
+    <div class="promise"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span><strong>All data stays on your device.</strong><span>There are no accounts, logins, or data stored in the cloud.</span></span></div>
+  </section>
+
+  <section class="ab-sec" id="faq">
+    <p class="ab-label">Questions</p>
+    <h2>Frequently asked questions</h2>
+    <div class="faq">
+      <nav class="faq-nav" aria-label="Question topics">
+        <a href="#faq-using-the-apps"><i style="--c:var(--timer)"></i>Using the apps</a>
+        <a href="#faq-privacy"><i style="--c:var(--cards)"></i>Privacy</a>
+        <a href="#faq-the-project"><i style="--c:var(--spread)"></i>The project</a>
+        <a href="#faq-building-your-own"><i style="--c:var(--noun)"></i>Building your own</a>
+        <a href="#faq-support"><i style="--c:var(--pct)"></i>Support</a>
+      </nav>
+      <div>
+        <div class="faq-group" id="faq-using-the-apps"><h3><i style="--c:var(--timer)"></i>Using the apps</h3><div class="qs">
+          <details><summary>Do I need an account?</summary><div class="a"><p>No. Open an app and start using it. There is nothing to sign up for.</p></div></details>
+          <details><summary>Does it cost anything?</summary><div class="a"><p>No. Every app is free and will stay free.</p></div></details>
+          <details><summary>Do I need to install anything?</summary><div class="a"><p>No. Each app opens in the web browser you already have.</p></div></details>
+          <details><summary>How do I download an app?</summary><div class="a"><p>Open the app and choose &quot;Download&quot; or use the button on the site. You get one file. Double-click it any time to open the app, even with no internet. <a href="apps.html#download">See the steps</a></p></div></details>
+          <details><summary>Can I use the apps without internet?</summary><div class="a"><p>Yes. Once an app is downloaded, it works with no connection at all.</p></div></details>
+          <details><summary>Which browsers work?</summary><div class="a"><p>Any current browser works.</p></div></details>
+          <details><summary>Can I use an app on a shared classroom computer?</summary><div class="a"><p>Yes. Download it once and it is ready for anyone who uses that computer.</p></div></details>
+          <details><summary>How do I get the newest version of an app?</summary><div class="a"><p>Download it again from teachapps.org.</p></div></details>
+        </div></div>
+        <div class="faq-group" id="faq-privacy"><h3><i style="--c:var(--cards)"></i>Privacy</h3><div class="qs">
+          <details><summary>Where does my data go?</summary><div class="a"><p>It stays on your device. The apps don&#x27;t send anything over the internet. When you save, the file goes where you choose.</p></div></details>
+          <details><summary>Is it safe to use student information?</summary><div class="a"><p>Student information never leaves your computer. It lives in files you control, and the apps keep nothing in the browser. Your school&#x27;s rules for student information still apply.</p></div></details>
+          <details><summary>Does the website track visitors?</summary><div class="a"><p>The website counts page visits through Cloudflare, the service that runs the web address. There are no cookies, ads, or tracking scripts. The apps themselves count nothing.</p></div></details>
+          <details><summary>Where are my saved files?</summary><div class="a"><p>Wherever you saved them. If you didn&#x27;t choose a place, look in your Downloads folder.</p></div></details>
+          <details><summary>Can my school&#x27;s IT team review the apps?</summary><div class="a"><p>Yes. Every app is one file, and all of the code is public on GitHub. Anyone can read exactly what each app does. <a href="https://github.com/mlittrell-ttu/mlittrell.github.io">See the code on GitHub</a></p></div></details>
+        </div></div>
+        <div class="faq-group" id="faq-the-project"><h3><i style="--c:var(--spread)"></i>The project</h3><div class="qs">
+          <details><summary>Who makes Teach Apps?</summary><div class="a"><p>Teach Apps is led by Michael Littrell, a former K-12 teacher and now a faculty member at Tennessee Tech University.</p></div></details>
+          <details><summary>Is Teach Apps connected to a company?</summary><div class="a"><p>No. Teach Apps is part of my research at Tennessee Tech University. Nothing is sold, and the project is funded out of pocket and through donations.</p></div></details>
+          <details><summary>Can I share the apps with other teachers?</summary><div class="a"><p>Please do. Send the link, or pass along the file itself.</p></div></details>
+          <details><summary>Can I change an app for my class?</summary><div class="a"><p>Yes. Every app is one file you can open in a text editor. Change what you like and keep your own copy.</p></div></details>
+          <details><summary>What does the MIT License mean?</summary><div class="a"><p>It is a short, common license for free software. You can use the apps in any classroom for free, change them to fit your class, and share them with others. Just keep the license note in the file. <a href="https://opensource.org/licenses/MIT">Read the full license</a></p></div></details>
+          <details><summary>Where is the code?</summary><div class="a"><p>All of it is public on <a href="https://github.com/mlittrell-ttu/mlittrell.github.io">GitHub</a>.</p></div></details>
+        </div></div>
+        <div class="faq-group" id="faq-building-your-own"><h3><i style="--c:var(--noun)"></i>Building your own</h3><div class="qs">
+          <details><summary>Can I learn to build my own app?</summary><div class="a"><p>Yes. Teach Apps is also a place to learn. Guides for teachers who want to build their own apps are on the way.</p></div></details>
+          <details><summary>Do I need to know how to code?</summary><div class="a"><p>No. Generative AI makes it possible to start without a coding background, and you learn as you build.</p></div></details>
+          <details><summary>Can I suggest an idea for a new app?</summary><div class="a"><p>Yes. Send it through the contact page.</p></div></details>
+        </div></div>
+        <div class="faq-group" id="faq-support"><h3><i style="--c:var(--pct)"></i>Support</h3><div class="qs">
+          <details><summary>How can I support the project?</summary><div class="a"><p>Share the apps with other teachers. Donations also help cover the costs of running the site.</p></div></details>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-end">
+    <div><h2>Ready to try one?</h2><p>Every app is free and opens right in your browser.</p></div>
+    <a class="btn" href="apps.html">See the apps</a>
+  </section>
+
+</main>
+<footer class="lp-foot">
+  <div class="wrap">
+    <span>Made by educators, for educators. Led by Michael Littrell at Tennessee Tech University.</span>
+    <span><a href="about.html">About</a> · <a href="about.html#faq">FAQ</a> · © 2026 Teacher Apps · <a href="https://opensource.org/licenses/MIT">MIT License</a></span>
+  </div>
+</footer>
+<script>
+  /* Highlight the FAQ topic on screen. Nothing is saved. */
+  (function () {
+    var links = document.querySelectorAll('.faq-nav a');
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (l) {
+          var on = l.getAttribute('href') === '#' + e.target.id;
+          l.classList.toggle('on', on);
+          if (on) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current');
+        });
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('.faq-group').forEach(function (g) { io.observe(g); });
+  })();
+</script>
 </body>
 </html>
