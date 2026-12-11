@@ -443,6 +443,16 @@ a:hover { color: var(--focus); }
 @media (max-width: 600px) { .story { padding: 24px 22px; } }
 
 .why2.solo { grid-template-columns: 1fr; gap: 24px; max-width: 820px; }
+
+/* Hero: intro on the left, the letter on the right */
+.ab-hero { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; }
+.ab-intro { position: sticky; top: 32px; padding-top: 8px; }
+.ab-hero h1 { max-width: 14ch; }
+.story { scroll-margin-top: 16px; }
+@media (max-width: 960px) {
+  .ab-hero { grid-template-columns: 1fr; gap: 36px; }
+  .ab-intro { position: static; }
+}
 </style>
 </head>
 <body>
@@ -455,18 +465,12 @@ a:hover { color: var(--focus); }
 <main class="wrap">
 
   <section class="ab-hero">
+    <div class="ab-intro">
     <h1>Simple tools and resources for classroom stakeholders.</h1>
     <p class="lede">Learn details and answers to common questions about Teach Apps.</p>
-    <nav class="ab-jump" aria-label="On this page"><a href="#why">Why Teacher Apps</a><a href="#how">How the apps work</a><a href="#faq">Questions</a></nav>
-  </section>
-
-  <section class="ab-sec" id="why">
-    <div class="why2 solo">
-      <div>
-        <p class="ab-label">Why Teacher Apps</p>
-        <h2>Built from time in the classroom.</h2>
-      </div>
-      <div class="story">
+    <nav class="ab-jump" aria-label="On this page"><a href="#letter">A note from Michael</a><a href="#how">How the apps work</a><a href="#faq">Questions</a></nav>
+    </div>
+    <div class="story" id="letter">
         <div class="why2-text">
           <p>Greetings,</p>
           <p>Teach Apps was conceived of while working as a teacher in K-12 public education for over 10 years. During this time, I often encountered issues where the tools I had access to were not sufficient. For instance, they contained advertisements, collected data about me and my classroom, and did not work well on the slow network and devices at my school.</p>
@@ -478,8 +482,8 @@ a:hover { color: var(--focus); }
         </div>
         <p class="sig"><span>Kindly,</span><strong>Michael Littrell</strong></p>
       </div>
-    </div>
   </section>
+
 
   <section class="ab-sec" id="how">
     <p class="ab-label">How the apps work</p>
