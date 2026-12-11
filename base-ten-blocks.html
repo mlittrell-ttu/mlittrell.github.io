@@ -646,13 +646,48 @@ button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(
   function mulPaper(top, bot, show) {
     show = show || {};
     var w = 3, bo = bot % 10, bt = Math.floor(bot / 10);
-    var rows = [{ cells: cellsOf(top, w) }, { sign: '×', cells: cellsOf(bot, w) }, { rule: true }];
     var both = bo && bt;
+    var cols = cellsOf(top, w);
+
+    // Carries when multiplying every digit of top by one digit: written above the next digit to the left.
+    function carriesFor(digit) {
+      var marks = ['', '', ''], carry = 0;
+      for (var i = w - 1; i >= 0; i--) {
+        var d = cols[i] === '' ? 0 : +cols[i];
+        var prod = d * digit + carry;
+        carry = Math.floor(prod / 10);
+        if (carry && i > 0 && cols[i - 1] !== '') marks[i - 1] = String(carry);
+      }
+      return marks;
+    }
+    var mOnes = bo ? carriesFor(bo) : ['', '', ''];
+    var mTens = bt ? carriesFor(bt) : ['', '', ''];
+    var top3 = ['', '', ''];
+    var stage = show.tens ? 'tens' : show.ones ? 'ones' : '';
+    for (var c = 0; c < w; c++) {
+      if (stage === 'ones' || (stage === 'tens' && !bo)) top3[c] = stage === 'ones' ? mOnes[c] : mTens[c];
+      else if (stage === 'tens') {
+        // the ones-row carries are crossed out once the tens row is worked
+        top3[c] = [mOnes[c] ? '<s>' + mOnes[c] + '</s>' : '', mTens[c]].filter(Boolean).join(' ');
+      }
+    }
+
+    var rows = [{ mk: true, cells: top3 }, { cells: cols }, { sign: '×', cells: cellsOf(bot, w) }, { rule: true }];
+    if (both && show.sum) {
+      // carries for adding the two rows
+      var p1 = cellsOf(top * bo, w), p2 = cellsOf(top * bt * 10, w), am = ['', '', ''], carry = 0;
+      for (var k = w - 1; k >= 0; k--) {
+        var sum = (+p1[k] || 0) + (+p2[k] || 0) + carry;
+        carry = Math.floor(sum / 10);
+        if (carry && k > 0) am[k - 1] = String(carry);
+      }
+      if (am.join('')) rows.push({ mk: true, cells: am });
+    }
     if (show.ones && bo) rows.push({ cells: cellsOf(top * bo, w), cls: show.cur === 'ones' ? 'new' : (!both && show.sum ? 'ans' : '') });
     if (show.tens && bt) rows.push({ sign: both ? '+' : '', cells: cellsOf(top * bt * 10, w), cls: show.cur === 'tens' ? 'new' : (!both && show.sum ? 'ans' : '') });
     if (both && show.sum) { rows.push({ rule: true }); rows.push({ cells: cellsOf(top * bot, w), cls: 'ans' }); }
     if (!bo && !bt && show.sum) rows.push({ cells: cellsOf(0, w), cls: 'ans' });
-    return ptab(w, rows, top + ' times ' + bot + ' written in columns');
+    return ptab(w, rows, top + ' times ' + bot + ' written in columns', 'wide');
   }
 
   // Division as short division: divisor ) dividend, answer on top, carried remainders as small numbers.
