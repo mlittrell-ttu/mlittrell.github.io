@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base-Ten Blocks · Teacher Apps</title>
+<meta name="description" content="Add, subtract, multiply and divide with base-ten blocks. Step through each trade one press at a time. Free, offline, nothing saved or sent.">
+<style>
+/* =================================================================
+   BASE-TEN BLOCKS
+   One self-contained file. No outside fonts, scripts, images or
+   network requests. Nothing is saved.
+
+   1. Design tokens        5. Calculator bar
+   2. Basics               6. Mat, columns and blocks
+   3. Teacher Apps header  7. Steps panel
+   4. Landing              8. Small screens
+   ================================================================= */
+
+/* 1. DESIGN TOKENS: shared Teacher Apps colours, this app's orange,
+      and one colour for each place value. */
+:root {
+  --paper:      #F5F7F6;
+  --surface:    #FFFFFF;
+  --surface-2:  #EEF2F1;
+  --ink:        #1C2730;
+  --ink-2:      #4A5862;
+  --rule:       #D3DBDA;
+  --field-edge: #85918F;
+  --focus:      #1D5FD1;
+
+  --app:        #B5581F;  /* Base-Ten Blocks orange: stripe, main buttons */
+  --app-bg:     #F5E8E0;  /* soft orange tint */
+  --app-dark:   #8A4317;  /* hover, text on the tint */
+
+  /* Hundreds (flats) indigo, tens (rods) green, ones (units) gold.
+     They also differ in lightness, so they stay apart without colour. */
+  --h-edge: #5157A8; --h-fill: #DEE0F4; --h-line: #A9AEDC; --h-tint: #F3F4FB; --h-text: #3B4080;
+  --t-edge: #2A8462; --t-fill: #D2EDE0; --t-line: #8DC7AE; --t-tint: #EEF8F3; --t-text: #1F6349;
+  --o-edge: #A57A2E; --o-fill: #F8E9C9; --o-line: #D9BC85; --o-tint: #FDF7EC; --o-text: #7A5A20;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.45; display: flex; flex-direction: column; }
+h1, h2, h3, p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--field-edge); background: var(--surface); color: var(--ink);
+  font-size: 0.9375rem; font-weight: 600; white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-primary:disabled:hover { background: var(--app); border-color: var(--app); }
+.btn-big { min-height: 52px; padding: 0 24px; font-size: 1rem; }
+
+/* 3. TEACHER APPS HEADER */
+.app-stripe { height: 4px; background: var(--app); flex: none; }
+.app-bar { flex: none; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.app-bar-inner { padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.app-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo-mark { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo-mark span:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; }
+.logo-mark span:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo-mark span:nth-child(3) { background: #E2AB4C; border-radius: 3px; }
+.logo-mark span:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar-divider { width: 1px; height: 24px; background: var(--rule); }
+.crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.app-name { display: inline-flex; align-items: center; gap: 10px; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+.app-name a { color: inherit; text-decoration: none; }
+.app-name a:hover { text-decoration: underline; }
+.app-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--app-bg); display: inline-flex; align-items: center; justify-content: center; }
+.app-icon svg { stroke: var(--app); }
+.crumb-sep { color: var(--field-edge); font-size: 1.125rem; }
+.crumb-here { font-size: 1.125rem; font-weight: 700; }
+.bar-right { display: flex; align-items: center; gap: 16px; }
+.privacy-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); }
+.privacy-chip svg { stroke: var(--app); flex: none; }
+
+/* 4. LANDING */
+.welcome { width: 100%; max-width: 1060px; margin: 0 auto; padding: 52px 24px 64px; }
+.welcome-title { font-size: clamp(2rem, 4.5vw, 2.75rem); font-weight: 750; letter-spacing: -0.025em; line-height: 1.1; }
+.welcome-lede { margin-top: 12px; font-size: 1.1875rem; color: var(--ink-2); max-width: 60ch; }
+.starts { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.start {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 184px; padding: 26px;
+  text-align: left; line-height: 1.5; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+}
+.start:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); }
+.start.primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.start-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--app-bg); display: flex; align-items: center; justify-content: center; }
+.start-icon svg { stroke: var(--app); }
+.start.primary .start-icon { background: rgba(255,255,255,0.18); }
+.start.primary .start-icon svg { stroke: #FFFFFF; }
+.start-title { margin-top: 6px; font-size: 1.3125rem; font-weight: 700; }
+.start-text { font-size: 1rem; color: var(--ink-2); }
+.start.primary .start-text { color: rgba(255,255,255,0.9); }
+.examples-head { margin-top: 44px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.examples-head h2 { font-size: 1.375rem; font-weight: 750; }
+.examples-head p { color: var(--ink-2); font-size: 0.9375rem; }
+.examples { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.example {
+  width: 100%; height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 20px;
+  text-align: left; line-height: 1.4; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
+}
+.example:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); }
+.example-minis { display: flex; gap: 4px; align-items: flex-end; height: 40px; --s: 4px; }
+.example-minis .unit { --s: 8px; }
+.example strong { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
+.example span.what { font-size: 0.9375rem; color: var(--ink-2); }
+footer { flex: none; padding: 0 24px 28px; text-align: center; font-size: 0.875rem; color: var(--ink-2); }
+
+/* 5. CALCULATOR BAR */
+.calc { flex: 1; min-height: 0; width: 100%; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+.calc-bar {
+  flex: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 16px 24px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.num-input {
+  width: 140px; height: 60px; border: 1px solid var(--field-edge); border-radius: 14px; padding: 0 16px; background: #FFFFFF;
+  font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums;
+}
+.num-input::placeholder { color: #B9C2C0; font-weight: 700; }
+.op-select {
+  appearance: none; -webkit-appearance: none;
+  width: 104px; height: 60px; border: 1px solid var(--app); border-radius: 14px; padding: 0 40px 0 22px;
+  background-color: var(--app-bg); color: var(--app-dark); font-size: 2rem; font-weight: 700; line-height: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%238A4317' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.op-select option { font-size: 1rem; color: var(--ink); background: #FFFFFF; }
+.equals { font-size: 2.25rem; font-weight: 600; color: var(--ink-2); line-height: 60px; }
+.answer {
+  min-width: 150px; height: 60px; padding: 0 18px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.125rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  border: 1px dashed var(--field-edge); background: var(--surface-2); color: var(--field-edge);
+}
+.answer.shown { border: 1px solid var(--app); background: var(--app); color: #FFFFFF; }
+.bar-spacer { flex: 1; }
+.bar-end { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.bar-end small { font-size: 0.8125rem; color: var(--ink-2); }
+
+/* 6. MAT, COLUMNS AND BLOCKS */
+.work { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.mat { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.mat-top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 28px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.875rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.key { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--field-edge); flex: none; }
+.key.fill { background: var(--rule); }
+.key.out { background: #FFFFFF; }
+.key.gone { border-style: dashed; background: linear-gradient(45deg, transparent 42%, var(--field-edge) 42% 58%, transparent 58%); }
+.mat-note { margin-left: auto; font-size: 0.875rem; color: var(--ink-2); }
+
+.seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--surface-2); }
+.seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(28,39,48,0.15); }
+.seg-label { font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+
+.columns { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.col { background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.col.hot { border: 2px solid var(--edge); box-shadow: 0 0 0 4px var(--fill); }
+.col.dim { opacity: 0.55; }
+.col.h { --edge: var(--h-edge); --fill: var(--h-fill); --tint: var(--h-tint); --text: var(--h-text); }
+.col.t { --edge: var(--t-edge); --fill: var(--t-fill); --tint: var(--t-tint); --text: var(--t-text); }
+.col.o { --edge: var(--o-edge); --fill: var(--o-fill); --tint: var(--o-tint); --text: var(--o-text); }
+.col-head { flex: none; padding: 12px 18px; display: flex; align-items: center; gap: 12px; background: var(--tint); border-bottom: 1px solid var(--rule); }
+.col-swatch { flex: none; width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid var(--edge); background: var(--fill); }
+.col-name { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.col-name strong { font-size: 1rem; }
+.col-name span { font-size: 0.8125rem; color: var(--ink-2); }
+.col-count { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.col-body { flex: 1; min-height: 0; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.col-body p.small { font-size: 0.8125rem; color: var(--ink-2); flex: none; }
+
+.hint { flex: none; padding: 12px 14px; border-radius: 14px; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; line-height: 1.45; }
+
+/* A pile holds blocks of one kind and shrinks them to fit (see fitPiles). */
+.pile { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: calc(var(--s) * 0.45); }
+.pile.flats { --s: 15px; gap: 8px; }
+.pile.rods  { --s: 15px; gap: calc(var(--s) * 0.55); }
+.pile.units { --s: 22px; display: grid; grid-template-columns: repeat(5, var(--s)); gap: calc(var(--s) * 0.35); }
+.bundle { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, var(--s)); gap: calc(var(--s) * 0.35); padding: calc(var(--s) * 0.3); border: 2px dashed var(--o-edge); border-radius: 10px; justify-self: start; }
+.pile.rods .bundle-rods { display: flex; gap: calc(var(--s) * 0.55); padding: 4px; border: 2px dashed var(--t-edge); border-radius: 10px; }
+
+.flat, .rod, .unit { flex: none; border: 1.5px solid var(--edge); border-radius: 4px; background-color: var(--fill); padding: 0; }
+.flat { --edge: var(--h-edge); --fill: var(--h-fill); --line: var(--h-line); width: calc(var(--s) * 10); height: calc(var(--s) * 10);
+  background-image: repeating-linear-gradient(180deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%), repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); }
+.rod { --edge: var(--t-edge); --fill: var(--t-fill); --line: var(--t-line); width: var(--s); height: calc(var(--s) * 10);
+  background-image: repeating-linear-gradient(180deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); }
+.rod.flat-way { width: calc(var(--s) * 10); height: var(--s); background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--line) calc(10% - 1px) 10%); }
+.unit { --edge: var(--o-edge); --fill: var(--o-fill); width: var(--s); height: var(--s); }
+.out { background-color: #FFFFFF; }
+.gone { border-style: dashed; border-color: var(--field-edge); background: linear-gradient(45deg, transparent 45%, var(--field-edge) 45% 55%, transparent 55%); opacity: 0.6; }
+.rod.gone { background: linear-gradient(86deg, transparent 46%, var(--field-edge) 46% 54%, transparent 54%); }
+.ghost { border: 2px dashed var(--edge); background: transparent !important; }
+.emptied { border: 1.5px dashed var(--rule); background: transparent !important; }
+button.flat:hover, button.rod:hover, button.unit:hover { outline: 3px solid var(--app); outline-offset: -2px; }
+
+/* Tray for building numbers with blocks */
+.tray { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.tray button { min-height: 84px; border-radius: 16px; border: 1px solid var(--field-edge); background: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 12px; }
+.tray button:hover { background: var(--surface-2); }
+.tray button:disabled { opacity: 0.45; cursor: not-allowed; }
+.tray-shape { width: 56px; display: flex; justify-content: center; --s: 5.6px; }
+.tray-shape .unit { --s: 16px; }
+.tray-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.tray-text strong { font-size: 1rem; }
+.tray-text span { font-size: 0.8125rem; color: var(--ink-2); }
+
+/* Panels for multiply and divide */
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; min-height: 0; }
+.rect-wrap { flex: 1; min-height: 0; display: flex; gap: 32px; padding: 22px 26px; overflow: hidden; }
+.rect-area { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.rect { --u: 16px; display: grid; gap: 3px; align-content: start; justify-content: start; }
+.rect .lab-top { border-bottom: 2px solid var(--app); padding-bottom: 6px; text-align: center; font-weight: 700; font-size: 1.0625rem; align-self: end; }
+.rect .lab-side { border-right: 2px solid var(--app); padding-right: 10px; display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-size: 1.0625rem; }
+.rect .cell { --s: var(--u); }
+.rect .cell.slot { border: 1.5px dashed var(--rule); border-radius: 4px; background: transparent; }
+.rect .rod.flat-way, .rect .rod, .rect .flat, .rect .unit { width: 100%; height: 100%; }
+.tally-side { width: 340px; flex: none; display: flex; flex-direction: column; gap: 14px; }
+.tally-side h3 { font-size: 1.0625rem; font-weight: 700; }
+.tally { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.tally-row { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr; padding: 11px 16px; border-bottom: 1px solid var(--rule); align-items: center; }
+.tally-row:last-child { border-bottom: 0; background: var(--surface-2); }
+.tally-row strong:last-child, .tally-row span:last-child { text-align: right; }
+.tally-row .muted { color: var(--ink-2); }
+.tally-name { display: flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; flex: none; border: 1.5px solid; }
+.sw.h { border-color: var(--h-edge); background: var(--h-fill); }
+.sw.t { border-color: var(--t-edge); background: var(--t-fill); }
+.sw.o { border-color: var(--o-edge); background: var(--o-fill); }
+.regroup { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; }
+.regroup li { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+
+.groups { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
+.group { display: flex; flex-direction: column; overflow: hidden; }
+.group-head { flex: none; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--rule); }
+.group-head strong { font-size: 0.9375rem; }
+.group-head span { font-size: 1.375rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.group-body { flex: 1; min-height: 0; padding: 12px; display: flex; gap: 10px; overflow: hidden; }
+.group-body .pile.flats { --s: 6px; flex: 0 1 auto; }
+.group-body .pile.rods { --s: 10px; flex: 0 1 auto; }
+.group-body .pile.units { --s: 16px; flex: 0 1 auto; grid-template-columns: repeat(3, var(--s)); }
+
+.pool { flex: none; display: flex; gap: 16px; align-items: stretch; padding: 12px 16px; border: 2px dashed var(--field-edge); border-radius: 18px; background: var(--surface); height: 180px; }
+.pool.left { border-color: var(--app); }
+.pool-label { width: 140px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+.pool-label strong { font-size: 1rem; }
+.pool-label span { font-size: 0.875rem; color: var(--ink-2); }
+.pool-piles { flex: 1; min-width: 0; display: flex; gap: 18px; }
+.pool-piles .pile.flats { --s: 10px; flex: 0 1 auto; max-width: 34%; }
+.pool-piles .pile.rods { --s: 13px; flex: 1 1 auto; }
+.pool-piles .pile.units { --s: 18px; flex: 0 1 auto; grid-template-columns: repeat(10, var(--s)); }
+.result-line { flex: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 14px 18px; border-radius: 16px; background: var(--app-bg); color: var(--app-dark); }
+.result-line strong { font-size: 1.125rem; }
+
+/* 7. STEPS PANEL */
+.steps { width: 300px; flex: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.steps-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.steps-head h2 { font-size: 1.125rem; font-weight: 700; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.step-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+.step { display: flex; gap: 12px; align-items: flex-start; padding: 8px 12px; border-radius: 12px; color: var(--ink-2); }
+.step .dot { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--rule); display: flex; align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700; color: var(--field-edge); background: #FFFFFF; }
+.step .txt { font-size: 0.9375rem; line-height: 1.45; padding-top: 3px; }
+.step.done { color: var(--ink); }
+.step.done .dot { border-color: var(--app); background: var(--app-bg); color: var(--app-dark); }
+.step.now { background: var(--app-bg); color: var(--ink); }
+.step.now .dot { border-color: var(--app); background: var(--app); color: #FFFFFF; }
+.step.now .txt { font-weight: 600; }
+.notice { padding: 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.9375rem; color: var(--ink); }
+.steps-spacer { flex: 1; min-height: 8px; }
+.steps-nav { display: flex; gap: 10px; }
+.steps-nav .btn { flex: 1; min-height: 52px; font-size: 1rem; }
+.steps-nav .btn-primary { flex: 2; }
+
+/* 8. SMALL SCREENS: stack the steps under the mat and let the page scroll */
+@media (max-width: 980px), (max-height: 640px) {
+  body { height: auto; }
+  .work { flex-direction: column; }
+  .steps { width: auto; }
+  .mat { min-height: 520px; }
+  .rect-wrap { flex-direction: column; }
+  .tally-side { width: auto; }
+  .privacy-chip { display: none; }
+}
+@media (max-width: 700px) {
+  .columns { grid-template-columns: 1fr; }
+  .col { min-height: 220px; }
+  .tray button { flex-direction: column; gap: 6px; }
+  .num-input { width: 112px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-stripe" aria-hidden="true"></div>
+<header class="app-bar">
+  <div class="app-bar-inner">
+    <div class="app-id">
+      <a class="home-link" href="apps.html" aria-label="Teacher Apps home">
+        <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      </a>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <nav class="crumb" aria-label="You are here">
+        <h1 class="app-name">
+          <span class="app-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8" width="11" height="11" rx="1.5"/><path d="M2.5 13.5h11M8 8v11"/><rect x="15.5" y="3" width="3" height="16" rx="1"/><rect x="20" y="16" width="2.5" height="3" rx="0.8"/></svg></span>
+          <a href="#" id="crumb-home">Base-Ten Blocks</a>
+        </h1>
+        <span class="crumb-sep" id="crumb-sep" hidden aria-hidden="true">/</span>
+        <span class="crumb-here" id="crumb-here" hidden></span>
+      </nav>
+    </div>
+    <div class="bar-right">
+      <p class="privacy-chip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Nothing is saved or sent anywhere
+      </p>
+      <button type="button" class="btn" id="fullscreen-btn">Full screen</button>
+    </div>
+  </div>
+</header>
+
+<!-- LANDING -->
+<section id="landing" class="welcome" aria-labelledby="welcome-title">
+  <h2 id="welcome-title" class="welcome-title">See the math with blocks.</h2>
+  <p class="welcome-lede">Pick two numbers and an operation. The blocks act out the problem one step at a time, so students can see every trade.</p>
+  <div class="starts">
+    <button type="button" class="start primary" id="go-solve">
+      <span class="start-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      <span class="start-title">Solve a problem</span>
+      <span class="start-text">Type two numbers and pick add, subtract, multiply or divide. Press Next to see each step.</span>
+    </button>
+    <button type="button" class="start" id="go-build">
+      <span class="start-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="11" height="11" rx="1.5"/><path d="M3 14.5h11M8.5 9v11"/><rect x="16" y="4" width="3" height="16" rx="1"/></svg></span>
+      <span class="start-title">Build with blocks</span>
+      <span class="start-text">Tap flats, rods and units onto the mat. The number fills in as you build.</span>
+    </button>
+  </div>
+  <div class="examples-head">
+    <h2>Try an example</h2>
+    <p>Each one shows a different trade</p>
+  </div>
+  <ul class="examples" id="examples"></ul>
+</section>
+
+<!-- CALCULATOR -->
+<main id="calc" class="calc" hidden>
+  <section class="calc-bar" aria-label="Problem">
+    <label class="field">First number
+      <input class="num-input" id="in-a" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0">
+    </label>
+    <label class="field">Operation
+      <select class="op-select" id="in-op" aria-label="Operation">
+        <option value="add">+</option>
+        <option value="sub">−</option>
+        <option value="mul">×</option>
+        <option value="div">÷</option>
+      </select>
+    </label>
+    <label class="field">Second number
+      <input class="num-input" id="in-b" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0">
+    </label>
+    <span class="equals" aria-hidden="true">=</span>
+    <div class="field">Answer
+      <output class="answer" id="answer" aria-live="polite">?</output>
+    </div>
+    <span class="bar-spacer"></span>
+    <div class="bar-end">
+      <small>Numbers from 0 to 999</small>
+      <button type="button" class="btn" id="new-problem">New problem</button>
+    </div>
+  </section>
+
+  <div class="work">
+    <section class="mat" id="mat" aria-label="Blocks"></section>
+    <aside class="steps" aria-labelledby="steps-title">
+      <div class="steps-head">
+        <h2 id="steps-title">Steps</h2>
+        <span class="chip" id="step-chip"></span>
+      </div>
+      <ol class="step-list" id="step-list"></ol>
+      <div class="steps-spacer"></div>
+      <div class="steps-nav">
+        <button type="button" class="btn" id="back-btn">Back</button>
+        <button type="button" class="btn btn-primary" id="next-btn">Next</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<footer>Teacher Apps · Runs entirely in your browser. No data leaves your device.</footer>
+
+<script>
+/* ============================================================
+   BASE-TEN BLOCKS — JavaScript
+   State lives in one object. Every change calls render().
+   Each operation turns two numbers into a list of steps; each
+   step knows how to draw the mat at that moment.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var MAX = 999;
+  var OPS = {
+    add: { sym: '+', name: 'Add' },
+    sub: { sym: '−', name: 'Subtract' },
+    mul: { sym: '×', name: 'Multiply' },
+    div: { sym: '÷', name: 'Divide' }
+  };
+  var PLACES = [
+    { k: 'h', name: 'Hundreds', piece: 'Flats', worth: 100, one: 'flat', many: 'flats', word: 'hundred', words: 'hundreds' },
+    { k: 't', name: 'Tens', piece: 'Rods', worth: 10, one: 'rod', many: 'rods', word: 'ten', words: 'tens' },
+    { k: 'o', name: 'Ones', piece: 'Units', worth: 1, one: 'unit', many: 'units', word: 'one', words: 'ones' }
+  ];
+
+  var state = {
+    op: 'add',
+    a: { h: 0, t: 0, o: 0 }, b: { h: 0, t: 0, o: 0 },
+    aSet: false, bSet: false,     // has a number been typed or built?
+    target: 'a',                  // which number the tray builds
+    step: 0,
+    mulView: 'rect'
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    landing: $('landing'), calc: $('calc'), mat: $('mat'),
+    a: $('in-a'), b: $('in-b'), op: $('in-op'), answer: $('answer'),
+    list: $('step-list'), chip: $('step-chip'), back: $('back-btn'), next: $('next-btn'),
+    sep: $('crumb-sep'), here: $('crumb-here')
+  };
+
+  /* ---------- small helpers ---------- */
+  function val(n) { return n.h * 100 + n.t * 10 + n.o; }
+  function digits(v) { return { h: Math.floor(v / 100), t: Math.floor(v / 10) % 10, o: v % 10 }; }
+  function rep(x, n) { var s = ''; for (var i = 0; i < n; i++) s += x; return s; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function block(kind, cls, attrs) {
+    var c = kind + (cls ? ' ' + cls : '');
+    return attrs ? '<button type="button" class="' + c + '" ' + attrs + '></button>' : '<span class="' + c + '"></span>';
+  }
+  var KIND = { h: 'flat', t: 'rod', o: 'unit' };
+  var PILE = { h: 'flats', t: 'rods', o: 'units' };
+
+  /* A pile from a list of variants, e.g. ['', '', 'out', 'gone'].
+     bundle: wrap the first ten in a dashed box (ones and tens). */
+  function pile(k, items, opts) {
+    opts = opts || {};
+    var inner = '';
+    var list = items.map(function (cls, i) {
+      return block(KIND[k], cls, opts.btn ? opts.btn(i, cls) : null);
+    });
+    if (opts.bundle && list.length >= 10) {
+      var ten = list.slice(0, 10).join('');
+      inner = (k === 'o' ? '<span class="bundle">' + ten + '</span>' : '<span class="bundle-rods">' + ten + '</span>') + list.slice(10).join('');
+    } else {
+      inner = list.join('');
+    }
+    if (opts.extra) inner += opts.extra;
+    return '<div class="pile ' + PILE[k] + '" aria-hidden="' + (opts.btn ? 'false' : 'true') + '">' + inner + '</div>';
+  }
+
+  function column(p, count, body, opts) {
+    opts = opts || {};
+    return '<section class="col ' + p.k + (opts.hot ? ' hot' : '') + (opts.dim ? ' dim' : '') + '" aria-label="' + p.name + ', ' + esc(count) + '">' +
+      '<div class="col-head"><span class="col-swatch" aria-hidden="true"></span>' +
+      '<div class="col-name"><strong>' + p.name + '</strong><span>' + p.piece + ', worth ' + p.worth + '</span></div>' +
+      '<span class="col-count">' + esc(count) + '</span></div>' +
+      '<div class="col-body">' + body + '</div></section>';
+  }
+
+  function legend(items) {
+    return '<div class="legend">' + items.map(function (it) {
+      return '<span><span class="key ' + it[0] + '"></span>' + it[1] + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function hint(text) { return '<p class="hint">' + text + '</p>'; }
+
+  /* ---------- the build step (step 1 for every operation) ---------- */
+  function buildMat() {
+    var opName = OPS[state.op].name.toLowerCase();
+    var html = '<div class="mat-top">' +
+      '<span class="seg-label" id="target-label">Blocks go to</span>' +
+      '<div class="seg" role="group" aria-labelledby="target-label">' +
+        '<button type="button" data-target="a" aria-pressed="' + (state.target === 'a') + '">First number' + (state.aSet ? ' · ' + val(state.a) : '') + '</button>' +
+        '<button type="button" data-target="b" aria-pressed="' + (state.target === 'b') + '">Second number' + (state.bSet ? ' · ' + val(state.b) : '') + '</button>' +
+      '</div>' +
+      legend([['fill', 'First number'], ['out', 'Second number']]) +
+      '<span class="mat-note">Tap a block on the mat to take it off</span>' +
+      '</div><div class="columns">';
+    PLACES.forEach(function (p) {
+      var items = rep('a', state.a[p.k]).split('').concat(rep('b', state.b[p.k]).split('')).filter(Boolean);
+      var classes = items.map(function (w) { return w === 'a' ? '' : 'out'; });
+      var count = state.a[p.k] + state.b[p.k];
+      html += column(p, String(count), pile(p.k, classes, {
+        btn: function (i) {
+          var who = items[i];
+          return 'data-remove="' + who + p.k + '" aria-label="Take off one ' + p.one + ' from the ' + (who === 'a' ? 'first' : 'second') + ' number"';
+        }
+      }));
+    });
+    html += '</div><div class="tray" role="group" aria-label="Add blocks to the ' + (state.target === 'a' ? 'first' : 'second') + ' number">';
+    var cur = val(state[state.target]);
+    PLACES.forEach(function (p) {
+      html += '<button type="button" data-add="' + p.k + '"' + (cur + p.worth > MAX ? ' disabled' : '') + '>' +
+        '<span class="tray-shape" aria-hidden="true">' + block(KIND[p.k]) + '</span>' +
+        '<span class="tray-text"><strong>Add a ' + p.one + '</strong><span>Worth ' + p.worth + '</span></span></button>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  /* ---------- problem checks ---------- */
+  function problem() {
+    var a = val(state.a), b = val(state.b), op = state.op;
+    if (!state.aSet || !state.bSet) return { error: 'Type two numbers, or build them with blocks. Then press Next.' };
+    if (op === 'add' && a + b > MAX) return { error: 'The answer would be bigger than 999. Try smaller numbers.' };
+    if (op === 'sub' && b > a) return { error: 'The first number needs to be at least as big as the second number.' };
+    if (op === 'mul' && a * b > MAX) return { error: 'The answer would be bigger than 999. Try smaller numbers.' };
+    if (op === 'div' && b === 0) return { error: 'You can’t share into 0 groups. Divide by a number from 1 to 9.' };
+    if (op === 'div' && b > 9) return { error: 'Divide by a number from 1 to 9, so each group fits on the mat.' };
+    return { a: a, b: b };
+  }
+
+  /* ---------- ADD ---------- */
+  function addSteps(a, b) {
+    // Use the blocks exactly as built, so a mat with 12 units still shows 12 units.
+    var A = state.a, B = state.b;
+    var steps = [];
+    // place arrays of variants: '' = from first number, 'out' = from second, 'new' = made by bundling
+    var cols = {};
+    PLACES.forEach(function (p) { cols[p.k] = rep('x', A[p.k]).split('').filter(Boolean).map(function () { return ''; }).concat(rep('x', B[p.k]).split('').filter(Boolean).map(function () { return 'out'; })); });
+    function snap() { return { h: cols.h.slice(), t: cols.t.slice(), o: cols.o.slice() }; }
+    function draw(c, opts) {
+      opts = opts || {};
+      return function () {
+        var html = '<div class="mat-top">' + legend([['fill', 'Filled blocks came from ' + a], ['out', 'Outlined blocks came from ' + b]]) + '</div><div class="columns">';
+        PLACES.forEach(function (p) {
+          var hot = opts.bundle === p.k;
+          var ghost = opts.bundle && PLACES[PLACES.indexOf(p) + 1] && PLACES[PLACES.indexOf(p) + 1].k === opts.bundle;
+          var body = pile(p.k, c[p.k], { bundle: hot, extra: ghost ? block(KIND[p.k], 'ghost') : '' });
+          if (ghost) body += '<p class="small">The dashed spot is where the new ' + p.word + ' will go.</p>';
+          if (hot) body += hint('Ten ' + PLACES[PLACES.indexOf(p)].words + ' make one ' + PLACES[PLACES.indexOf(p) - 1].word + '. Press Next to bundle them into a ' + PLACES[PLACES.indexOf(p) - 1].one + '.');
+          if (opts.final && p.k === 'o') body += '<div style="flex:1"></div>' + hint(a + ' + ' + b + ' = <strong>' + (a + b) + '</strong>');
+          html += column(p, String(c[p.k].length), body, { hot: hot });
+        });
+        return html + '</div>';
+      };
+    }
+    steps.push({ label: 'Push the blocks together, column by column', draw: draw(snap()) });
+    ['o', 't'].forEach(function (k, i) {
+      var up = i === 0 ? 't' : 'h';
+      while (cols[k].length >= 10) {
+        steps.push({ label: 'Bundle ten ' + (k === 'o' ? 'ones into a rod' : 'tens into a flat'), draw: draw(snap(), { bundle: k }) });
+        cols[k] = cols[k].slice(10);
+        cols[up] = cols[up].concat(['']);
+      }
+    });
+    steps.push({ label: 'Read the answer', draw: draw(snap(), { final: true }), answer: String(a + b) });
+    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps };
+  }
+
+  /* ---------- SUBTRACT ---------- */
+  function subSteps(a, b) {
+    var A = digits(a), B = digits(b);
+    var cols = { h: [], t: [], o: [] };
+    PLACES.forEach(function (p) { for (var i = 0; i < A[p.k]; i++) cols[p.k].push(''); });
+    var steps = [];
+    function snap() { return { h: cols.h.slice(), t: cols.t.slice(), o: cols.o.slice() }; }
+    function draw(c, opts) {
+      opts = opts || {};
+      return function () {
+        var keys = [['fill', 'Stays']];
+        if (opts.broke || opts.take || opts.anyBroken) keys.push(['out', 'Came from breaking a bigger block']);
+        if (opts.take) keys.push(['gone', 'Taken away']);
+        var html = '<div class="mat-top">' + legend(keys) + '</div><div class="columns">';
+        PLACES.forEach(function (p) {
+          var items = c[p.k];
+          var shown = items.filter(function (v) { return v !== 'gone'; }).length;
+          var taking = items.length - shown;
+          var count = opts.take && taking ? items.length + ' − ' + taking : String(opts.final ? shown : items.length);
+          var extra = (opts.emptied === p.k) ? block(KIND[p.k], 'emptied') : '';
+          var body = pile(p.k, opts.final ? items.filter(function (v) { return v !== 'gone'; }) : items, { extra: extra });
+          if (opts.emptied === p.k) body += '<p class="small">The empty outline is the ' + p.word + ' that was just broken apart.</p>';
+          if (opts.note && opts.note.k === p.k) body += hint(opts.note.text);
+          if (opts.final && p.k === 'o') body += '<div style="flex:1"></div>' + hint(a + ' − ' + b + ' = <strong>' + (a - b) + '</strong>');
+          var dim = !opts.final && items.length === 0 && B[p.k] === 0 && p.k === 'h';
+          html += column(p, count, body, { hot: opts.hot === p.k, dim: dim });
+        });
+        return html + '</div>';
+      };
+    }
+    function breakFrom(fromK, toK) {
+      cols[fromK].pop();
+      for (var i = 0; i < 10; i++) cols[toK].push('out');
+    }
+    var anyBroken = false;
+    // ones
+    if (cols.o.length < B.o) {
+      if (cols.t.length === 0) {
+        breakFrom('h', 't'); anyBroken = true;
+        steps.push({ label: 'No tens to break, so break a hundred into 10 tens', draw: draw(snap(), { broke: true, emptied: 'h', hot: 't', note: { k: 't', text: 'A flat is the same as 10 rods. Now there are tens to break.' } }) });
+      }
+      var had = cols.o.length;
+      breakFrom('t', 'o'); anyBroken = true;
+      steps.push({ label: 'Not enough ones, so break a ten into 10 ones', draw: draw(snap(), { broke: true, emptied: 't', hot: 'o', note: { k: 'o', text: 'There ' + (had === 1 ? 'was' : 'were') + ' only ' + had + ' ' + (had === 1 ? 'one' : 'ones') + ', not enough to take away ' + B.o + '. Breaking a ten gave 10 more, so now there are ' + cols.o.length + '.' } }) });
+    }
+    // tens
+    if (cols.t.length < B.t) {
+      var hadT = cols.t.length;
+      breakFrom('h', 't'); anyBroken = true;
+      steps.push({ label: 'Not enough tens, so break a hundred into 10 tens', draw: draw(snap(), { broke: true, emptied: 'h', hot: 't', note: { k: 't', text: 'There ' + (hadT === 1 ? 'was' : 'were') + ' only ' + hadT + ' ' + (hadT === 1 ? 'ten' : 'tens') + ', not enough to take away ' + B.t + '. Breaking a hundred gave 10 more, so now there are ' + cols.t.length + '.' } }) });
+    }
+    // take away: mark the last B[k] blocks of each place
+    var parts = [];
+    PLACES.forEach(function (p) {
+      var n = B[p.k];
+      for (var i = cols[p.k].length - n; i < cols[p.k].length; i++) cols[p.k][i] = 'gone';
+      if (n) parts.push(plural(n, p.word, p.words));
+    });
+    steps.push({ label: parts.length ? 'Take away ' + joinWords(parts) : 'Take away nothing, since the second number is 0', draw: draw(snap(), { take: true, anyBroken: anyBroken }) });
+    steps.push({ label: 'Read what is left', draw: draw(snap(), { final: true }), answer: String(a - b) });
+    return { first: 'Build ' + a + ' on the mat. ' + b + ' is the amount to take away.', steps: steps };
+  }
+
+  function joinWords(arr) {
+    if (arr.length <= 1) return arr.join('');
+    return arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1];
+  }
+
+  /* ---------- MULTIPLY ---------- */
+  function tallyHtml(F, R, U, final) {
+    var rows = [
+      ['h', 'Flats', F, 100], ['t', 'Rods', R, 10], ['o', 'Units', U, 1]
+    ].map(function (r) {
+      return '<div class="tally-row"><span class="tally-name"><span class="sw ' + r[0] + '"></span>' + r[1] + '</span><span class="muted">' + r[2] + ' × ' + r[3] + '</span><strong>' + (r[2] * r[3]) + '</strong></div>';
+    }).join('');
+    var total = F * 100 + R * 10 + U;
+    rows += '<div class="tally-row"><strong>Total</strong><span></span><strong>' + (final ? total : '?') + '</strong></div>';
+    var html = '<h3>Count the blocks</h3><div class="tally">' + rows + '</div>';
+    if (final) {
+      var lines = [];
+      var u = U, r = R, f = F;
+      if (u >= 10) { var cu = Math.floor(u / 10); lines.push(u + ' units make ' + plural(cu, 'rod', 'rods') + ' and ' + plural(u % 10, 'unit', 'units') + '.'); r += cu; u = u % 10; }
+      if (r >= 10) { var cr = Math.floor(r / 10); lines.push(r + ' rods make ' + plural(cr, 'flat', 'flats') + ' and ' + plural(r % 10, 'rod', 'rods') + '.'); f += cr; r = r % 10; }
+      lines.push(plural(f, 'flat', 'flats') + ', ' + plural(r, 'rod', 'rods') + ' and ' + plural(u, 'unit', 'units') + ' make <strong>' + total + '</strong>.');
+      html += '<ul class="regroup">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+    } else {
+      var needs = U >= 10 || R >= 10;
+      html += hint(needs ? 'Some kinds have ten or more. Next, bundle them and add it all up.' : 'Next, add it all up.');
+    }
+    return html;
+  }
+
+  function mulRectDraw(a, b, mode) {
+    // a across the top, b down the side
+    var aT = Math.floor(a / 10), aO = a % 10, bT = Math.floor(b / 10), bO = b % 10;
+    return function () {
+      var colsT = [], rowsT = [];
+      var gc = '42px', gr = '34px';
+      var c, r;
+      for (c = 0; c < aT; c++) colsT.push('calc(var(--u) * 10)');
+      for (c = 0; c < aO; c++) colsT.push('var(--u)');
+      for (r = 0; r < bT; r++) rowsT.push('calc(var(--u) * 10)');
+      for (r = 0; r < bO; r++) rowsT.push('var(--u)');
+      var html = '<div class="rect" id="rect" data-across="' + (10 * aT + aO) + '" data-down="' + (10 * bT + bO) + '" data-gx="' + (aT + aO) + '" data-gy="' + (bT + bO) + '" style="grid-template-columns:' + gc + ' ' + colsT.join(' ') + ';grid-template-rows:' + gr + ' ' + rowsT.join(' ') + '" role="img" aria-label="A rectangle ' + a + ' wide and ' + b + ' tall">';
+      // labels
+      if (aT) html += '<span class="lab-top" style="grid-column:2 / span ' + aT + ';grid-row:1">' + (aT * 10) + '</span>';
+      if (aO) html += '<span class="lab-top" style="grid-column:' + (2 + aT) + ' / span ' + aO + ';grid-row:1">' + aO + '</span>';
+      if (bT) html += '<span class="lab-side" style="grid-row:2 / span ' + bT + ';grid-column:1">' + (bT * 10) + '</span>';
+      if (bO) html += '<span class="lab-side" style="grid-row:' + (2 + bT) + ' / span ' + bO + ';grid-column:1">' + bO + '</span>';
+      for (r = 0; r < bT + bO; r++) {
+        for (c = 0; c < aT + aO; c++) {
+          var tenRow = r < bT, tenCol = c < aT;
+          var kind = tenRow && tenCol ? 'flat' : (!tenRow && !tenCol ? 'unit' : 'rod');
+          var cls = kind + (kind === 'rod' && !tenRow ? ' flat-way' : '');
+          var pos = 'grid-row:' + (r + 2) + ';grid-column:' + (c + 2);
+          html += mode === 'mark' ? '<span class="cell slot" style="' + pos + '"></span>' : '<span class="cell ' + cls + '" style="' + pos + '"></span>';
+        }
+      }
+      html += '</div>';
+      var F = aT * bT, R = aO * bT + aT * bO, U = aO * bO;
+      var side = mode === 'mark'
+        ? hint(aT || bT ? 'The rectangle is ' + a + ' across and ' + b + ' down. Next, fill it with blocks.' : 'Next, fill the rectangle with units.')
+        : mode === 'fill' ? hint('A ten by ten square is a flat. A ten by one strip is a rod. A one by one square is a unit.')
+        : tallyHtml(F, R, U, mode === 'final');
+      return mulTop(a, b) + '<div class="panel rect-wrap"><div class="rect-area" id="rect-area">' + html + '</div><div class="tally-side">' + side + '</div></div>';
+    };
+  }
+
+  function mulCanRect(a, b) { return a <= 99 && b <= 99; }
+  function mulCanGroups(a, b) { return Math.min(a, b) <= 9 && Math.min(a, b) >= 1; }
+
+  function mulTop(a, b) {
+    var both = mulCanRect(a, b) && mulCanGroups(a, b);
+    if (!both) return '<div class="mat-top"><span class="seg-label">' + (state.mulView === 'rect' ? 'Shown as a rectangle' : 'Shown as equal groups') + '</span></div>';
+    return '<div class="mat-top"><span class="seg-label" id="mv-label">Show multiplying as</span><div class="seg" role="group" aria-labelledby="mv-label">' +
+      '<button type="button" data-mulview="rect" aria-pressed="' + (state.mulView === 'rect') + '">A rectangle</button>' +
+      '<button type="button" data-mulview="groups" aria-pressed="' + (state.mulView === 'groups') + '">Equal groups</button></div></div>';
+  }
+
+  function groupBody(D, size) {
+    var html = '';
+    if (D.h) html += pile('h', fill(D.h));
+    if (D.t) html += pile('t', fill(D.t));
+    if (D.o) html += pile('o', fill(D.o));
+    return html || '<p class="small">Empty</p>';
+  }
+  function fill(n) { var a = []; for (var i = 0; i < n; i++) a.push(''); return a; }
+
+  function mulGroupsDraw(a, b, mode) {
+    var k = a <= 9 ? a : b;     // number of groups
+    var m = a <= 9 ? b : a;     // size of each group
+    var D = digits(m);
+    return function () {
+      var html = mulTop(a, b);
+      if (mode === 'make') {
+        html += '<div class="groups" style="grid-template-columns:repeat(auto-fit,minmax(' + (k > 6 ? 130 : 160) + 'px,1fr))">';
+        for (var i = 0; i < k; i++) {
+          html += '<section class="panel group"><div class="group-head"><strong>Group ' + (i + 1) + '</strong><span>' + m + '</span></div><div class="group-body">' + groupBody(D) + '</div></section>';
+        }
+        return html + '</div>';
+      }
+      var F = k * D.h, R = k * D.t, U = k * D.o;
+      return html + '<div class="panel rect-wrap"><div class="rect-area"><p style="font-size:1.0625rem">' + k + ' groups of ' + m + ' is ' + plural(F, 'flat', 'flats') + ', ' + plural(R, 'rod', 'rods') + ' and ' + plural(U, 'unit', 'units') + '.</p></div><div class="tally-side">' + tallyHtml(F, R, U, mode === 'final') + '</div></div>';
+    };
+  }
+
+  function mulSteps(a, b) {
+    if (!mulCanRect(a, b)) state.mulView = 'groups';
+    if (!mulCanGroups(a, b)) state.mulView = 'rect';
+    var steps = [];
+    if (state.mulView === 'rect') {
+      steps.push({ label: 'Mark ' + a + ' across the top and ' + b + ' down the side', draw: mulRectDraw(a, b, 'mark') });
+      steps.push({ label: 'Fill the rectangle with blocks', draw: mulRectDraw(a, b, 'fill') });
+      steps.push({ label: 'Count each kind of block', draw: mulRectDraw(a, b, 'count') });
+      steps.push({ label: 'Bundle tens and add it all up', draw: mulRectDraw(a, b, 'final'), answer: String(a * b) });
+    } else {
+      var k = a <= 9 ? a : b, m = a <= 9 ? b : a;
+      steps.push({ label: 'Make ' + plural(k, 'group', 'groups') + ' of ' + m, draw: mulGroupsDraw(a, b, 'make') });
+      steps.push({ label: 'Count each kind of block', draw: mulGroupsDraw(a, b, 'count') });
+      steps.push({ label: 'Bundle tens and add it all up', draw: mulGroupsDraw(a, b, 'final'), answer: String(a * b) });
+    }
+    return { first: 'Build ' + a + ' and ' + b + ' on the mat', steps: steps };
+  }
+
+  /* ---------- DIVIDE (share into groups) ---------- */
+  function divSteps(a, b) {
+    var pool = { h: state.a.h, t: state.a.t, o: state.a.o };
+    var groups = [];
+    for (var g = 0; g < b; g++) groups.push({ h: 0, t: 0, o: 0 });
+    var steps = [];
+    function snap() { return { pool: { h: pool.h, t: pool.t, o: pool.o }, groups: groups.map(function (x) { return { h: x.h, t: x.t, o: x.o }; }) }; }
+    function draw(s, opts) {
+      opts = opts || {};
+      return function () {
+        var poolHtml = '';
+        PLACES.forEach(function (p) { if (s.pool[p.k]) poolHtml += pile(p.k, fill(s.pool[p.k])); });
+        var left = val(s.pool);
+        var label = opts.final
+          ? '<strong>Left over</strong><span>' + (left ? plural(left, 'one', 'ones') + ' can’t be shared evenly' : 'Nothing is left over') + '</span>'
+          : '<strong>Still to share</strong><span>' + describe(s.pool) + '</span>';
+        var html = '<div class="pool' + (opts.final ? ' left' : '') + '"><div class="pool-label">' + label + '</div><div class="pool-piles">' + (poolHtml || '') + '</div></div>';
+        if (opts.note) html += hint(opts.note);
+        html += '<div class="groups">';
+        s.groups.forEach(function (G, i) {
+          html += '<section class="panel group"><div class="group-head"><strong>Group ' + (i + 1) + '</strong><span>' + val(G) + '</span></div><div class="group-body">' + groupBody(G) + '</div></section>';
+        });
+        html += '</div>';
+        if (opts.final) {
+          var q = val(s.groups[0]);
+          html += '<div class="result-line"><strong>' + a + ' ÷ ' + b + ' = ' + q + (left ? ' R ' + left : '') + '</strong><span>Each group gets ' + q + (left ? ', and ' + left + ' ' + (left === 1 ? 'is' : 'are') + ' left over.' : '.') + '</span></div>';
+        }
+        return html;
+      };
+    }
+    steps.push({ label: 'Make ' + plural(b, 'empty group', 'empty groups'), draw: draw(snap()) });
+    PLACES.forEach(function (p, i) {
+      var n = pool[p.k];
+      if (n >= b) {
+        var each = Math.floor(n / b);
+        groups.forEach(function (G) { G[p.k] += each; });
+        pool[p.k] = n - each * b;
+        steps.push({ label: 'Deal out the ' + p.words + ', ' + each + ' to each group', draw: draw(snap()) });
+      }
+      var r = pool[p.k];
+      if (r > 0 && p.k !== 'o') {
+        var lower = PLACES[i + 1];
+        pool[p.k] = 0;
+        pool[lower.k] += r * 10;
+        steps.push({
+          label: 'Break the leftover ' + plural(r, p.word, p.words) + ' into ' + (r * 10) + ' ' + lower.words,
+          draw: draw(snap(), { note: plural(r, p.one, p.many) + ' can’t go to every group, so ' + (r === 1 ? 'it becomes' : 'they become') + ' ' + (r * 10) + ' ' + lower.many + '.' })
+        });
+      }
+    });
+    var q = val(groups[0]), rem = val(pool);
+    steps.push({ label: rem ? 'Read one group and what is left over' : 'Read one group', draw: draw(snap(), { final: true }), answer: q + (rem ? ' R ' + rem : '') });
+    return { first: 'Build ' + a + ' on the mat. Share it into ' + plural(b, 'group', 'groups') + '.', steps: steps };
+  }
+
+  function describe(n) {
+    var parts = [];
+    PLACES.forEach(function (p) { if (n[p.k]) parts.push(plural(n[p.k], p.word, p.words)); });
+    return parts.length ? joinWords(parts) : 'Nothing';
+  }
+
+  /* ---------- plan: the full step list for the current problem ---------- */
+  function plan() {
+    var pr = problem();
+    if (pr.error) return { error: pr.error };
+    var fn = { add: addSteps, sub: subSteps, mul: mulSteps, div: divSteps }[state.op];
+    var p = fn(pr.a, pr.b);
+    return { steps: [{ label: p.first, build: true }].concat(p.steps) };
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var pl = plan();
+    if (pl.error) state.step = 0;
+    var steps = pl.steps || [{ label: 'Build two numbers on the mat', build: true }];
+    if (state.step > steps.length - 1) state.step = steps.length - 1;
+    var cur = steps[state.step];
+
+    // calculator bar
+    if (document.activeElement !== el.a) el.a.value = state.aSet ? String(val(state.a)) : '';
+    if (document.activeElement !== el.b) el.b.value = state.bSet ? String(val(state.b)) : '';
+    el.op.value = state.op;
+    var last = !pl.error && state.step === steps.length - 1;
+    el.answer.textContent = last && cur.answer ? cur.answer : '?';
+    el.answer.classList.toggle('shown', !!(last && cur.answer));
+    el.here.textContent = OPS[state.op].name;
+
+    // mat
+    el.mat.innerHTML = cur.build ? buildMat() : cur.draw();
+
+    // steps panel
+    if (pl.error) {
+      el.list.innerHTML = '<li class="notice">' + esc(pl.error) + '</li>';
+      el.chip.textContent = 'Step 1';
+    } else {
+      el.list.innerHTML = steps.map(function (s, i) {
+        var cls = i < state.step ? 'done' : i === state.step ? 'now' : '';
+        return '<li class="step ' + cls + '"' + (i === state.step ? ' aria-current="step"' : '') + '><span class="dot" aria-hidden="true">' + (i < state.step ? '✓' : i + 1) + '</span><span class="txt">' + esc(s.label) + '</span></li>';
+      }).join('');
+      el.chip.textContent = 'Step ' + (state.step + 1) + ' of ' + steps.length;
+    }
+    el.back.disabled = state.step === 0;
+    el.next.disabled = !!pl.error;
+    el.next.textContent = last ? 'New problem' : 'Next';
+    requestAnimationFrame(fitAll);
+  }
+
+  /* ---------- fitting: shrink blocks until each pile fits its box ---------- */
+  var SIZES = { flats: [15, 13, 11, 9, 7, 6, 5, 4, 3], rods: [15, 13, 11, 9, 8, 7, 6, 5, 4, 3], units: [22, 19, 16, 14, 12, 10, 8, 7, 6, 5] };
+  var SMALL = { flats: [10, 8, 6, 5, 4, 3], rods: [13, 11, 9, 8, 7, 6, 5, 4, 3], units: [18, 16, 14, 12, 10, 8, 7, 6, 5] };
+  var MINI = { flats: [6, 5, 4, 3, 2.5], rods: [10, 9, 8, 7, 6, 5, 4, 3], units: [16, 14, 12, 10, 8, 7, 6, 5] };
+  function fitAll() {
+    var piles = el.mat.querySelectorAll('.pile');
+    piles.forEach(function (p) {
+      var kind = p.classList.contains('flats') ? 'flats' : p.classList.contains('rods') ? 'rods' : 'units';
+      var list = p.closest('.group-body') ? MINI[kind] : p.closest('.pool-piles') ? SMALL[kind] : SIZES[kind];
+      for (var i = 0; i < list.length; i++) {
+        p.style.setProperty('--s', list[i] + 'px');
+        if (p.scrollHeight <= p.clientHeight + 1 && p.scrollWidth <= p.clientWidth + 1) break;
+      }
+    });
+    var rect = document.getElementById('rect');
+    var area = document.getElementById('rect-area');
+    if (rect && area) {
+      var across = +rect.dataset.across, down = +rect.dataset.down, gx = +rect.dataset.gx, gy = +rect.dataset.gy;
+      var w = area.clientWidth - 42 - 3 * gx, h = area.clientHeight - 34 - 3 * gy;
+      var u = Math.floor(Math.min(18, w / across, h / down));
+      rect.style.setProperty('--u', Math.max(3, u) + 'px');
+    }
+  }
+  window.addEventListener('resize', function () { requestAnimationFrame(fitAll); });
+
+  /* ---------- screens ---------- */
+  function showCalc() {
+    el.landing.hidden = true; el.calc.hidden = false;
+    el.sep.hidden = false; el.here.hidden = false;
+    document.querySelector('footer').hidden = true;
+    render();
+  }
+  function showLanding() {
+    el.landing.hidden = false; el.calc.hidden = true;
+    el.sep.hidden = true; el.here.hidden = true;
+    document.querySelector('footer').hidden = false;
+  }
+  function clearProblem() {
+    state.a = { h: 0, t: 0, o: 0 }; state.b = { h: 0, t: 0, o: 0 };
+    state.aSet = false; state.bSet = false; state.step = 0; state.target = 'a';
+  }
+
+  /* ---------- events ---------- */
+  function onType(which, input) {
+    var clean = input.value.replace(/\D/g, '').slice(0, 3);
+    if (clean !== input.value) input.value = clean;
+    state[which + 'Set'] = clean !== '';
+    state[which] = digits(clean === '' ? 0 : +clean);
+    state.step = 0;
+    render();
+  }
+  el.a.addEventListener('input', function () { onType('a', el.a); });
+  el.b.addEventListener('input', function () { onType('b', el.b); });
+  el.op.addEventListener('change', function () { state.op = el.op.value; state.step = 0; render(); });
+
+  el.mat.addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.target) { state.target = t.dataset.target; render(); return; }
+    if (t.dataset.add) {
+      var n = state[state.target];
+      var p = PLACES.filter(function (x) { return x.k === t.dataset.add; })[0];
+      if (val(n) + p.worth > MAX) return;
+      n[p.k]++; state[state.target + 'Set'] = true;
+      render(); return;
+    }
+    if (t.dataset.remove) {
+      var who = t.dataset.remove[0], k = t.dataset.remove[1];
+      if (state[who][k] > 0) state[who][k]--;
+      render(); return;
+    }
+    if (t.dataset.mulview) { state.mulView = t.dataset.mulview; render(); return; }
+  });
+
+  el.next.addEventListener('click', function () {
+    var pl = plan();
+    if (pl.error) return;
+    if (state.step >= pl.steps.length - 1) { clearProblem(); render(); el.a.focus(); return; }
+    state.step++; render();
+  });
+  el.back.addEventListener('click', function () { if (state.step > 0) { state.step--; render(); } });
+  $('new-problem').addEventListener('click', function () { clearProblem(); render(); el.a.focus(); });
+
+  $('go-solve').addEventListener('click', function () { clearProblem(); showCalc(); el.a.focus(); });
+  $('go-build').addEventListener('click', function () { clearProblem(); showCalc(); });
+  $('crumb-home').addEventListener('click', function (e) { e.preventDefault(); showLanding(); });
+
+  $('fullscreen-btn').addEventListener('click', function () {
+    if (document.fullscreenElement) { document.exitFullscreen(); }
+    else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); }
+  });
+
+  /* ---------- examples on the landing ---------- */
+  var EXAMPLES = [
+    { a: 126, op: 'add', b: 37, what: 'Add, with a bundle' },
+    { a: 52, op: 'sub', b: 17, what: 'Subtract, breaking a ten' },
+    { a: 23, op: 'mul', b: 14, what: 'Multiply as a rectangle' },
+    { a: 74, op: 'div', b: 3, what: 'Divide, with a remainder' }
+  ];
+  $('examples').innerHTML = EXAMPLES.map(function (x, i) {
+    var D = digits(x.a);
+    var minis = rep('<span class="flat"></span>', D.h) + rep('<span class="rod"></span>', D.t) + rep('<span class="unit"></span>', D.o);
+    return '<li><button type="button" class="example" data-example="' + i + '">' +
+      '<span class="example-minis" aria-hidden="true">' + minis + '</span>' +
+      '<strong>' + x.a + ' ' + OPS[x.op].sym + ' ' + x.b + '</strong><span class="what">' + x.what + '</span></button></li>';
+  }).join('');
+  $('examples').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-example]');
+    if (!t) return;
+    var x = EXAMPLES[+t.dataset.example];
+    clearProblem();
+    state.op = x.op; state.a = digits(x.a); state.b = digits(x.b); state.aSet = state.bSet = true;
+    state.mulView = 'rect';
+    showCalc();
+  });
+})();
+</script>
+</body>
+</html>
