@@ -425,6 +425,22 @@ a { color: var(--app-dark); }
         <p class="error" id="pass-error" hidden></p>
       </div>
 
+      <div class="step" id="step-lock">
+        <div class="step-head"><span class="step-num" aria-hidden="true">4</span><h3>Class password <span class="muted" style="font-weight:400">(optional)</span></h3></div>
+        <label class="check">
+          <input type="checkbox" id="lock-on">
+          <span><strong>Lock this reading with a class password</strong><br><span class="help">The reading and every comment are encrypted inside the file. Students need this password to open it.</span></span>
+        </label>
+        <div id="lock-fields" hidden style="display:flex;flex-direction:column;gap:12px">
+          <div class="two-up">
+            <label class="field">Class password<input class="input" type="password" id="class-pass" autocomplete="new-password"></label>
+            <label class="field">Type it again<input class="input" type="password" id="class-pass2" autocomplete="new-password"></label>
+          </div>
+          <p class="help">Share it with students separately. If it is lost, no one can open the reading again, you included.</p>
+          <p class="error" id="lock-error" hidden></p>
+        </div>
+      </div>
+
       <button type="submit" class="btn btn-primary btn-big">Continue</button>
       <p class="help" style="text-align:center">Next you can pin starter questions, then save version 1.</p>
     </form>
@@ -482,6 +498,28 @@ a { color: var(--app-dark); }
   </section>
 
   <!-- =================================================================
+       LOCKED (a reading with a class password opens here)
+       ================================================================= -->
+  <section id="view-locked" class="view" aria-label="Locked reading">
+    <form class="create" id="open-form" novalidate style="max-width:520px;padding-top:72px">
+      <div class="card" style="gap:18px;padding:28px">
+        <div class="modal-head">
+          <span class="modal-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+          <div>
+            <h2 id="locked-name" style="font-size:1.375rem;font-weight:750;line-height:1.25"></h2>
+            <div class="help" id="locked-meta"></div>
+          </div>
+        </div>
+        <p class="muted">This reading is locked. Enter the class password to open it.</p>
+        <label class="field">Class password<input class="input" type="password" id="open-pass" autocomplete="off"></label>
+        <p class="error" id="open-error" hidden>That password doesn't open this reading.</p>
+        <button type="submit" class="btn btn-primary btn-big" id="open-go">Open reading</button>
+        <p class="help" style="text-align:center">Ask your teacher if you don't have it.</p>
+      </div>
+    </form>
+  </section>
+
+  <!-- =================================================================
        TEACHER TOOLS
        ================================================================= -->
   <section id="view-teacher" class="view" aria-label="Teacher tools">
@@ -522,7 +560,8 @@ a { color: var(--app-dark); }
             <input type="checkbox" id="set-closed">
             <span><strong>Close for new comments</strong><br><span class="help">Students can still open and read everything.</span></span>
           </label>
-          <div><button type="button" class="btn" data-action="open-change-pass">Change password</button></div>
+          <div><button type="button" class="btn" data-action="open-change-pass">Change teacher password</button></div>
+          <p class="help" id="lock-note" hidden>This reading is locked with a class password. The class password cannot be changed.</p>
         </div>
       </section>
       <aside class="t-side">
@@ -629,7 +668,7 @@ a { color: var(--app-dark); }
   <form class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pass-title" id="pass-form" novalidate>
     <div class="modal-head">
       <span class="modal-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-      <h2 id="pass-title">Change password</h2>
+      <h2 id="pass-title">Change teacher password</h2>
     </div>
     <div class="two-up">
       <label class="field">New password<input class="input" type="password" id="new-pass" autocomplete="new-password"></label>
@@ -790,6 +829,25 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
     return out;
   }
+  /* ---- Class password encryption (AES-256-GCM, key from PBKDF2) ----
+     Built into the browser, so it works offline. */
+  var KDF_ITER = 250000;
+  function randB64(n) { var a = new Uint8Array(n); crypto.getRandomValues(a); return bytesToB64(a); }
+  function deriveKey(pass, saltB64, iter) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: iter, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  function encBytes(key, bytes) {
+    var iv = new Uint8Array(12); crypto.getRandomValues(iv);
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, bytes).then(function (ct) { return { iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct)) }; });
+  }
+  function decBytes(key, ivB64, ctB64) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(ivB64) }, key, b64ToBytes(ctB64)).then(function (b) { return new Uint8Array(b); });
+  }
+  function decJson(key, ivB64, ctB64) { return decBytes(key, ivB64, ctB64).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); }); }
+
   /* =================================================================
      2. STATE
      ================================================================= */
@@ -809,6 +867,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   var seenBefore = null;    /* ids seen on this computer last time, for "New" */
   var maxVersionSeen = 0;
   var isSample = false;
+  var lock = null;          /* { key, kdf, ivPdf, pdfCt } when the reading has a class password */
+  var lockedHead = null;    /* the visible part of a locked file, before it is opened */
 
   /* A new comment record */
   function newComment(fields) {
@@ -845,7 +905,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      4. SCREENS
      ================================================================= */
   function showView(name) {
-    ['welcome', 'create', 'reading', 'teacher'].forEach(function (v) { $('view-' + v).classList.toggle('active', v === name); });
+    ['welcome', 'create', 'locked', 'reading', 'teacher'].forEach(function (v) { $('view-' + v).classList.toggle('active', v === name); });
     var inReading = name === 'reading' || name === 'teacher';
     $('crumb-sep').hidden = !inReading; $('crumb-reading').hidden = !inReading;
     $('privacy-chip').hidden = name === 'teacher';
@@ -909,8 +969,20 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     if (!name) { $('create-name').focus(); $('step-name').classList.remove('done'); toast('Give the reading a name'); return; }
     if (p1.length < 4) { $('pass-error').textContent = 'Use at least 4 characters.'; $('pass-error').hidden = false; $('create-pass').focus(); return; }
     if (p1 !== p2) { $('pass-error').textContent = "The two passwords don't match."; $('pass-error').hidden = false; $('create-pass2').focus(); return; }
+    var wantLock = $('lock-on').checked, c1 = $('class-pass').value, c2 = $('class-pass2').value;
+    $('lock-error').hidden = true;
+    if (wantLock) {
+      var lockErr = c1.length < 4 ? 'Use at least 4 characters.' : c1 !== c2 ? "The two class passwords don't match." : c1 === p1 ? 'Use a different password from the teacher password.' : '';
+      if (lockErr) { $('lock-error').textContent = lockErr; $('lock-error').hidden = false; $('class-pass').focus(); return; }
+    }
     var salt = uid();
-    sha256Hex(salt + p1).then(function (hash) {
+    var makeLock = !wantLock ? Promise.resolve(null) : (function () {
+      var kdf = { salt: randB64(16), iter: KDF_ITER };
+      return deriveKey(c1, kdf.salt, kdf.iter).then(function (key) {
+        return encBytes(key, pickedPdf.bytes).then(function (r) { return { key: key, kdf: kdf, ivPdf: r.iv, pdfCt: r.ct }; });
+      });
+    })();
+    makeLock.then(function (l) { lock = l; return sha256Hex(salt + p1); }).then(function (hash) {
       var t = nowIso();
       data = { app: 'annotate', format: 1, readingId: uid(), version: 0, savedAt: null, savedBy: null,
         pdfName: pickedPdf.name, pages: pickedPdf.pages,
@@ -919,7 +991,36 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       pdfBytes = pickedPdf.bytes; pdfB64 = bytesToB64(pdfBytes);
       unlocked = true; isSample = false; dirty = true; maxVersionSeen = 0; seenBefore = {};
       startReading(true);
-    }).catch(function (err) { $('pass-error').textContent = err.message; $('pass-error').hidden = false; });
+    }).catch(function (err) { $('pass-error').textContent = err.message || 'Something went wrong.'; $('pass-error').hidden = false; });
+  }
+
+  /* ---- Opening a locked reading ---- */
+  function showLocked(head) {
+    lockedHead = head;
+    $('locked-name').textContent = head.name || 'Locked reading';
+    $('locked-meta').textContent = head.version ? 'Version ' + head.version + (head.savedBy ? ' · saved by ' + head.savedBy : '') : '';
+    document.title = (head.name || 'Locked reading') + ' · Annotate';
+    showView('locked');
+    setTimeout(function () { $('open-pass').focus(); }, 30);
+  }
+  function submitOpen(e) {
+    e.preventDefault();
+    var head = lockedHead, pass = $('open-pass').value, cipherPdf = ($('annotate-pdf').textContent || '').trim();
+    $('open-error').hidden = true;
+    if (!pass) { $('open-pass').focus(); return; }
+    $('open-go').disabled = true; $('open-go').textContent = 'Opening…';
+    deriveKey(pass, head.kdf.salt, head.kdf.iter).then(function (key) {
+      return decJson(key, head.ivData, head.ctData).then(function (d) {
+        return decBytes(key, head.ivPdf, cipherPdf).then(function (pb) {
+          lock = { key: key, kdf: head.kdf, ivPdf: head.ivPdf, pdfCt: cipherPdf };
+          data = d; pdfBytes = pb; pdfB64 = '';
+          maxVersionSeen = d.version || 0;
+          startReading(false);
+        });
+      });
+    }).catch(function () {
+      $('open-error').hidden = false; $('open-pass').select();
+    }).then(function () { $('open-go').disabled = false; $('open-go').textContent = 'Open reading'; });
   }
 
   /* =================================================================
@@ -1018,9 +1119,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     if (!data) return;
     var s = data.settings;
     $('crumb-reading').textContent = s.name;
-    $('version-pill').innerHTML = data.version
-      ? 'Version ' + data.version
-      : 'Not saved yet';
+    $('version-pill').innerHTML = (data.version ? 'Version ' + data.version : 'Not saved yet')
+      + (lock ? '<span class="muted" style="display:inline-flex;align-items:center;gap:4px;font-weight:600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Locked</span>' : '');
     $('saved-by').textContent = data.savedAt ? 'Saved ' + niceDate(data.savedAt) + (data.savedBy ? ' by ' + data.savedBy : '') : '';
     $('name-btn').innerHTML = me ? whoHtml(me, 'md') + esc(me) : 'Add your name';
     var label = 'Save version ' + nextVersion();
@@ -1238,11 +1338,22 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   }
   function jsonForScript(obj) { return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
 
-  function buildFile(snapshot) {
+  function buildFile(head, pdfText) {
     var html = PRISTINE;
-    html = html.replace(/(<script type="application\/json" id="annotate-data">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + jsonForScript(snapshot) + b; });
-    html = html.replace(/(<script type="text\/plain" id="annotate-pdf">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + pdfB64 + b; });
+    html = html.replace(/(<script type="application\/json" id="annotate-data">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + jsonForScript(head) + b; });
+    html = html.replace(/(<script type="text\/plain" id="annotate-pdf">)[\s\S]*?(<\/script>)/, function (m, a, b) { return a + pdfText + b; });
     return html;
+  }
+  /* What goes into the data and PDF blocks. A locked reading keeps its name,
+     version and saver visible for the lock screen; everything else is encrypted.
+     The PDF itself never changes, so its encrypted copy is reused. */
+  function packForFile(snapshot) {
+    if (!lock) return Promise.resolve({ head: snapshot, pdf: pdfB64 });
+    return encBytes(lock.key, new TextEncoder().encode(JSON.stringify(snapshot))).then(function (r) {
+      return { head: { app: 'annotate', format: 1, locked: true, readingId: snapshot.readingId, name: snapshot.settings.name,
+        version: snapshot.version, savedAt: snapshot.savedAt, savedBy: snapshot.savedBy,
+        kdf: lock.kdf, ivPdf: lock.ivPdf, ivData: r.iv, ctData: r.ct }, pdf: lock.pdfCt };
+    });
   }
 
   function save() {
@@ -1251,14 +1362,18 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var v = nextVersion(), when = new Date();
     var snapshot = JSON.parse(JSON.stringify(data));
     snapshot.version = v; snapshot.savedAt = when.toISOString(); snapshot.savedBy = me;
-    var html = buildFile(snapshot);
     var fname = versionFileName(v, when);
-    var blob = new Blob([html], { type: 'text/html' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = fname;
-    document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    packForFile(snapshot).then(function (packed) {
+      var blob = new Blob([buildFile(packed.head, packed.pdf)], { type: 'text/html' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = fname;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      afterSave(v, snapshot, fname);
+    }).catch(function () { toast('Saving failed. Try again.'); });
+  }
 
+  function afterSave(v, snapshot, fname) {
     /* the open file now matches what was saved */
     data.version = v; data.savedAt = snapshot.savedAt; data.savedBy = me; maxVersionSeen = v;
     dirty = false; touched = {};
@@ -1285,10 +1400,16 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       f.text().then(function (t) {
         var m = t.match(/<script type="application\/json" id="annotate-data">([\s\S]*?)<\/script>/);
         var d = null; try { d = m ? JSON.parse(m[1]) : null; } catch (e) { d = null; }
-        if (!d || d.app !== 'annotate') fixSources.push({ what: f.name, bad: 'Not an Annotate file' });
-        else fixSources.push({ who: d.savedBy, what: f.name, comments: d.comments, settings: d.settings, version: d.version,
-          bad: d.readingId !== data.readingId ? 'A different reading, so it was skipped' : null });
-        renderFix();
+        if (!d || d.app !== 'annotate') { fixSources.push({ what: f.name, bad: 'Not an Annotate file' }); renderFix(); return; }
+        if (d.readingId !== data.readingId) { fixSources.push({ what: f.name, who: d.savedBy, version: d.version, bad: 'A different reading, so it was skipped' }); renderFix(); return; }
+        var open = !d.locked ? Promise.resolve(d)
+          : (lock && d.kdf && d.kdf.salt === lock.kdf.salt) ? decJson(lock.key, d.ivData, d.ctData)
+          : Promise.reject(new Error('locked'));
+        open.then(function (full) {
+          fixSources.push({ who: full.savedBy, what: f.name, comments: full.comments, settings: full.settings, version: full.version });
+        }, function () {
+          fixSources.push({ what: f.name, who: d.savedBy, version: d.version, bad: 'Locked with a different password' });
+        }).then(renderFix);
       });
     });
   }
@@ -1402,6 +1523,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     }).join('') : '<tr><td colspan="4" class="muted">No comments yet.</td></tr>';
     $('set-name').value = data.settings.name;
     $('set-closed').checked = !!data.settings.closed;
+    $('lock-note').hidden = !lock;
     var mods = data.comments.filter(function (c) { return !c.deleted; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
     $('mod-list').innerHTML = mods.length ? mods.map(function (c) {
       return '<article class="mod' + (c.hidden ? ' hidden-c' : '') + '"><div class="c-meta">' + whoHtml(c.author) + '<strong>' + esc(c.author) + '</strong><span class="c-time">page ' + c.page + ' · ' + esc(shortDate(c.createdAt)) + '</span>'
@@ -1468,7 +1590,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         { id: c4, author: 'Ana Ruiz', page: 1, x: 0.25, y: 0.72, text: 'Where do online students find social connection? Most of what is listed here assumes a physical campus.', replyTo: null, createdAt: t(26), updatedAt: t(26), deleted: false, hidden: false },
         { id: c5, author: 'Bob Lee', page: 2, x: 0.70, y: 0.36, text: 'Our advising office tried early alerts last year. Faculty buy-in was the hard part.', replyTo: null, createdAt: t(30), updatedAt: t(30), deleted: false, hidden: false }
       ] };
-    isSample = true; unlocked = false; dirty = false; maxVersionSeen = 4;
+    isSample = true; unlocked = false; dirty = false; maxVersionSeen = 4; lock = null;
     sha256Hex('sample' + 'sample').then(function (h) { data.settings.hash = h; startReading(false); })
       .catch(function () { startReading(false); });
   }
@@ -1516,6 +1638,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
   $('sheet').addEventListener('click', onSheetClick);
   $('create-form').addEventListener('submit', submitCreate);
+  $('open-form').addEventListener('submit', submitOpen);
+  $('lock-on').addEventListener('change', function () { $('lock-fields').hidden = !this.checked; if (this.checked) $('class-pass').focus(); });
   $('name-form').addEventListener('submit', submitName);
   $('unlock-form').addEventListener('submit', submitUnlock);
   $('pass-form').addEventListener('submit', submitNewPass);
@@ -1572,7 +1696,10 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      ================================================================= */
   try { data = JSON.parse($('annotate-data').textContent); } catch (e) { data = null; }
   pdfB64 = ($('annotate-pdf').textContent || '').trim();
-  if (data && data.app === 'annotate' && pdfB64) {
+  if (data && data.app === 'annotate' && data.locked && pdfB64) {
+    var head = data; data = null; pdfB64 = '';
+    showLocked(head);
+  } else if (data && data.app === 'annotate' && pdfB64) {
     pdfBytes = b64ToBytes(pdfB64);
     maxVersionSeen = data.version || 0;
     startReading(false);
