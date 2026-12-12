@@ -554,7 +554,7 @@ a { color: var(--app-dark); }
     <div class="preview-me"><span class="who lg" id="name-preview" aria-hidden="true">?</span><span>Your comments and pins will show these initials in this color every time.</span></div>
     <p class="error" id="name-error" hidden></p>
     <button type="submit" class="btn btn-primary btn-big" id="name-go">Start reading</button>
-    <p class="help" style="text-align:center">Use the same name each time so your comments stay together.</p>
+    <p class="help" style="text-align:center" id="name-help">Use the same name each time so your comments stay together.</p>
   </form>
 </div>
 
@@ -935,9 +935,10 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       showView('reading');
       var stored = '';
       try { stored = localStorage.getItem('annotate:name') || ''; } catch (e) { /* storage blocked */ }
-      if (isNew) { me = stored; askName(true); }
-      else if (stored) { me = stored; renderReading(); }
-      else askName(false);
+      /* Always ask, filled in with the saved name, so a shared computer
+         never posts under the last person's name by mistake. */
+      me = stored;
+      askName(isNew);
     }).catch(function () {
       showView('reading');
       $('sheet-loading').textContent = 'The reading could not be opened in this browser. Try Chrome, Edge or Firefox.';
@@ -963,6 +964,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     $('name-sub').textContent = forTeacher ? 'Your name goes on any starter questions you pin.'
       : (data.version ? 'Version ' + data.version + ' · ' + countVisible() + (countVisible() === 1 ? ' comment' : ' comments') + (data.savedBy ? ' · saved by ' + data.savedBy : '') : '');
     $('name-go').textContent = forTeacher ? 'Continue' : 'Start reading';
+    $('name-help').textContent = me ? 'Not you? Type your own name before you start.' : 'Use the same name each time so your comments stay together.';
     $('name-input').value = me;
     $('name-error').hidden = true;
     updateNamePreview();
