@@ -1214,13 +1214,25 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   /* =================================================================
      9. SAVING THE NEXT VERSION
      ================================================================= */
-  function slug(s) { return cleanName(s).replace(/[^A-Za-z0-9 ]+/g, '').trim().split(' ').filter(Boolean).slice(0, 6).join('-') || 'Annotate'; }
+  /* "Chapter 1: The History of Cats" becomes Chapter_1_The_History_of_Cats */
+  function slug(s) { return cleanName(s).replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 10).join('_') || 'Annotate'; }
+  /* "Michael Littrell" becomes M.Littrell; a one-word name stays as typed */
+  function fileName(n) {
+    var parts = cleanName(n).replace(/[\\/:*?"<>|\[\],.]+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!parts.length) return 'Anonymous';
+    if (parts.length === 1) return parts[0];
+    return parts[0][0].toUpperCase() + '.' + parts[parts.length - 1];
+  }
   function pad2(n) { return ('0' + n).slice(-2); }
   function usDate(d) { return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + d.getFullYear(); }
-  /* 12-12-2026_859AM */
-  function fileStamp(d) {
-    var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
-    return usDate(d) + '_' + h + pad2(d.getMinutes()) + ap;
+  /* 12-12-2026_859AM, used for the CSV name */
+  function fileStamp(d) { return usDate(d) + '_' + clockStamp(d); }
+  /* 919PM */
+  function clockStamp(d) { var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + pad2(d.getMinutes()) + ap; }
+  /* [V01, 12-13-27, 919PM, M.Littrell] Chapter_1_The_History_of_Cats.html */
+  function versionFileName(v, d) {
+    var date = pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getFullYear() % 100);
+    return '[V' + (v < 10 ? '0' + v : v) + ', ' + date + ', ' + clockStamp(d) + ', ' + fileName(me) + '] ' + slug(data.settings.name) + '.html';
   }
   function jsonForScript(obj) { return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
 
@@ -1238,7 +1250,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var snapshot = JSON.parse(JSON.stringify(data));
     snapshot.version = v; snapshot.savedAt = when.toISOString(); snapshot.savedBy = me;
     var html = buildFile(snapshot);
-    var fname = '[V' + v + '] ' + slug(data.settings.name) + '_' + fileStamp(when) + '_' + initialsFor(me).replace(/[^A-Z0-9]/g, '') + '.html';
+    var fname = versionFileName(v, when);
     var blob = new Blob([html], { type: 'text/html' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = fname;
@@ -1428,7 +1440,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = slug(data.settings.name) + '_comments_' + fileStamp(new Date()) + '.csv';
+    var d = new Date();
+    a.download = '[Comments, ' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getFullYear() % 100) + ', ' + clockStamp(d) + '] ' + slug(data.settings.name) + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
     toast('CSV downloaded');
