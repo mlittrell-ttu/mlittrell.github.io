@@ -289,19 +289,12 @@ a { color: var(--app-dark); }
 .post-steps h3 { font-size: 1rem; font-weight: 700; }
 .post-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .post-steps li { display: flex; align-items: center; gap: 10px; }
-.code-box { padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--rule); font-family: var(--mono); font-size: 12px; color: var(--ink-2); word-break: break-all; max-height: 96px; overflow: auto; }
-.fix-inputs { display: flex; flex-wrap: wrap; gap: 16px; }
-.fix-inputs > * { flex: 1 1 300px; }
-.fix-paste { min-height: 150px; font-family: var(--mono); font-size: 12px; }
 .file-drop { min-height: 150px; border: 2px dashed var(--rule); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--ink-2); font-size: 0.875rem; }
 .file-drop.drag-over { border-color: var(--app); background: var(--app-bg); }
 .found { display: flex; flex-direction: column; gap: 8px; }
 .found-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--surface); font-size: 0.875rem; }
 .found-row.bad { background: #FDF5F4; border-color: #F1C9C5; }
 .found-row .what { flex: 1 1 200px; color: var(--ink-2); word-break: break-all; }
-.kind { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: var(--app-bg); color: var(--app-dark); }
-.kind.file { background: var(--surface-2); color: var(--ink); }
-.kind.bad { background: var(--bad-bg); color: var(--bad); }
 .st-ok { font-weight: 700; color: var(--ok); }
 .st-bad { font-weight: 600; color: var(--bad); }
 .totals { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -572,22 +565,14 @@ a { color: var(--app-dark); }
       <span class="modal-icon round" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
       <div>
         <h2 id="saved-title"></h2>
-        <div class="help" id="saved-stamp"></div>
       </div>
     </div>
     <div class="done-row"><span class="done-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span>Your new file is saved<br><span class="mono help" id="saved-file" style="word-break:break-all"></span></span></div>
-    <div class="done-row" id="saved-copied-row"><span class="done-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span id="saved-copied">Your code is copied</span></div>
     <div class="post-steps">
-      <h3>Share it with your class</h3>
-      <ol>
-        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">1</span>Share the new file with your class</li>
-        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">2</span>Paste your code with it</li>
-      </ol>
-      <div class="code-box" id="saved-code" style="white-space:pre-wrap"></div>
-      <p class="help">The code helps classmates catch up if two people save around the same time.</p>
+      <h3>Share the new file with your class</h3>
+      <p class="help">If two people save around the same time, open either file and use Fix sync to bring in the other.</p>
     </div>
     <div class="modal-actions">
-      <button type="button" class="btn" data-action="copy-code">Copy code again</button>
       <button type="button" class="btn btn-primary" data-action="close-dialog">Done</button>
     </div>
   </div>
@@ -600,23 +585,14 @@ a { color: var(--app-dark); }
       <span class="modal-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg></span>
       <div>
         <h2 id="fix-title">Fix sync</h2>
-        <p class="help">Bring in comments your file is missing. Add as many codes and files as you like.</p>
+        <p class="help">Add other versions of this reading. Any comments your file is missing come into it.</p>
       </div>
     </div>
-    <div class="fix-inputs">
-      <label class="field" style="color:var(--ink)">Paste codes
-        <textarea class="textarea fix-paste" id="fix-paste" placeholder="Paste codes here"></textarea>
-        <span class="help">Copy the messages where people shared their codes and paste them here. Extra text is fine.</span>
-      </label>
-      <div class="field" style="color:var(--ink)">
-        <span>Drop files</span>
-        <div class="file-drop" id="fix-drop">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>
-          <span>Drop Annotate files here</span>
-          <label class="btn btn-small" for="fix-input">Choose files</label>
-          <input type="file" id="fix-input" accept=".html,text/html" multiple class="sr-only">
-        </div>
-      </div>
+    <div class="file-drop" id="fix-drop">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>
+      <span>Drop Annotate files here. Add as many as you like.</span>
+      <label class="btn btn-small" for="fix-input">Choose files</label>
+      <input type="file" id="fix-input" accept=".html,text/html" multiple class="sr-only">
     </div>
     <div id="fix-results" hidden style="display:flex;flex-direction:column;gap:14px">
       <h3 style="font-size:1rem;font-weight:700" id="fix-found-title"></h3>
@@ -814,42 +790,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
     return out;
   }
-  function toUrlSafe(b64) { return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-  function fromUrlSafe(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return s; }
-
-  /* ---- Compression for codes (built into modern browsers) ---- */
-  function streamBytes(bytes, stream) {
-    var w = new Blob([bytes]).stream().pipeThrough(stream);
-    return new Response(w).arrayBuffer().then(function (b) { return new Uint8Array(b); });
-  }
-  function packCode(obj) {
-    var raw = new TextEncoder().encode(JSON.stringify(obj));
-    if (typeof CompressionStream === 'undefined') return Promise.resolve('u' + toUrlSafe(bytesToB64(raw)));
-    return streamBytes(raw, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + toUrlSafe(bytesToB64(z)); });
-  }
-  /* Codes hold comments in a compact form: short keys, positions as whole
-     numbers, times as seconds, and nothing that is just a default. */
-  function secs(iso) { return Math.floor(Date.parse(iso) / 1000); }
-  function compact(c) {
-    var o = { i: c.id, a: c.author, p: c.page, x: Math.round(c.x * 1000), y: Math.round(c.y * 1000), c: secs(c.createdAt).toString(36) };
-    if (c.text) o.t = c.text;
-    if (c.replyTo) o.r = c.replyTo;
-    var du = secs(c.updatedAt) - secs(c.createdAt); if (du) o.u = du.toString(36);
-    if (c.deleted) o.d = 1;
-    if (c.hidden) o.h = 1;
-    return o;
-  }
-  function expand(o) {
-    var cs = parseInt(o.c, 36), us = cs + (o.u ? parseInt(o.u, 36) : 0);
-    return { id: o.i, author: o.a, page: o.p, x: o.x / 1000, y: o.y / 1000, text: o.t || '', replyTo: o.r || null,
-      createdAt: new Date(cs * 1000).toISOString(), updatedAt: new Date(us * 1000).toISOString(), deleted: !!o.d, hidden: !!o.h };
-  }
-  function unpackCode(s) {
-    var mode = s[0], bytes = b64ToBytes(fromUrlSafe(s.slice(1)));
-    var p = mode === 'z' ? streamBytes(bytes, new DecompressionStream('deflate-raw')) : Promise.resolve(bytes);
-    return p.then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
-  }
-
   /* =================================================================
      2. STATE
      ================================================================= */
@@ -865,10 +805,9 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   var me = '';              /* this person's name */
   var unlocked = false;
   var dirty = false;        /* changes since this file was opened or saved */
-  var touched = {};         /* comment ids changed since opening, for the code */
+  var touched = {};         /* comment ids changed since opening */
   var seenBefore = null;    /* ids seen on this computer last time, for "New" */
   var maxVersionSeen = 0;
-  var lastCode = '';
   var isSample = false;
 
   /* A new comment record */
@@ -883,37 +822,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   function repliesOf(id) { return data.comments.filter(function (c) { return c.replyTo === id; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; }); }
   function touch(c) { c.updatedAt = nowIso(); touched[c.id] = true; markDirty(); }
   function markDirty() { dirty = true; }
-  var openedIds = {};   /* comments that were already in the file when it opened */
-  function rememberOpened() { openedIds = {}; if (data) data.comments.forEach(function (c) { openedIds[c.id] = true; }); }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
-  function changeSummary(list) {
-    var nc = 0, nr = 0, ne = 0, nd = 0;
-    list.forEach(function (c) {
-      if (c.deleted) nd++;
-      else if (!openedIds[c.id]) { if (c.replyTo) nr++; else nc++; }
-      else ne++;
-    });
-    var parts = [];
-    if (nc) parts.push(plural(nc, 'new comment', 'new comments'));
-    if (nr) parts.push(plural(nr, 'reply', 'replies'));
-    if (ne) parts.push(plural(ne, 'edit', 'edits'));
-    if (nd) parts.push(plural(nd, 'deletion', 'deletions'));
-    if (touched.__settings) parts.push('settings changed');
-    return parts.length ? parts.join(' · ') : 'No changes';
-  }
-
-  /* Sync stamp: a short fingerprint of every comment's latest state.
-     Two files with the same stamp have the same comments. */
-  function stampOf(comments) {
-    var keys = comments.map(function (c) { return c.id + ':' + c.updatedAt; }).sort().join('|');
-    var h = 2166136261;
-    for (var i = 0; i < keys.length; i++) { h ^= keys.charCodeAt(i); h = Math.imul(h, 16777619); }
-    var alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', out = '';
-    h = h >>> 0;
-    for (var j = 0; j < 4; j++) { out += alphabet[h % alphabet.length]; h = Math.floor(h / alphabet.length); }
-    return out;
-  }
-
   /* =================================================================
      3. LOADING PDF.JS (from the library blocks in this file)
      ================================================================= */
@@ -1019,7 +927,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      ================================================================= */
   function startReading(isNew) {
     page = 1; selectedId = null; draft = null; filter = 'page';
-    rememberOpened();
     loadSeen();
     $('crumb-reading').textContent = data.settings.name;
     document.title = data.settings.name + ' · Annotate';
@@ -1110,7 +1017,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var s = data.settings;
     $('crumb-reading').textContent = s.name;
     $('version-pill').innerHTML = data.version
-      ? 'Version ' + data.version + '<span class="mono">' + stampOf(data.comments) + '</span>'
+      ? 'Version ' + data.version
       : 'Not saved yet';
     $('saved-by').textContent = data.savedAt ? 'Saved ' + niceDate(data.savedAt) + (data.savedBy ? ' by ' + data.savedBy : '') : '';
     $('name-btn').innerHTML = me ? whoHtml(me, 'md') + esc(me) : 'Add your name';
@@ -1315,11 +1222,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
     return usDate(d) + '_' + h + pad2(d.getMinutes()) + ap;
   }
-  /* 12-12-2026 8:59 AM */
-  function codeStamp(d) {
-    var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
-    return usDate(d) + ' ' + h + ':' + pad2(d.getMinutes()) + ' ' + ap;
-  }
   function jsonForScript(obj) { return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
 
   function buildFile(snapshot) {
@@ -1335,7 +1237,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var v = nextVersion(), when = new Date();
     var snapshot = JSON.parse(JSON.stringify(data));
     snapshot.version = v; snapshot.savedAt = when.toISOString(); snapshot.savedBy = me;
-    var stamp = stampOf(snapshot.comments);
     var html = buildFile(snapshot);
     var fname = '[V' + v + '] ' + slug(data.settings.name) + '_' + fileStamp(when) + '_' + initialsFor(me).replace(/[^A-Z0-9]/g, '') + '.html';
     var blob = new Blob([html], { type: 'text/html' });
@@ -1344,80 +1245,25 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 
-    /* the code carries only what changed while this file was open */
-    var changed = data.comments.filter(function (c) { return touched[c.id]; });
-    var payload = { r: data.readingId.slice(0, 8), v: v, b: me, s: stamp, c: changed.map(compact) };
-    if (touched.__settings) payload.set = data.settings;
-    var header = 'Annotate · ' + data.settings.name + '\n'
-      + 'Version ' + v + ' · ' + me + ' · ' + codeStamp(when) + '\n'
-      + changeSummary(changed) + ' · stamp ' + stamp + '\n';
-    packCode(payload).then(function (packed) {
-      lastCode = header + '⟦TA2:' + packed + '⟧';
-      return copyText(lastCode);
-    }).then(function (ok) {
-      $('saved-copied').textContent = ok ? 'Your code is copied' : 'Copy your code with the button below';
-      $('saved-code').textContent = lastCode;
-    });
-
     /* the open file now matches what was saved */
     data.version = v; data.savedAt = snapshot.savedAt; data.savedBy = me; maxVersionSeen = v;
-    dirty = false; touched = {}; rememberOpened();
+    dirty = false; touched = {};
     saveSeen();
     $('saved-title').textContent = 'Version ' + v + ' is saved';
-    $('saved-stamp').innerHTML = 'Sync stamp <span class="mono">' + stamp + '</span>';
     $('saved-file').textContent = fname;
-    $('saved-code').textContent = 'Making your code…';
     renderReading();
     if ($('view-teacher').classList.contains('active')) renderTeacher();
     openDialog('dlg-saved');
   }
 
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
-    }
-    return Promise.resolve(fallbackCopy(text));
-  }
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    ta.remove(); return ok;
-  }
-
   /* =================================================================
-     10. FIX SYNC (codes and files)
+     10. FIX SYNC (other versions of the same file)
      ================================================================= */
-  var fixSources = [];   /* { kind, who, what, comments, settings, version, bad } */
+  var fixSources = [];   /* { who, what, comments, settings, version, bad } */
 
   function openFix() {
-    fixSources = []; $('fix-paste').value = ''; renderFix();
-    openDialog('dlg-fix', 'fix-paste');
-  }
-
-  var parseToken = 0;
-  function parsePasted() {
-    var text = $('fix-paste').value, re = /⟦TA([12]):([A-Za-z0-9_\-]+)⟧/g, m, jobs = [], token = ++parseToken;
-    while ((m = re.exec(text))) jobs.push({ fmt: m[1], body: m[2] });
-    return Promise.all(jobs.map(function (j) {
-      return unpackCode(j.body).then(function (p) {
-        if (j.fmt === '2') { p.a = 'annotate'; p.c = (p.c || []).map(expand); p.short = true; }
-        return p;
-      }).catch(function () { return null; });
-    })).then(function (list) {
-      if (token !== parseToken) return;   /* a newer paste replaced this one */
-      fixSources = fixSources.filter(function (s) { return s.kind !== 'code'; });
-      var seen = {};
-      list.forEach(function (p) {
-        if (!p || p.a !== 'annotate') { fixSources.push({ kind: 'code', bad: 'This code could not be read' }); return; }
-        var key = p.r + ':' + p.v + ':' + p.s + ':' + p.b;
-        if (seen[key]) return; seen[key] = true;
-        fixSources.push({ kind: 'code', who: p.b, what: 'Version ' + p.v + ' · ' + p.s + ' · ' + p.c.length + (p.c.length === 1 ? ' change' : ' changes'),
-          comments: p.c, settings: p.set || null, version: p.v,
-          bad: (p.short ? p.r !== data.readingId.slice(0, 8) : p.r !== data.readingId) ? 'A different reading, so it was skipped' : null });
-      });
-      renderFix();
-    });
+    fixSources = []; renderFix();
+    openDialog('dlg-fix', 'fix-input');
   }
 
   function readFiles(files) {
@@ -1425,8 +1271,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
       f.text().then(function (t) {
         var m = t.match(/<script type="application\/json" id="annotate-data">([\s\S]*?)<\/script>/);
         var d = null; try { d = m ? JSON.parse(m[1]) : null; } catch (e) { d = null; }
-        if (!d || d.app !== 'annotate') fixSources.push({ kind: 'file', what: f.name, bad: 'Not an Annotate file' });
-        else fixSources.push({ kind: 'file', who: d.savedBy, what: f.name, comments: d.comments, settings: d.settings, version: d.version,
+        if (!d || d.app !== 'annotate') fixSources.push({ what: f.name, bad: 'Not an Annotate file' });
+        else fixSources.push({ who: d.savedBy, what: f.name, comments: d.comments, settings: d.settings, version: d.version,
           bad: d.readingId !== data.readingId ? 'A different reading, so it was skipped' : null });
         renderFix();
       });
@@ -1462,11 +1308,11 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   function renderFix() {
     var plan = planMerge(), rows = '';
     fixSources.forEach(function (s, i) {
-      var kind = s.bad ? '<span class="kind bad">' + (s.kind === 'code' ? 'Code' : 'File') + '</span>' : '<span class="kind' + (s.kind === 'file' ? ' file' : '') + '">' + (s.kind === 'code' ? 'Code' : 'File') + '</span>';
       var who = s.who ? '<span style="display:inline-flex;align-items:center;gap:8px;font-weight:600">' + whoHtml(s.who, 'sm') + esc(s.who) + '</span>' : '';
       var status = s.bad ? '<span class="st-bad">' + esc(s.bad) + '</span>'
         : plan.perSource[i] ? '<span class="st-ok">' + plan.perSource[i] + ' new</span>' : '<span class="muted">Already in your file</span>';
-      rows += '<div class="found-row' + (s.bad ? ' bad' : '') + '">' + kind + who + '<span class="what' + (s.kind === 'file' ? ' mono' : '') + '"' + (s.kind === 'file' ? ' style="font-size:12px"' : '') + '>' + esc(s.what || '') + '</span>' + status + '</div>';
+      var ver = s.version ? '<span class="tag tag-hidden">Version ' + s.version + '</span>' : '';
+      rows += '<div class="found-row' + (s.bad ? ' bad' : '') + '"><span class="what mono" style="font-size:12px;color:var(--ink)">' + esc(s.what || '') + '</span>' + ver + who + status + '</div>';
     });
     $('fix-results').hidden = !fixSources.length;
     $('fix-found-title').textContent = 'Found ' + fixSources.length;
@@ -1629,7 +1475,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         case 'back-to-reading': showView('reading'); return;
         case 'lock': lock(); return;
         case 'save': save(); return;
-        case 'copy-code': copyText(lastCode).then(function (ok) { toast(ok ? 'Code copied' : 'Select the code and copy it'); }); return;
         case 'close-dialog': closeDialog(); return;
         case 'apply-fix': applyFix(); return;
         case 'prev-page': if (page > 1) { page--; draft = null; selectedId = null; renderReading(); } return;
@@ -1666,7 +1511,6 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   $('pdf-input').addEventListener('change', function () { pickPdfFile(this.files[0]); this.value = ''; });
   $('set-name').addEventListener('change', function () { var v = cleanName(this.value); if (v) { changeSetting('name', v); toast('Name changed'); } else this.value = data.settings.name; });
   $('set-closed').addEventListener('change', function () { changeSetting('closed', this.checked); toast(this.checked ? 'Closed for new comments' : 'Open for comments'); });
-  $('fix-paste').addEventListener('input', function () { parsePasted(); });
   $('fix-input').addEventListener('change', function () { readFiles(this.files); this.value = ''; });
 
   function dropZone(el, onFiles) {
