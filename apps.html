@@ -48,6 +48,7 @@
   --spread-bg:  #F8E9C9; --spread:  #A57A2E;
   --noun-bg:    #F5D3D0; --noun:    #BE4A43;
   --mwb-bg:     #D8ECEE; --mwb:     #3F848C;
+  --annot-bg:   #F6E4EE; --annot:   #A3477A;
   --blocks-bg:  #F5E8E0; --blocks:  #B5581F;
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -381,6 +382,20 @@ a:hover { color: var(--focus); }
         <div class="app-actions">
           <a class="btn btn-primary" href="timer.html" aria-label="Open Classroom Timer">Open</a>
           <a class="btn" href="timer.html" download="classroom-timer.html" aria-label="Download Classroom Timer">Download</a>
+        </div>
+      </li><li class="app-card" data-kind="Classroom" style="--tint:var(--annot-bg);--mark:var(--annot)">
+        <div class="app-top">
+          <span class="app-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M13 3l5 5v1"/><path d="M13 12h8v6h-3l-3 2.5V18h-2z"/></svg></span>
+          <span class="pill pill-new">New</span>
+        </div>
+        <div>
+          <p class="app-kind">Classroom</p>
+          <h3>Annotate</h3>
+          <p class="desc">Read a PDF together. Students pin comments to the page, reply to each other and pass the file along.</p>
+        </div>
+        <div class="app-actions">
+          <a class="btn btn-primary" href="annotate.html" aria-label="Open Annotate">Open</a>
+          <a class="btn" href="annotate.html" download="annotate.html" aria-label="Download Annotate">Download</a>
         </div>
       </li><li class="app-card" data-kind="Study" style="--tint:var(--cards-bg);--mark:var(--cards)">
         <div class="app-top">
