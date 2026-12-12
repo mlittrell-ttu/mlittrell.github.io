@@ -4,8 +4,8 @@
   =====================
   A shared reading that travels as one file. A teacher adds a PDF and saves
   version 1. Students open the file, pin comments to the page, reply to each
-  other and save the next version, which they post back in a Canvas
-  discussion.
+  other and save the next version, which they share back with the class
+  wherever the class passes files around.
 
   Everything lives inside this one HTML file:
     1. <style>   ... design tokens, then one block per part of the page
@@ -358,7 +358,7 @@ a { color: var(--app-dark); }
   <section id="view-welcome" class="view" aria-label="Welcome">
     <div class="welcome">
       <h2 class="welcome-title">Read together. Talk right on the page.</h2>
-      <p class="lede">Students pin comments to a reading and reply to each other. The whole conversation travels in one file you pass around in Canvas.</p>
+      <p class="lede">Students pin comments to a reading and reply to each other. The whole conversation travels in one file you share with your class.</p>
       <div class="starts">
         <button type="button" class="start primary" data-action="go-create">
           <span class="start-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -374,8 +374,8 @@ a { color: var(--app-dark); }
       <div class="how">
         <ol class="how-steps">
           <li><span class="how-num" aria-hidden="true">1</span>Add a PDF and save the first version</li>
-          <li><span class="how-num" aria-hidden="true">2</span>Post the file in a Canvas discussion</li>
-          <li><span class="how-num" aria-hidden="true">3</span>Students comment, save and post the next version</li>
+          <li><span class="how-num" aria-hidden="true">2</span>Share the file with your class</li>
+          <li><span class="how-num" aria-hidden="true">3</span>Students comment, save and share the next version</li>
         </ol>
         <p class="how-note">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
@@ -575,16 +575,16 @@ a { color: var(--app-dark); }
         <div class="help" id="saved-stamp"></div>
       </div>
     </div>
-    <div class="done-row"><span class="done-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span>The file is in your Downloads folder<br><span class="mono help" id="saved-file" style="word-break:break-all"></span></span></div>
+    <div class="done-row"><span class="done-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span>Your new file is saved<br><span class="mono help" id="saved-file" style="word-break:break-all"></span></span></div>
     <div class="done-row" id="saved-copied-row"><span class="done-tick" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span><span id="saved-copied">Your code is copied</span></div>
     <div class="post-steps">
-      <h3>Post it in the Canvas discussion</h3>
+      <h3>Share it with your class</h3>
       <ol>
-        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">1</span>Reply to the discussion</li>
-        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">2</span>Attach the file</li>
-        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">3</span>Paste your code with Ctrl+V</li>
+        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">1</span>Share the new file with your class</li>
+        <li><span class="how-num" aria-hidden="true" style="background:var(--surface)">2</span>Paste your code with it</li>
       </ol>
-      <div class="code-box" id="saved-code"></div>
+      <div class="code-box" id="saved-code" style="white-space:pre-wrap"></div>
+      <p class="help">The code helps classmates catch up if two people save around the same time.</p>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn" data-action="copy-code">Copy code again</button>
@@ -604,9 +604,9 @@ a { color: var(--app-dark); }
       </div>
     </div>
     <div class="fix-inputs">
-      <label class="field" style="color:var(--ink)">Paste from Canvas
+      <label class="field" style="color:var(--ink)">Paste codes
         <textarea class="textarea fix-paste" id="fix-paste" placeholder="Paste codes here"></textarea>
-        <span class="help">In the discussion press Ctrl+A, then Ctrl+C, then paste here.</span>
+        <span class="help">Copy the messages where people shared their codes and paste them here. Extra text is fine.</span>
       </label>
       <div class="field" style="color:var(--ink)">
         <span>Drop files</span>
@@ -753,8 +753,10 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      ================================================================= */
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function uid() { var a = new Uint8Array(9); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
-  function nowIso() { return new Date().toISOString(); }
+  /* Short random ids (10 letters and digits) keep codes small */
+  function uid() { var a = new Uint8Array(10); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]; }).join(''); }
+  /* Times are kept to the second so codes can carry them exactly */
+  function nowIso() { return new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(); }
   function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
   function cleanName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
 
@@ -825,6 +827,23 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     if (typeof CompressionStream === 'undefined') return Promise.resolve('u' + toUrlSafe(bytesToB64(raw)));
     return streamBytes(raw, new CompressionStream('deflate-raw')).then(function (z) { return 'z' + toUrlSafe(bytesToB64(z)); });
   }
+  /* Codes hold comments in a compact form: short keys, positions as whole
+     numbers, times as seconds, and nothing that is just a default. */
+  function secs(iso) { return Math.floor(Date.parse(iso) / 1000); }
+  function compact(c) {
+    var o = { i: c.id, a: c.author, p: c.page, x: Math.round(c.x * 1000), y: Math.round(c.y * 1000), c: secs(c.createdAt).toString(36) };
+    if (c.text) o.t = c.text;
+    if (c.replyTo) o.r = c.replyTo;
+    var du = secs(c.updatedAt) - secs(c.createdAt); if (du) o.u = du.toString(36);
+    if (c.deleted) o.d = 1;
+    if (c.hidden) o.h = 1;
+    return o;
+  }
+  function expand(o) {
+    var cs = parseInt(o.c, 36), us = cs + (o.u ? parseInt(o.u, 36) : 0);
+    return { id: o.i, author: o.a, page: o.p, x: o.x / 1000, y: o.y / 1000, text: o.t || '', replyTo: o.r || null,
+      createdAt: new Date(cs * 1000).toISOString(), updatedAt: new Date(us * 1000).toISOString(), deleted: !!o.d, hidden: !!o.h };
+  }
   function unpackCode(s) {
     var mode = s[0], bytes = b64ToBytes(fromUrlSafe(s.slice(1)));
     var p = mode === 'z' ? streamBytes(bytes, new DecompressionStream('deflate-raw')) : Promise.resolve(bytes);
@@ -864,6 +883,24 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
   function repliesOf(id) { return data.comments.filter(function (c) { return c.replyTo === id; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; }); }
   function touch(c) { c.updatedAt = nowIso(); touched[c.id] = true; markDirty(); }
   function markDirty() { dirty = true; }
+  var openedIds = {};   /* comments that were already in the file when it opened */
+  function rememberOpened() { openedIds = {}; if (data) data.comments.forEach(function (c) { openedIds[c.id] = true; }); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function changeSummary(list) {
+    var nc = 0, nr = 0, ne = 0, nd = 0;
+    list.forEach(function (c) {
+      if (c.deleted) nd++;
+      else if (!openedIds[c.id]) { if (c.replyTo) nr++; else nc++; }
+      else ne++;
+    });
+    var parts = [];
+    if (nc) parts.push(plural(nc, 'new comment', 'new comments'));
+    if (nr) parts.push(plural(nr, 'reply', 'replies'));
+    if (ne) parts.push(plural(ne, 'edit', 'edits'));
+    if (nd) parts.push(plural(nd, 'deletion', 'deletions'));
+    if (touched.__settings) parts.push('settings changed');
+    return parts.length ? parts.join(' · ') : 'No changes';
+  }
 
   /* Sync stamp: a short fingerprint of every comment's latest state.
      Two files with the same stamp have the same comments. */
@@ -982,6 +1019,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      ================================================================= */
   function startReading(isNew) {
     page = 1; selectedId = null; draft = null; filter = 'page';
+    rememberOpened();
     loadSeen();
     $('crumb-reading').textContent = data.settings.name;
     document.title = data.settings.name + ' · Annotate';
@@ -1085,14 +1123,14 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     /* banner */
     var b = '';
     if (isSample) b = 'This is a sample. The teacher password is sample.';
-    else if (data.version === 0) b = 'Pin starter questions if you like. Then save version 1 and post it in Canvas.';
+    else if (data.version === 0) b = 'Pin starter questions if you like. Then save version 1 and share it with your class.';
     else if (s.closed) b = 'This reading is closed for new comments.';
     $('banner').hidden = !b; $('banner-text').textContent = b;
     var closed = s.closed && !unlocked;
     $('sheet').classList.toggle('closed', closed);
     $('hint-chip').hidden = closed;
     $('tip-text').textContent = closed ? 'This reading is closed. You can still read every comment.'
-      : 'When you are done, save version ' + nextVersion() + ' and post it in the Canvas discussion.';
+      : 'When you are done, save version ' + nextVersion() + ' and share it with your class.';
 
     /* page nav */
     var n = pdfDoc ? pdfDoc.numPages : (data.pages || 1);
@@ -1214,7 +1252,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
     var keep = draft && $('draft-text') ? $('draft-text').value : '';
-    draft = { page: page, x: Math.min(0.97, Math.max(0.0, x)), y: Math.min(1, Math.max(0.04, y)) };
+    draft = { page: page, x: Math.round(Math.min(0.97, Math.max(0, x)) * 1000) / 1000, y: Math.round(Math.min(1, Math.max(0.04, y)) * 1000) / 1000 };
     selectedId = null; editingId = null;
     if (filter === 'new') filter = 'page';
     renderPins(); renderThreads();
@@ -1270,9 +1308,17 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
      9. SAVING THE NEXT VERSION
      ================================================================= */
   function slug(s) { return cleanName(s).replace(/[^A-Za-z0-9 ]+/g, '').trim().split(' ').filter(Boolean).slice(0, 6).join('-') || 'Annotate'; }
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function usDate(d) { return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + d.getFullYear(); }
+  /* 12-12-2026_859AM */
   function fileStamp(d) {
-    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12;
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '_' + h + '-' + ('0' + m).slice(-2) + ap;
+    var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    return usDate(d) + '_' + h + pad2(d.getMinutes()) + ap;
+  }
+  /* 12-12-2026 8:59 AM */
+  function codeStamp(d) {
+    var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    return usDate(d) + ' ' + h + ':' + pad2(d.getMinutes()) + ' ' + ap;
   }
   function jsonForScript(obj) { return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
 
@@ -1291,7 +1337,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
     snapshot.version = v; snapshot.savedAt = when.toISOString(); snapshot.savedBy = me;
     var stamp = stampOf(snapshot.comments);
     var html = buildFile(snapshot);
-    var fname = slug(data.settings.name) + '_v' + v + '_' + fileStamp(when) + '_' + initialsFor(me).replace(/[^A-Z0-9]/g, '') + '.html';
+    var fname = '[V' + v + '] ' + slug(data.settings.name) + '_' + fileStamp(when) + '_' + initialsFor(me).replace(/[^A-Z0-9]/g, '') + '.html';
     var blob = new Blob([html], { type: 'text/html' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = fname;
@@ -1300,10 +1346,13 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
     /* the code carries only what changed while this file was open */
     var changed = data.comments.filter(function (c) { return touched[c.id]; });
-    var payload = { a: 'annotate', r: data.readingId, v: v, b: me, s: stamp, c: changed };
+    var payload = { r: data.readingId.slice(0, 8), v: v, b: me, s: stamp, c: changed.map(compact) };
     if (touched.__settings) payload.set = data.settings;
+    var header = 'Annotate · ' + data.settings.name + '\n'
+      + 'Version ' + v + ' · ' + me + ' · ' + codeStamp(when) + '\n'
+      + changeSummary(changed) + ' · stamp ' + stamp + '\n';
     packCode(payload).then(function (packed) {
-      lastCode = 'v' + v + ' · ' + stamp + '\n⟦TA1:' + packed + '⟧';
+      lastCode = header + '⟦TA2:' + packed + '⟧';
       return copyText(lastCode);
     }).then(function (ok) {
       $('saved-copied').textContent = ok ? 'Your code is copied' : 'Copy your code with the button below';
@@ -1312,7 +1361,7 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
     /* the open file now matches what was saved */
     data.version = v; data.savedAt = snapshot.savedAt; data.savedBy = me; maxVersionSeen = v;
-    dirty = false; touched = {};
+    dirty = false; touched = {}; rememberOpened();
     saveSeen();
     $('saved-title').textContent = 'Version ' + v + ' is saved';
     $('saved-stamp').innerHTML = 'Sync stamp <span class="mono">' + stamp + '</span>';
@@ -1348,9 +1397,14 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 
   var parseToken = 0;
   function parsePasted() {
-    var text = $('fix-paste').value, re = /⟦TA1:([A-Za-z0-9_\-]+)⟧/g, m, jobs = [], token = ++parseToken;
-    while ((m = re.exec(text))) jobs.push(m[1]);
-    return Promise.all(jobs.map(function (j) { return unpackCode(j).catch(function () { return null; }); })).then(function (list) {
+    var text = $('fix-paste').value, re = /⟦TA([12]):([A-Za-z0-9_\-]+)⟧/g, m, jobs = [], token = ++parseToken;
+    while ((m = re.exec(text))) jobs.push({ fmt: m[1], body: m[2] });
+    return Promise.all(jobs.map(function (j) {
+      return unpackCode(j.body).then(function (p) {
+        if (j.fmt === '2') { p.a = 'annotate'; p.c = (p.c || []).map(expand); p.short = true; }
+        return p;
+      }).catch(function () { return null; });
+    })).then(function (list) {
       if (token !== parseToken) return;   /* a newer paste replaced this one */
       fixSources = fixSources.filter(function (s) { return s.kind !== 'code'; });
       var seen = {};
@@ -1359,7 +1413,8 @@ var PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         var key = p.r + ':' + p.v + ':' + p.s + ':' + p.b;
         if (seen[key]) return; seen[key] = true;
         fixSources.push({ kind: 'code', who: p.b, what: 'Version ' + p.v + ' · ' + p.s + ' · ' + p.c.length + (p.c.length === 1 ? ' change' : ' changes'),
-          comments: p.c, settings: p.set || null, version: p.v, bad: p.r !== data.readingId ? 'A different reading, so it was skipped' : null });
+          comments: p.c, settings: p.set || null, version: p.v,
+          bad: (p.short ? p.r !== data.readingId.slice(0, 8) : p.r !== data.readingId) ? 'A different reading, so it was skipped' : null });
       });
       renderFix();
     });
