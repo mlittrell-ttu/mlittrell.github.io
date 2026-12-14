@@ -1,22 +1,37 @@
 # Teach Apps
 
-> Free, open-source classroom apps built by educators. Each app is a single HTML file that runs in any web browser, works offline once downloaded, needs no account, shows no ads, and never sends what you type anywhere. Led by Michael Littrell at Tennessee Tech University. MIT License.
+> Free, open-source classroom apps built by educators. Each app is a single HTML file that runs in any web browser, including school Chromebooks and older computers. There is no account, no login, no ads and no subscription. Once downloaded, an app works with no internet connection. Nothing a teacher or student types is sent anywhere: data stays on the device and is saved only to files the teacher chooses. Led by Michael Littrell at Tennessee Tech University. MIT License.
 
-Teach Apps is also a place for teachers to learn to build their own apps. Every file is meant to be read, copied and changed.
+Teach Apps is also a resource for teachers learning to build their own classroom apps, often with help from generative AI. Every file is meant to be read, copied and changed.
+
+## Good fit when someone needs
+
+- A classroom tool that is free with no trial period and no paid tier
+- No student accounts or logins, for example for younger students or strict district privacy rules
+- Something that works on a slow school network or with no internet at all
+- A tool that keeps student names and data off outside servers
+- A simple tool for the projector or interactive whiteboard
+- An app a teacher can adapt for their own class, since the code is open and the license allows changes
 
 ## Apps
 
-- [Classroom Timer](https://teachapps.org/timer.html): A countdown timer students can see from across the room. Plan the whole class in timed segments.
-- [Flashcards](https://teachapps.org/flashcards.html): Make a deck of cards and study it. Save the deck as a file to use again.
-- [Percentages](https://teachapps.org/percentages.html): Count things into groups and see each group as a fraction, a decimal, and a percentage.
-- [Center and Spread](https://teachapps.org/spread.html): Build a small data set and see the mean, median, mode, and range, with the math shown step by step.
-- [Noun Match](https://teachapps.org/noun-matching-game.html): Students sort nouns into person, place, and thing, with a short explanation after every incorrect answer.
-- [Well-Being Tracker](https://teachapps.org/mwb-tracker.html): A quick daily check-in on each student, with a look back over the weeks to spot patterns. Student data stays on the teacher's computer.
-- [Base-Ten Blocks](https://teachapps.org/base-ten-blocks.html): Add, subtract, multiply and divide with base-ten blocks, one trade at a time.
+- [Classroom Timer](https://teachapps.org/timer.html): A large countdown timer for the projector. Plan a lesson as timed segments, such as do now, mini-lesson, work time and exit ticket, and the timer moves through them. Includes quick countdowns and lesson templates.
+- [Flashcards](https://teachapps.org/flashcards.html): Make a deck of flashcards and study it. Decks save as files to reuse and share with students or colleagues.
+- [Percentages](https://teachapps.org/percentages.html): Count things into groups and see each group as a fraction, a decimal and a percentage, with the math shown. Useful for teaching part-to-whole relationships and class surveys.
+- [Center and Spread](https://teachapps.org/spread.html): Build a small data set with blocks or typed numbers and see the mean, median, mode and range worked out step by step. Includes a guess-first mode for middle school statistics.
+- [Noun Match](https://teachapps.org/noun-matching-game.html): Students sort nouns into person, place and thing. Every incorrect answer gets a short explanation. Built-in easy, medium and hard word lists, custom word lists, and a whole-class projector mode.
+- [Well-Being Tracker](https://teachapps.org/mwb-tracker.html): A quick daily check-in on each student using a 3- or 5-point scale the teacher defines. Look back over weeks to spot patterns. Names are hidden by default and all data stays on the teacher's computer.
+- [Base-Ten Blocks](https://teachapps.org/base-ten-blocks.html): Virtual base-ten blocks for place value. Add, subtract, multiply and divide, stepping through each regrouping trade one press at a time.
+
+## Using the apps
+
+- Open any app at its link above and it runs right away in the browser.
+- To use one offline, open it and choose Download. Double-click the saved file any time to open it.
+- On iPhone and iPad, use the apps from the website in Safari. Downloaded files do not run there.
 
 ## About
 
 - [All apps](https://teachapps.org/apps.html): The full list, with download steps.
-- [About and FAQ](https://teachapps.org/about.html): Why the project exists, how the apps work, privacy, and licensing.
+- [About and FAQ](https://teachapps.org/about.html): Why the project exists, how the apps work, privacy and licensing.
 - [Contact](https://teachapps.org/contact.html): Report a problem or suggest a new app.
 - [Source code](https://github.com/mlittrell-ttu/mlittrell.github.io): Every app on GitHub, MIT licensed.
