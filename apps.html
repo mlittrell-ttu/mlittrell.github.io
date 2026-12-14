@@ -11,7 +11,8 @@
                     (this page and index.html share the same styles)
     2. <body>   ... header, filters and app cards, download steps,
                     about, footer
-  The one small script filters the cards by category.
+  The one small script filters the cards by category and switches
+  between cards and a list (kept in the address as ?view=list).
 
   Adding a new app: copy one .app-card <li> in the APPS section,
   change its data-kind, colour variables, icon, text and the two
@@ -333,6 +334,43 @@ a:hover { color: var(--focus); }
 .apps-page .app-grid { margin-top: 24px; }
 .app-card[hidden] { display: none; }
 
+/* Cards or list view. The same cards are restyled into rows; nothing is duplicated. */
+.view-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; margin-top: 28px; }
+.view-bar .filters { margin-top: 0; }
+.view-toggle { display: inline-flex; padding: 4px; gap: 2px; border-radius: 14px; background: var(--surface-2); }
+.view-toggle button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); cursor: pointer; }
+.view-toggle button:hover { color: var(--ink); }
+.view-toggle button[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(28, 39, 48, 0.14); }
+.view-toggle svg { width: 16px; height: 16px; }
+.app-grid.is-list { display: block; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; overflow: hidden; }
+.is-list .app-card {
+  border: 0; border-radius: 0; border-top: 1px solid var(--rule); background: transparent; padding: 14px 20px;
+  display: grid; align-items: center; column-gap: 16px; row-gap: 2px;
+  grid-template-columns: 40px 200px minmax(0, 1fr) auto;
+  grid-template-areas: "icon name desc acts" "icon kind desc acts";
+}
+.is-list .app-card:first-child { border-top: 0; }
+.is-list .app-card[hidden] { display: none; }
+.is-list .app-top, .is-list .app-card > div:not(.app-actions):not(.app-top) { display: contents; }
+.is-list .app-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; }
+.is-list .app-icon svg { width: 20px; height: 20px; }
+.is-list .pill-new { grid-area: kind; justify-self: end; align-self: center; padding: 1px 8px; font-size: 0.6875rem; }
+.is-list .app-kind { grid-area: kind; font-size: 0.75rem; }
+.is-list .app-card h3 { grid-area: name; margin: 0; font-size: 1.0625rem; }
+.is-list .app-card p.desc { grid-area: desc; margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.45; }
+.is-list .app-actions { grid-area: acts; margin: 0; padding: 0; }
+.is-list .app-actions .btn { flex: none; min-height: 36px; padding: 0 16px; font-size: 0.9375rem; }
+.is-list .soon-note { grid-area: acts; margin: 0; padding: 0; }
+@media (max-width: 760px) {
+  .is-list .app-card {
+    grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; row-gap: 4px; padding: 16px;
+    grid-template-areas: "icon name" "icon kind" "icon desc" "icon acts";
+  }
+  .is-list .app-card { grid-template-columns: 40px minmax(0, 1fr); }
+  .is-list .app-card p.desc { display: block; }
+  .is-list .app-actions { margin-top: 8px; }
+}
+
 @media (max-width: 860px) {
   .lp { grid-template-columns: 1fr; gap: 36px; padding-top: 28px; }
   .stage { height: 300px; max-width: 520px; }
@@ -381,7 +419,10 @@ a:hover { color: var(--focus); }
       <h1 id="apps-heading">The apps</h1>
       <p>Open one to use it right here, or download it to keep. Every app works with no internet.</p>
     </div>
-    <div class="filters" role="group" aria-label="Show apps by category"><button type="button" data-filter="" aria-pressed="true">All</button><button type="button" data-filter="Classroom" aria-pressed="false">Classroom</button><button type="button" data-filter="Study" aria-pressed="false">Study</button><button type="button" data-filter="Math and data" aria-pressed="false">Math and data</button><button type="button" data-filter="Language" aria-pressed="false">Language</button></div>
+    <div class="view-bar">
+      <div class="filters" role="group" aria-label="Show apps by category"><button type="button" data-filter="" aria-pressed="true">All</button><button type="button" data-filter="Classroom" aria-pressed="false">Classroom</button><button type="button" data-filter="Study" aria-pressed="false">Study</button><button type="button" data-filter="Math and data" aria-pressed="false">Math and data</button><button type="button" data-filter="Language" aria-pressed="false">Language</button></div>
+      <div class="view-toggle" role="group" aria-label="Show apps as"><button type="button" data-view="cards" aria-pressed="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>Cards</button><button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg>List</button></div>
+    </div>
     <ul class="app-grid">
       <li class="app-card" data-kind="Classroom" style="--tint:var(--timer-bg);--mark:var(--timer)">
         <div class="app-top">
@@ -542,8 +583,11 @@ a:hover { color: var(--focus); }
 </footer>
 
 <script>
-  /* Filter the cards by category. Nothing is saved. */
+  /* Filter the cards by category, and switch between cards and a list.
+     The chosen view is kept in the page address (?view=list) so a bookmark
+     or shared link opens the same way. Nothing is saved in the browser. */
   (function () {
+    var grid = document.querySelector('.app-grid');
     var buttons = document.querySelectorAll('[data-filter]');
     buttons.forEach(function (b) {
       b.addEventListener('click', function () {
@@ -552,6 +596,23 @@ a:hover { color: var(--focus); }
         document.querySelectorAll('.app-card').forEach(function (c) { c.hidden = !!k && c.dataset.kind !== k; });
       });
     });
+
+    // In list view a long description can be cut short, so show it in full on hover.
+    document.querySelectorAll('.app-card p.desc').forEach(function (p) { p.title = p.textContent.trim(); });
+
+    var views = document.querySelectorAll('[data-view]');
+    function show(view, remember) {
+      var list = view === 'list';
+      grid.classList.toggle('is-list', list);
+      views.forEach(function (v) { v.setAttribute('aria-pressed', String(v.dataset.view === view)); });
+      if (remember && window.history && history.replaceState) {
+        var url = new URL(location.href);
+        if (list) url.searchParams.set('view', 'list'); else url.searchParams.delete('view');
+        try { history.replaceState(null, '', url); } catch (e) { /* some file:// pages refuse; the view still changes */ }
+      }
+    }
+    views.forEach(function (v) { v.addEventListener('click', function () { show(v.dataset.view, true); }); });
+    if (new URLSearchParams(location.search).get('view') === 'list') show('list', false);
   })();
 </script>
 
