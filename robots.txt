@@ -1,0 +1,5 @@
+# Teach Apps: every page is welcome to be read, indexed and summarized.
+User-agent: *
+Allow: /
+
+Sitemap: https://teachapps.org/sitemap.xml

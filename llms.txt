@@ -1,0 +1,22 @@
+# Teach Apps
+
+> Free, open-source classroom apps built by educators. Each app is a single HTML file that runs in any web browser, works offline once downloaded, needs no account, shows no ads, and never sends what you type anywhere. Led by Michael Littrell at Tennessee Tech University. MIT License.
+
+Teach Apps is also a place for teachers to learn to build their own apps. Every file is meant to be read, copied and changed.
+
+## Apps
+
+- [Classroom Timer](https://teachapps.org/timer.html): A countdown timer students can see from across the room. Plan the whole class in timed segments.
+- [Flashcards](https://teachapps.org/flashcards.html): Make a deck of cards and study it. Save the deck as a file to use again.
+- [Percentages](https://teachapps.org/percentages.html): Count things into groups and see each group as a fraction, a decimal, and a percentage.
+- [Center and Spread](https://teachapps.org/spread.html): Build a small data set and see the mean, median, mode, and range, with the math shown step by step.
+- [Noun Match](https://teachapps.org/noun-matching-game.html): Students sort nouns into person, place, and thing, with a short explanation after every incorrect answer.
+- [Well-Being Tracker](https://teachapps.org/mwb-tracker.html): A quick daily check-in on each student, with a look back over the weeks to spot patterns. Student data stays on the teacher's computer.
+- [Base-Ten Blocks](https://teachapps.org/base-ten-blocks.html): Add, subtract, multiply and divide with base-ten blocks, one trade at a time.
+
+## About
+
+- [All apps](https://teachapps.org/apps.html): The full list, with download steps.
+- [About and FAQ](https://teachapps.org/about.html): Why the project exists, how the apps work, privacy, and licensing.
+- [Contact](https://teachapps.org/contact.html): Report a problem or suggest a new app.
+- [Source code](https://github.com/mlittrell-ttu/mlittrell.github.io): Every app on GitHub, MIT licensed.
