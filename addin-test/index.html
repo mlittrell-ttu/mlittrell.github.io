@@ -20,6 +20,7 @@ li{margin:6px 0}
 <label>Note<input id="note" placeholder="Dewey is onto something here."></label>
 <button id="save">Save note</button>
 <button id="load">Refresh</button>
+<button id="who">Who am I?</button>
 <div id="msg">Starting…</div>
 <ul id="list"></ul>
 <script>
@@ -69,10 +70,30 @@ async function save() {
   $('msg').textContent += ' Saved ✓';
 }
 
+// Identity trick: add a real Excel comment, read the author Excel stamps on it, then delete it
+async function whoAmI() {
+  if (!Office.context.requirements.isSetSupported('ExcelApi', '1.10')) {
+    $('msg').textContent = 'Who am I ✗ this Excel does not support comments in add-ins';
+    return;
+  }
+  await Excel.run(async ctx => {
+    const ws = await sheet(ctx);
+    const c = ctx.workbook.comments.add(SHEET + '!Z1', 'Annotate identity check');
+    c.load('authorName,authorEmail');
+    await ctx.sync();
+    const name = c.authorName, email = c.authorEmail;
+    c.delete();
+    await ctx.sync();
+    $('msg').textContent = 'You are ' + name + ' (' + email + ') ✓';
+    if (name && !$('name').value.trim()) $('name').value = name;
+  });
+}
+
 Office.onReady(async info => {
   if (info.host !== Office.HostType.Excel) { $('msg').textContent = 'Open this in Excel.'; return; }
   $('save').onclick = () => save().catch(e => $('msg').textContent = 'Save ✗ ' + e.message);
   $('load').onclick = () => load().catch(e => $('msg').textContent = 'Load ✗ ' + e.message);
+  $('who').onclick = () => whoAmI().catch(e => $('msg').textContent = 'Who am I ✗ ' + e.message);
   try {
     await load();
     // Live updates: reload when anyone, including co-editors, changes the sheet
