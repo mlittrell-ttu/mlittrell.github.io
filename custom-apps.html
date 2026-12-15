@@ -401,17 +401,20 @@ a:hover { color: var(--focus); }
       <p>Apps built for a specific setup, such as Microsoft 365 or Canvas. Unlike the main apps, these need the internet and the service they're built for.</p>
     </div>
     <ul class="app-grid">
-      <li class="app-card is-soon" data-added="2026-12-15" data-kind="Microsoft 365" style="--tint:var(--annot-bg);--mark:var(--annot)">
+      <li class="app-card" data-added="2026-12-15" data-kind="Microsoft 365" style="--tint:var(--annot-bg);--mark:var(--annot)">
         <div class="app-top">
           <span class="app-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M13 3l5 5v1"/><path d="M13 12h8v6h-3l-3 2.5V18h-2z"/></svg></span>
-          <span class="pill pill-soon">In progress</span>
+          <span class="pill pill-soon">Testing</span>
         </div>
         <div>
           <p class="app-kind">Microsoft 365</p>
           <h3>Annotate for Excel</h3>
           <p class="desc">Read a PDF together inside an Excel workbook. Comments save and appear for everyone live, under each student's school name. Needs Excel for the web.</p>
         </div>
-        <p class="soon-note">Being built and tested.</p>
+        <div class="app-actions">
+          <a class="btn btn-primary" href="custom/annotate-excel/manifest.xml" download="Annotate-add-in.xml" aria-label="Download the Annotate for Excel add-in file">Add-in file</a>
+        </div>
+        <p class="soon-note">In Excel for the web: Home → Add-ins → Upload My Add-in, then choose the file. Open it in an empty workbook to create a reading.</p>
       </li>
     </ul>
   </section>
