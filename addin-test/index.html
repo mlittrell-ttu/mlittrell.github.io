@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annotate add-in test</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+body{font-family:system-ui,sans-serif;margin:12px;color:#222;font-size:14px}
+h2{margin:0 0 10px;font-size:18px;color:#A3477A}
+label{display:block;margin-top:8px}
+input{width:100%;padding:6px;font:inherit;box-sizing:border-box;margin-top:2px}
+button{margin-top:10px;padding:7px 14px;background:#A3477A;color:#fff;border:0;border-radius:16px;font:inherit;cursor:pointer}
+#msg{margin-top:10px;font-weight:600}
+ul{padding-left:18px}
+li{margin:6px 0}
+.when{color:#777;font-size:12px}
+</style></head><body>
+<h2>Annotate add-in test</h2>
+<p>Saves notes to a hidden sheet in this workbook and shows everyone's notes.</p>
+<label>Your name<input id="name" placeholder="Jane Doe"></label>
+<label>Note<input id="note" placeholder="Dewey is onto something here."></label>
+<button id="save">Save note</button>
+<button id="load">Refresh</button>
+<div id="msg">Starting…</div>
+<ul id="list"></ul>
+<script>
+const SHEET = 'AnnotateData';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function sheet(ctx) {
+  let ws = ctx.workbook.worksheets.getItemOrNullObject(SHEET);
+  await ctx.sync();
+  if (ws.isNullObject) {
+    ws = ctx.workbook.worksheets.add(SHEET);
+    ws.getRange('A1:C1').values = [['Name', 'Note', 'Time']];
+    ws.visibility = Excel.SheetVisibility.hidden;
+    await ctx.sync();
+  }
+  return ws;
+}
+
+async function load() {
+  await Excel.run(async ctx => {
+    const ws = await sheet(ctx);
+    const used = ws.getUsedRange();
+    used.load('values');
+    await ctx.sync();
+    const rows = used.values.slice(1).filter(r => r[1] !== '');
+    $('list').innerHTML = rows.reverse().map(r =>
+      '<li><b>' + esc(r[0]) + '</b>: ' + esc(r[1]) + '<br><span class="when">' + esc(new Date(r[2]).toLocaleString()) + '</span></li>').join('');
+    $('msg').textContent = rows.length + ' notes ✓';
+  });
+}
+
+async function save() {
+  const note = $('note').value.trim();
+  if (!note) { $('msg').textContent = 'Type a note first.'; return; }
+  await Excel.run(async ctx => {
+    const ws = await sheet(ctx);
+    const used = ws.getUsedRange();
+    used.load('rowCount');
+    await ctx.sync();
+    const row = used.rowCount + 1;
+    ws.getRange('A' + row + ':C' + row).values = [[$('name').value.trim() || 'Anonymous', note, new Date().toISOString()]];
+    await ctx.sync();
+  });
+  $('note').value = '';
+  await load();
+  $('msg').textContent += ' Saved ✓';
+}
+
+Office.onReady(async info => {
+  if (info.host !== Office.HostType.Excel) { $('msg').textContent = 'Open this in Excel.'; return; }
+  $('save').onclick = () => save().catch(e => $('msg').textContent = 'Save ✗ ' + e.message);
+  $('load').onclick = () => load().catch(e => $('msg').textContent = 'Load ✗ ' + e.message);
+  try {
+    await load();
+    // Live updates: reload when anyone, including co-editors, changes the sheet
+    await Excel.run(async ctx => {
+      const ws = await sheet(ctx);
+      ws.onChanged.add(() => load());
+      await ctx.sync();
+    });
+  } catch (e) { $('msg').textContent = 'Start ✗ ' + e.message; }
+});
+</script>
+</body></html>
