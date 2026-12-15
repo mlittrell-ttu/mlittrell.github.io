@@ -1035,7 +1035,7 @@ body { min-height: 0; font-size: 14.5px; }
       document.title = data.settings.name + ' · Annotate';
       watch();
       if (justMade) { $('student-steps').textContent = studentSteps(); showView('share'); }
-      else showView('reading');
+      else { showView('reading'); popOut(); }  /* open full size right away */
     }).catch(function (err) {
       showState('This reading could not be opened', (err && err.message) || String(err));
     });
@@ -1474,7 +1474,7 @@ body { min-height: 0; font-size: 14.5px; }
       var id = el.dataset.id;
       switch (el.dataset.action) {
         case 'try-sample': trySample(); return;
-        case 'to-reading': showView('reading'); return;
+        case 'to-reading': showView('reading'); if (!POPUP && el.closest('#view-share')) popOut(); return;
         case 'open-teacher': showView('teacher'); return;
         case 'pop-out': popOut(); return;
         case 'close-window': tellPanel({ type: 'close' }); return;
@@ -1582,7 +1582,7 @@ body { min-height: 0; font-size: 14.5px; }
   function popOut() {
     if (dialog || !canPopOut()) return;
     var url = location.href.split('?')[0].split('#')[0] + '?window=1';
-    Office.context.ui.displayDialogAsync(url, { height: 92, width: 92, displayInIframe: true, promptBeforeOpen: false }, function (res) {
+    Office.context.ui.displayDialogAsync(url, { height: 100, width: 100, displayInIframe: true, promptBeforeOpen: false }, function (res) {
       if (res.status !== Office.AsyncResultStatus.Succeeded) { toast("Couldn't open the window. " + (res.error && res.error.message || '')); return; }
       dialog = res.value;
       dialog.addEventHandler(Office.EventType.DialogMessageReceived, onWindowMessage);
