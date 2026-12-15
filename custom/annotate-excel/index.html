@@ -347,6 +347,9 @@ body { min-height: 0; font-size: 14.5px; }
 .teacher-chip { flex-basis: auto !important; padding: 4px 12px; }
 .stat { flex: 1 1 90px; padding: 12px 14px; }
 .stat b { font-size: 1.5rem; }
+/* Use the whole panel or window: no centred column with empty margins */
+.app-bar-inner, .toolbar, .banner, .reading, .teacher { max-width: none; }
+.side { max-width: 400px; }
 .me-line { font-size: 0.875rem; color: var(--ink-2); }
 .me-line strong { color: var(--ink); }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
