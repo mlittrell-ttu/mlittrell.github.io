@@ -335,6 +335,11 @@ body { min-height: 0; font-size: 14.5px; }
 .toolbar { padding: 12px 14px 0; gap: 8px; }
 .reading { padding: 12px 14px 32px; gap: 16px; }
 .doc-col { flex: 999 1 520px; }
+.zoom { display: inline-flex; align-items: center; gap: 4px; }
+.zoom .nav-btn { width: 34px; height: 34px; }
+.zoom-label { min-width: 52px; height: 34px; border: 0; background: transparent; font-weight: 700; font-size: 0.875rem; color: var(--ink); cursor: pointer; border-radius: 8px; }
+.zoom-label:hover { background: var(--surface-2); }
+.doc-scroll { overflow-x: auto; overflow-y: visible; padding-bottom: 4px; }
 .side { flex: 1 1 300px; }
 .teacher { padding: 14px 14px 40px; gap: 18px; }
 .page { padding: 18px 14px 40px; }
@@ -457,8 +462,14 @@ body { min-height: 0; font-size: 14.5px; }
           <span class="page-label" id="page-label" aria-live="polite"></span>
           <button type="button" class="nav-btn" data-action="next-page" id="next-btn" aria-label="Next page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
           <span class="grow"></span>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" class="nav-btn" data-action="zoom-out" id="zoom-out" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button type="button" class="zoom-label" data-action="zoom-fit" id="zoom-label" title="Fit to width">100%</button>
+            <button type="button" class="nav-btn" data-action="zoom-in" id="zoom-in" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
           <button type="button" class="btn btn-small" id="pins-toggle" data-action="toggle-pins" aria-pressed="false">Hide pins</button>
         </div>
+        <div class="doc-scroll" id="doc-scroll">
         <div class="sheet-wrap" id="sheet-wrap">
           <div class="sheet" id="sheet">
             <canvas id="page-canvas" aria-hidden="true"></canvas>
@@ -467,6 +478,7 @@ body { min-height: 0; font-size: 14.5px; }
           </div>
           <div class="rail" id="rail" role="group" aria-label="Comments on this page"></div>
           <svg class="link-svg" id="link-svg" aria-hidden="true"></svg>
+        </div>
         </div>
       </section>
 
@@ -651,6 +663,22 @@ body { min-height: 0; font-size: 14.5px; }
   var seenBefore = null;
   var logRows = 0;          /* rows read from the log so far */
   var tab = 'students';
+  var ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  var zoom = 1;
+  try { var zs = parseFloat(localStorage.getItem('annotate-excel:zoom')); if (ZOOMS.indexOf(zs) >= 0) zoom = zs; } catch (e) { /* ignore */ }
+  /* Zoom makes the page wider than the panel; the page then scrolls sideways */
+  function applyZoom() {
+    $('sheet-wrap').style.width = zoom === 1 ? '' : (zoom * 100) + '%';
+    $('zoom-label').textContent = Math.round(zoom * 100) + '%';
+    $('zoom-out').disabled = zoom <= ZOOMS[0]; $('zoom-in').disabled = zoom >= ZOOMS[ZOOMS.length - 1];
+    try { localStorage.setItem('annotate-excel:zoom', String(zoom)); } catch (e) { /* ignore */ }
+  }
+  function setZoom(z) {
+    var sc = $('doc-scroll'), mid = sc.scrollWidth ? (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth : 0.5;
+    zoom = z; applyZoom(); drawPage();
+    requestAnimationFrame(function () { sc.scrollLeft = mid * sc.scrollWidth - sc.clientWidth / 2; });
+  }
+  function stepZoom(dir) { var i = ZOOMS.indexOf(zoom) + dir; if (i >= 0 && i < ZOOMS.length) setZoom(ZOOMS[i]); }
   var MAX_PDF = 10 * 1024 * 1024;
 
   function newComment(fields) {
@@ -1066,6 +1094,7 @@ body { min-height: 0; font-size: 14.5px; }
     $('filter-new').textContent = newCount ? 'New · ' + newCount : 'New';
     document.querySelectorAll('.seg button').forEach(function (bt) { bt.setAttribute('aria-pressed', bt.dataset.filter === filter ? 'true' : 'false'); });
 
+    applyZoom();
     drawPage();
     renderPins();
     renderThreads();
@@ -1435,6 +1464,9 @@ body { min-height: 0; font-size: 14.5px; }
         case 'prev-page': if (page > 1) { page--; draft = null; selectedId = null; renderReading(); } return;
         case 'next-page': if (pdfDoc && page < pdfDoc.numPages) { page++; draft = null; selectedId = null; renderReading(); } return;
         case 'post-draft': postDraft(); return;
+        case 'zoom-in': stepZoom(1); return;
+        case 'zoom-out': stepZoom(-1); return;
+        case 'zoom-fit': setZoom(1); return;
         case 'toggle-pins': pinsHidden = !pinsHidden; renderPins(); return;
         case 'add-comment': startDraftAt(0.94, freeSpot()); return;
         case 'cancel-draft': draft = null; renderPins(); renderThreads(); return;
