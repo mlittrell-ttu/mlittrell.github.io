@@ -448,6 +448,11 @@ body { min-height: 0; font-size: 14.5px; }
     <div class="toolbar">
       <span class="me-line" id="me-line"></span>
       <span class="grow"></span>
+      <button type="button" class="btn btn-small" id="popout-btn" data-action="pop-out" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+        Pop out
+      </button>
+      <button type="button" class="btn btn-small" id="close-window-btn" data-action="close-window" hidden>Close window</button>
       <button type="button" class="btn btn-small" id="teacher-btn" data-action="open-teacher" hidden>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
         Teacher tools
@@ -680,6 +685,10 @@ body { min-height: 0; font-size: 14.5px; }
   }
   function stepZoom(dir) { var i = ZOOMS.indexOf(zoom) + dir; if (i >= 0 && i < ZOOMS.length) setZoom(ZOOMS[i]); }
   var MAX_PDF = 10 * 1024 * 1024;
+  /* The same page also runs as the pop-out window. That window can't reach
+     the workbook, so it asks the panel to save and gets updates back. */
+  var POPUP = /[?&]window=1/.test(location.search);
+  var dialog = null;        /* in the panel: the open pop-out window */
 
   function newComment(fields) {
     var t = nowIso();
@@ -779,6 +788,7 @@ body { min-height: 0; font-size: 14.5px; }
 
   /* Add records as new rows at the end of the log */
   function appendRecords(records) {
+    if (POPUP) return askPanel(records);
     if (isSample) return Promise.resolve();
     if (readOnly) return Promise.reject({ code: 'AccessDenied' });
     return Excel.run(function (ctx) {
@@ -928,6 +938,7 @@ body { min-height: 0; font-size: 14.5px; }
     if (!$('view-state').classList.contains('active')) showView('state');
   }
   function refresh() {
+    pushToWindow();
     if ($('view-reading').classList.contains('active')) renderReading();
     else if ($('view-teacher').classList.contains('active')) renderTeacher();
   }
@@ -1013,6 +1024,7 @@ body { min-height: 0; font-size: 14.5px; }
       if (!me.email && data.settings.teacherName) isTeacher = normName(me.name) === normName(data.settings.teacherName);
       return readPdf(data.settings.pdfChunks);
     }).then(function (b64) {
+      pdfB64Cache = b64;
       return openPdf(b64ToBytes(b64));
     }).then(function (doc) {
       pdfDoc = doc; page = 1; selectedId = null; draft = null; filter = 'page';
@@ -1075,6 +1087,8 @@ body { min-height: 0; font-size: 14.5px; }
     $('crumb-reading').textContent = s.name;
     $('me-line').innerHTML = isSample ? 'Sample reading' : 'Commenting as <strong>' + esc(me.name) + '</strong>';
     $('teacher-btn').hidden = !isTeacher;
+    $('popout-btn').hidden = POPUP || isSample || !canPopOut();
+    $('close-window-btn').hidden = !POPUP;
 
     var b = '', bb = '';
     if (isSample) { b = "This is a sample. Nothing you do here is saved."; bb = 'Leave the sample'; }
@@ -1459,6 +1473,8 @@ body { min-height: 0; font-size: 14.5px; }
         case 'try-sample': trySample(); return;
         case 'to-reading': showView('reading'); return;
         case 'open-teacher': showView('teacher'); return;
+        case 'pop-out': popOut(); return;
+        case 'close-window': tellPanel({ type: 'close' }); return;
         case 'close-dialog': closeDialog(); return;
         case 'copy-steps': copySteps(); return;
         case 'prev-page': if (page > 1) { page--; draft = null; selectedId = null; renderReading(); } return;
@@ -1541,6 +1557,109 @@ body { min-height: 0; font-size: 14.5px; }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveSeen(); });
 
   /* =================================================================
+     12b. POP-OUT WINDOW
+     The panel opens this same page with ?window=1 in an Office dialog.
+     Messages are JSON. The PDF goes over in pieces.
+     ================================================================= */
+  function canPopOut() {
+    try { return !!(Office.context.ui && Office.context.ui.displayDialogAsync && Office.context.requirements.isSetSupported('DialogApi', '1.2')); }
+    catch (e) { return false; }
+  }
+  var pdfB64Cache = '';
+  function snapshot() {
+    return { me: me, isTeacher: isTeacher, readOnly: readOnly, settings: data.settings, comments: data.comments, page: page, zoom: zoom };
+  }
+  function sendToWindow(msg) { if (dialog) { try { dialog.messageChild(JSON.stringify(msg)); } catch (e) { /* window closed */ } } }
+  var pushTimer = null;
+  function pushToWindow() {
+    if (POPUP || !dialog || !data) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { sendToWindow({ type: 'data', settings: data.settings, comments: data.comments, readOnly: readOnly }); }, 50);
+  }
+  function popOut() {
+    if (dialog || !canPopOut()) return;
+    var url = location.href.split('?')[0].split('#')[0] + '?window=1';
+    Office.context.ui.displayDialogAsync(url, { height: 92, width: 92, displayInIframe: true, promptBeforeOpen: false }, function (res) {
+      if (res.status !== Office.AsyncResultStatus.Succeeded) { toast("Couldn't open the window. " + (res.error && res.error.message || '')); return; }
+      dialog = res.value;
+      dialog.addEventHandler(Office.EventType.DialogMessageReceived, onWindowMessage);
+      dialog.addEventHandler(Office.EventType.DialogEventReceived, function () { dialog = null; refresh(); });
+    });
+  }
+  function onWindowMessage(arg) {
+    var msg; try { msg = JSON.parse(arg.message); } catch (e) { return; }
+    if (msg.type === 'ready') {
+      sendToWindow({ type: 'init', state: snapshot() });
+      var b64 = pdfB64Cache, size = 60000, n = Math.ceil(b64.length / size);
+      for (var i = 0; i < n; i++) sendToWindow({ type: 'pdf', i: i, n: n, part: b64.slice(i * size, (i + 1) * size) });
+    } else if (msg.type === 'commit') {
+      var recs = (Array.isArray(msg.records) ? msg.records : []).slice(0, 200);
+      appendRecords(recs).then(function () {
+        data = buildData(recs, data);
+        sendToWindow({ type: 'ack', id: msg.id, ok: true });
+        refresh();
+      }).catch(function (err) {
+        if (isAccessDenied(err)) readOnly = true;
+        sendToWindow({ type: 'ack', id: msg.id, ok: false, denied: isAccessDenied(err) });
+        refresh();
+      });
+    } else if (msg.type === 'close') {
+      try { dialog.close(); } catch (e) { /* ignore */ }
+      dialog = null; if (typeof msg.page === 'number') page = msg.page; refresh();
+    }
+  }
+
+  /* ---- In the window ---- */
+  var waiting = {}, msgId = 0, pdfParts = [], pdfGot = 0;
+  function tellPanel(msg) {
+    if (msg.type === 'close') msg.page = page;
+    try { Office.context.ui.messageParent(JSON.stringify(msg)); } catch (e) { /* ignore */ }
+  }
+  function askPanel(records) {
+    return new Promise(function (resolve, reject) {
+      var id = ++msgId;
+      waiting[id] = { resolve: resolve, reject: reject };
+      tellPanel({ type: 'commit', id: id, records: records.map(function (r) { var o = stripKind(r); o.__kind = r.__kind; return o; }) });
+      setTimeout(function () { if (waiting[id]) { delete waiting[id]; reject(new Error('timeout')); } }, 20000);
+    });
+  }
+  function onPanelMessage(arg) {
+    var msg; try { msg = JSON.parse(arg.message); } catch (e) { return; }
+    if (msg.type === 'init') {
+      var st = msg.state;
+      me = st.me; isTeacher = !!st.isTeacher; readOnly = !!st.readOnly; page = st.page || 1;
+      if (ZOOMS.indexOf(st.zoom) >= 0) zoom = st.zoom;
+      data = { settings: cleanSettings(st.settings), comments: (st.comments || []).map(cleanComment).filter(Boolean) };
+    } else if (msg.type === 'pdf') {
+      pdfParts[msg.i] = msg.part; pdfGot++;
+      setBusy('Opening the reading… ' + Math.round(pdfGot / msg.n * 100) + '%');
+      if (pdfGot === msg.n) {
+        openPdf(b64ToBytes(pdfParts.join(''))).then(function (doc) {
+          pdfParts = []; pdfDoc = doc; selectedId = null; draft = null; filter = 'page';
+          loadSeen(); document.title = data.settings.name + ' · Annotate';
+          showView('reading');
+        });
+      }
+    } else if (msg.type === 'data') {
+      if (!data) return;
+      var before = {}; data.comments.forEach(function (c) { before[c.id] = true; });
+      var fresh = (msg.comments || []).map(cleanComment).filter(function (c) { return c && !before[c.id] && !isMine(c) && !c.deleted && (!c.hidden || isTeacher); });
+      data = { settings: cleanSettings(msg.settings) || data.settings, comments: (msg.comments || []).map(cleanComment).filter(Boolean) };
+      readOnly = !!msg.readOnly;
+      if ($('view-reading').classList.contains('active')) renderReading(); else if ($('view-teacher').classList.contains('active')) renderTeacher();
+      if (fresh.length === 1) toast(fresh[0].author + ' just ' + (fresh[0].replyTo ? 'replied' : 'commented') + ' on page ' + fresh[0].page);
+      else if (fresh.length > 1) toast(fresh.length + ' new comments');
+    } else if (msg.type === 'ack') {
+      var w = waiting[msg.id]; if (!w) return; delete waiting[msg.id];
+      if (msg.ok) w.resolve(); else w.reject(msg.denied ? { code: 'AccessDenied' } : new Error('save failed'));
+    }
+  }
+  function startWindow() {
+    setBusy('Opening the reading…');
+    Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, onPanelMessage, function () { tellPanel({ type: 'ready' }); });
+  }
+
+  /* =================================================================
      13. START
      ================================================================= */
   function afterIdentity() {
@@ -1554,6 +1673,7 @@ body { min-height: 0; font-size: 14.5px; }
   var started = false;
   function start(info) {
     if (started) return; started = true;
+    if (POPUP && window.Office && Office.context && Office.context.ui && Office.context.ui.messageParent) { startWindow(); return; }
     if (!info || info.host !== Office.HostType.Excel) {
       showState('Open this from Excel', 'Annotate runs inside Excel for the web. Open your class reading link, then choose Home → Add-ins.');
       return;
