@@ -323,7 +323,8 @@ input.lesson-name:focus { border-color: var(--field-edge); background: #FFFFFF; 
 .ruled { height: 36px; border-bottom: 1.4px solid #555555; }
 .key-text { position: relative; padding: 6px 0; font-weight: 700; }
 .draw { margin-top: 10px; border: 1.6px solid #111111; padding: 12px; font-weight: 700; }
-.draw.graph { background-image: repeating-linear-gradient(0deg, transparent 0 23px, #C4CAC9 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, #C4CAC9 23px 24px); }
+.draw.graph { position: relative; box-sizing: content-box; max-width: 100%; padding: 0; overflow: hidden; }
+.draw.graph svg { position: absolute; left: 0; top: 0; stroke: #AEB6B5; stroke-width: 1.3; stroke-linecap: butt; }
 .sh-body > .fill { flex: 1 0 280px; display: flex; flex-direction: column; } .fill .draw { flex: 1; margin-left: 26px; }
 .vh, .vr, .tr { border: 1.5px solid #111111; } .vh { padding: 6px 14px; background: var(--ac-bg); font-weight: 700; }
 .vr { display: grid; grid-template-columns: 30% 1fr; gap: 16px; padding: 7px 14px; border-top: 0; } .vr b { min-width: 0; }
@@ -612,6 +613,12 @@ function inline(text, opt) {
   return (out + esc(text.slice(at))).replace(/\n/g, '<br>');
 }
 
+/* Graph paper: quarter-inch squares drawn as real lines, so they stay
+   crisp when the preview is shrunk. The box cuts off what it doesn't need. */
+const SQUARE = 24;
+const GRID = '<svg width="720" height="984" viewBox="0 0 720 984" aria-hidden="true"><path d="' +
+  Array.from({ length: 40 }, (_, k) => 'M0 ' + (k + 1) * SQUARE + 'H720').join('') + Array.from({ length: 29 }, (_, k) => 'M' + (k + 1) * SQUARE + ' 0V984').join('') + '"/></svg>';
+
 /* One item as a list of blocks. A block stays in one piece; the space
    between two blocks is where a new sheet may start. */
 function itemBlocks(item, n, key) {
@@ -671,8 +678,9 @@ function itemBlocks(item, n, key) {
     add(q(inline(item.q) + (key ? '<div class="key-text" style="min-height:' + item.lines * 36 + 'px">' + inline(item.answer || 'Answers will vary.') + '</div>' : lines)));
   }
   if (item.kind === 'draw') {
-    const h = { s: 130, m: 240, l: 420, fill: 0 }[item.size];
-    const box = '<div class="draw' + (item.paper === 'graph' && !key ? ' graph' : '') + '"' + (h ? ' style="min-height:' + h + 'px"' : '') + '>' + (key ? inline(item.answer || 'Drawings will vary.') : '') + '</div>';
+    const h = { s: 144, m: 240, l: 432, fill: 0 }[item.size], graph = item.paper === 'graph' && !key;
+    const size = graph ? 'width:' + SQUARE * (WB.print.holes ? 26 : 27) + 'px;' + (h ? 'height:' + h + 'px' : '') : h ? 'min-height:' + (h + 3) + 'px' : '';
+    const box = '<div class="draw' + (graph ? ' graph' : '') + '" style="' + size + '">' + (graph ? GRID : key ? inline(item.answer || 'Drawings will vary.') : '') + '</div>';
     add(h ? q(inline(item.q) + box) : open('fill') + '<div class="q"><b>' + n + '.</b><div>' + inline(item.q) + '</div></div>' + box + '</div>');
   }
   return out;
@@ -690,7 +698,11 @@ function fill(blocks, shell) {
   const box = $('measure'), done = [];
   let body;
   const fresh = () => { box.innerHTML = shell('', done.length); body = box.querySelector('.sh-body'); };
-  const finish = () => { done.push(body.innerHTML); };
+  const finish = () => {
+    /* graph paper that fills the page ends on a whole square */
+    body.querySelectorAll('.fill .graph').forEach((g) => { g.style.height = Math.floor(g.clientHeight / SQUARE) * SQUARE + 'px'; g.style.flex = 'none'; });
+    done.push(body.innerHTML);
+  };
   const over = () => body.scrollHeight > body.clientHeight + 1;
   const put = (html) => { body.insertAdjacentHTML('beforeend', html); return body.lastElementChild; };
   const queue = blocks.slice();
