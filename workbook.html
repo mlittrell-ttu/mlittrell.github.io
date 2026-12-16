@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbook · Teach Apps</title>
+<meta name="description" content="Put your lessons together, add practice pages, then print a workbook with an answer key. Free, offline, nothing uploaded.">
+<link rel="canonical" href="https://teachapps.org/workbook.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teach Apps">
+<meta property="og:title" content="Workbook">
+<meta property="og:description" content="Put your lessons together, add practice pages, then print a workbook with an answer key. Free, offline, nothing uploaded.">
+<meta property="og:url" content="https://teachapps.org/workbook.html">
+<meta property="og:image" content="https://teachapps.org/images/og-teach-apps.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teach Apps: small apps for your classroom. Free, offline, private.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* =================================================================
+   WORKBOOK
+   One self-contained file. No outside fonts, scripts, images or
+   network requests. Workbooks are saved as files on the teacher's
+   own computer, with a backup draft kept in this browser.
+
+   1. Design tokens        6. Page editor
+   2. Basics               7. Print screen
+   3. Teach Apps header    8. The printed sheet
+   4. Landing              9. Small screens
+   5. Lessons             10. Printing
+   ================================================================= */
+
+/* 1. DESIGN TOKENS: shared Teach Apps colours and this app's olive. */
+:root {
+  --paper:      #F5F7F6;
+  --surface:    #FFFFFF;
+  --surface-2:  #EEF2F1;
+  --panel:      #E6EBEA;
+  --ink:        #1C2730;
+  --ink-2:      #4A5862;
+  --rule:       #D3DBDA;
+  --field-edge: #85918F;
+  --focus:      #1D5FD1;
+  --warn:       #8A4F15;
+  --warn-bg:    #FCEFD9;
+  --bad:        #A43C36;
+
+  --app:        #66702A;  /* Workbook olive: stripe, main buttons */
+  --app-bg:     #EAEBE1;  /* soft olive tint */
+  --app-line:   #B3B895;  /* border on the tint */
+  --app-dark:   #4D5420;  /* hover, text on the tint */
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.45; accent-color: var(--app); }
+h1, h2, h3, p, fieldset { margin: 0; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hint { font-size: 0.875rem; color: var(--ink-2); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--field-edge); background: var(--surface); color: var(--ink);
+  font-size: 0.9375rem; font-weight: 600; white-space: nowrap; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--app-dark); }
+.btn-quiet:hover { background: var(--app-bg); }
+.btn-danger { border-color: var(--bad); color: var(--bad); }
+.btn-small { min-height: 40px; padding: 0 14px; font-size: 0.875rem; }
+.btn-icon { width: 40px; min-height: 40px; padding: 0; }
+.btn-big { min-height: 52px; font-size: 1rem; }
+
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); min-width: 0; }
+input[type="text"], input[type="number"], textarea, select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--field-edge); border-radius: 12px;
+  background: #FFFFFF; font-size: 0.9375rem; font-weight: 400; color: var(--ink);
+}
+textarea { display: block; resize: vertical; line-height: 1.45; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 0.9375rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; flex: none; }
+
+/* pop-up menus */
+.menu { position: absolute; z-index: 30; min-width: 210px; padding: 6px; background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 10px 30px rgba(28,39,48,0.18); display: flex; flex-direction: column; }
+.menu button { min-height: 42px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; text-align: left; font-size: 0.9375rem; font-weight: 600; }
+.menu button:hover, .menu button:focus-visible { background: var(--app-bg); }
+.menu button.danger { color: var(--bad); }
+
+/* dialogs */
+dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: 0 16px 50px rgba(28,39,48,0.28); }
+dialog::backdrop { background: rgba(28,39,48,0.42); }
+dialog h2 { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+dialog p { margin-top: 8px; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.dlg-fields { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.dlg-btns { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.pick-list { margin-top: 14px; max-height: 46vh; overflow: auto; border: 1px solid var(--rule); border-radius: 12px; padding: 6px 14px; }
+.pick-list strong { display: block; margin-top: 8px; font-size: 0.9375rem; }
+
+/* messages at the bottom of the screen */
+#toast { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-radius: 14px; background: var(--ink); color: #FFFFFF; font-size: 0.9375rem; box-shadow: 0 8px 28px rgba(28,39,48,0.35); }
+#toast:empty { display: none; }
+#toast button { min-height: 32px; border: 0; background: transparent; color: #E3E7C8; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+#drop-hint { position: fixed; inset: 12px; z-index: 50; display: flex; align-items: center; justify-content: center; border: 3px dashed var(--app); border-radius: 20px; background: rgba(245,247,246,0.94); font-size: 1.5rem; font-weight: 700; pointer-events: none; }
+
+/* 3. TEACH APPS HEADER */
+.app-stripe { height: 4px; background: var(--app); }
+.app-bar { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.app-bar-inner { min-height: 64px; padding: 10px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+.app-id { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 300px; }
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo-mark { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo-mark span:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; }
+.logo-mark span:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo-mark span:nth-child(3) { background: #E2AB4C; border-radius: 3px; }
+.logo-mark span:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar-divider { width: 1px; height: 24px; background: var(--rule); flex: none; }
+.app-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--app-bg); color: var(--app); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.crumbs a { color: var(--ink-2); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+.crumbs a:first-child { color: var(--ink); font-weight: 700; flex: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs span { overflow: hidden; text-overflow: ellipsis; }
+.crumbs i { color: var(--field-edge); font-style: normal; font-weight: 400; }
+.bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.privacy-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); }
+.privacy-chip svg { color: var(--app); }
+.chip-warn { font-size: 0.8125rem; font-weight: 700; color: var(--warn); background: var(--warn-bg); padding: 5px 11px; border-radius: 999px; }
+.chip-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; color: var(--app-dark); max-width: 300px; }
+.chip-ok span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 4. LANDING */
+.welcome { max-width: 1060px; margin: 0 auto; padding: 44px 24px 56px; }
+.welcome h1 { font-size: clamp(2rem, 4.5vw, 2.75rem); font-weight: 750; letter-spacing: -0.025em; line-height: 1.1; }
+.lede { margin-top: 12px; max-width: 60ch; font-size: 1.1875rem; line-height: 1.5; color: var(--ink-2); }
+.drafts { margin-top: 26px; display: flex; flex-direction: column; gap: 10px; }
+.draft { padding: 16px 22px; border-radius: 20px; background: var(--app-bg); border: 1px solid var(--app-line); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.draft > svg { color: var(--app); }
+.draft-text { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; font-size: 0.9375rem; }
+.draft-text strong { display: block; font-size: 1.125rem; }
+.starts { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.start { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px; text-align: left; line-height: 1.5; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; }
+.start:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); }
+.start-icon { width: 44px; height: 44px; border-radius: 13px; background: var(--app-bg); color: var(--app); display: flex; align-items: center; justify-content: center; }
+.start strong { margin-top: 6px; font-size: 1.1875rem; font-weight: 700; }
+.start span:last-child { font-size: 0.9375rem; color: var(--ink-2); }
+.text-btn { margin-top: 12px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--app-dark); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.how { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 18px 28px; }
+.how div { display: grid; align-content: start; grid-template-columns: 28px 1fr; gap: 2px 12px; }
+.how b { grid-row: span 2; width: 28px; height: 28px; border-radius: 50%; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; display: flex; align-items: center; justify-content: center; }
+.how strong { font-size: 0.9375rem; }
+.how span { font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
+footer { padding: 20px 24px 28px; text-align: center; font-size: 0.875rem; color: var(--ink-2); }
+
+/* 5. LESSONS */
+.lessons-view { max-width: 1400px; margin: 0 auto; padding: 22px 28px 48px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; }
+.cover-panel { padding: 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; display: flex; flex-direction: column; gap: 10px; }
+.cover-thumb { padding: 0; border: 0; background: transparent; border-radius: 4px; box-shadow: 0 4px 14px rgba(28,39,48,0.18); }
+.view-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.view-head h1 { font-size: 1.5rem; font-weight: 750; letter-spacing: -0.015em; }
+.lesson { position: relative; margin-bottom: 12px; padding: 12px 16px 16px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; }
+.lesson-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lesson-num { color: var(--app-dark); font-size: 1.0625rem; font-weight: 700; white-space: nowrap; }
+input.lesson-name { flex: 1 1 200px; width: auto; border-color: transparent; padding: 6px 8px; font-size: 1.0625rem; font-weight: 700; background: transparent; }
+input.lesson-name:hover { border-color: var(--rule); }
+input.lesson-name:focus { border-color: var(--field-edge); background: #FFFFFF; }
+.grip { width: 28px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--field-edge); cursor: grab; flex: none; }
+.grip svg { fill: currentColor; stroke: none; }
+.pages { margin-top: 8px; padding-left: 36px; display: flex; flex-wrap: wrap; gap: 10px; }
+.page-thumb { position: relative; width: 142px; height: 100px; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 10px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.page-thumb:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); }
+.thumb-top { display: flex; justify-content: space-between; gap: 6px; font-size: 0.875rem; }
+.thumb-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumb-top span { font-size: 0.75rem; color: var(--ink-2); }
+.thumb-art { display: flex; flex-direction: column; gap: 5px; }
+.thumb-art i { display: block; flex: none; }
+.ta-line { height: 4px; border-radius: 2px; background: var(--rule); }
+.ta-box { height: 16px; border: 1px solid var(--app-line); border-radius: 3px; background: var(--app-bg); }
+.ta-rule { height: 8px; border-bottom: 1px solid var(--field-edge); }
+.ta-dots { height: 9px; background: radial-gradient(circle at 5px 4.5px, transparent 3px, var(--field-edge) 3.2px 4px, transparent 4.2px) 0 0 / 16px 9px repeat-x; width: 64px; }
+.add-page { width: 104px; height: 100px; border: 1.5px dashed var(--field-edge); border-radius: 10px; background: transparent; font-size: 0.875rem; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.add-page:hover { background: var(--app-bg); }
+.add-page svg { color: var(--app); }
+.row-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.dragging { opacity: 0.4; }
+.drop-before::before, .drop-after::after { content: ""; position: absolute; z-index: 3; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--app); }
+.drop-before::before { top: -8px; } .drop-after::after { bottom: -8px; }
+.page-thumb.drop-before, .page-thumb.drop-after { overflow: visible; }
+.page-thumb.drop-before::before, .page-thumb.drop-after::after { top: 0; bottom: 0; height: auto; width: 4px; left: auto; right: auto; }
+.page-thumb.drop-before::before { left: -8px; } .page-thumb.drop-after::after { right: -8px; }
+
+/* 6. PAGE EDITOR */
+.editor { max-width: 1760px; margin: 0 auto; padding: 18px 28px 48px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr); gap: 24px; align-items: start; }
+.tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 24px; background: var(--panel); }
+.tabs button { min-height: 40px; max-width: 220px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 0.9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs button:hover { background: rgba(255,255,255,0.6); }
+.tabs button[aria-current] { background: #FFFFFF; color: var(--app-dark); box-shadow: 0 1px 3px rgba(28,39,48,0.15); }
+.notes { margin-bottom: 12px; padding: 14px 16px 16px; border: 1px solid var(--app-line); border-radius: 16px; background: var(--app-bg); }
+
+.item { position: relative; }
+.item-row { width: 100%; min-height: 50px; padding: 6px 16px 6px 8px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+.item-row:hover { border-color: var(--app); }
+.item-open-btn { flex: 1; min-width: 0; min-height: 40px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; text-align: left; }
+.item-kind { width: 132px; flex: none; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.item-sum { flex: 1; min-width: 0; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-sum.empty { color: var(--ink-2); font-style: italic; }
+.item-open { border: 2px solid var(--app); border-radius: 16px; background: var(--surface); padding: 8px 16px 16px 8px; }
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.item-head h2 { flex: 1 1 130px; font-size: 1rem; font-weight: 700; padding-left: 4px; }
+.item-form { padding: 6px 0 0 28px; display: flex; flex-direction: column; gap: 12px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 20px; }
+.choice { display: flex; align-items: center; gap: 10px; }
+.choice input[type="radio"] { width: 20px; height: 20px; margin: 0; flex: none; }
+.choice.right input[type="text"] { border-color: var(--app); background: var(--app-bg); font-weight: 700; }
+.pair { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) 40px; gap: 10px; align-items: center; }
+.x-btn { width: 40px; height: 40px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+.x-btn:hover { background: var(--surface-2); color: var(--bad); }
+.pic-now { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.pic-now img { max-width: 160px; max-height: 110px; border: 1px solid var(--rule); border-radius: 8px; }
+.grid-edit { overflow-x: auto; padding: 3px; margin: -3px; }
+.grid-edit table { border-collapse: separate; border-spacing: 6px; margin: -6px; width: 100%; }
+.grid-edit td { min-width: 96px; padding: 0; } .grid-edit td:last-child { width: 40px; min-width: 40px; }
+.grid-edit td.col-x { text-align: center; min-width: 0; }
+.example-hint code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.875rem; background: var(--surface-2); border-radius: 5px; padding: 1px 6px; }
+
+/* the line and plus between two items */
+.gap { position: relative; height: 10px; }
+.gap button { position: absolute; z-index: 2; inset: -5px 0; width: 100%; padding: 0; border: 0; background: transparent; display: flex; align-items: center; opacity: 0; transition: opacity 0.12s; }
+.gap button::before, .gap button::after { content: ""; flex: 1; height: 2px; background: var(--app); }
+.gap span { width: 26px; height: 26px; border-radius: 50%; background: var(--app); color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.gap button:hover, .gap button:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .gap { height: 26px; }
+  .gap button { opacity: 0.55; } .gap button::before, .gap button::after { opacity: 0; }
+}
+.add-bar { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 14px; border: 1.5px dashed var(--field-edge); background: transparent; color: var(--app-dark); font-size: 1rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.add-bar:hover { background: var(--app-bg); }
+.add-bar[aria-expanded="true"] { border: 1.5px solid var(--app); background: var(--app-bg); }
+.add-menu { margin: 10px 0; padding: 14px 12px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 10px 30px rgba(28,39,48,0.16); }
+.add-menu p { padding: 0 12px 4px; font-size: 0.875rem; color: var(--ink-2); }
+.add-menu button { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; display: flex; align-items: center; gap: 12px; font-size: 0.9375rem; font-weight: 600; text-align: left; }
+.add-menu button:hover, .add-menu button:focus-visible { background: var(--app-bg); }
+.add-menu svg { color: var(--app); }
+
+.preview { position: sticky; top: 14px; padding: 12px 20px 20px; border-radius: 20px; background: var(--panel); }
+.preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.preview-head h2 { font-size: 0.9375rem; font-weight: 700; }
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 999px; background: #D3DBDA; }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; font-size: 0.875rem; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: #FFFFFF; }
+.preview-scroll { max-height: calc(100vh - 120px); overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 6px; }
+.frame { position: relative; text-align: left; flex: none; overflow: hidden; background: #FFFFFF; box-shadow: 0 2px 10px rgba(28,39,48,0.14); }
+.frame > .sheet { transform-origin: 0 0; }
+.preview .sheet [data-item] { cursor: pointer; }
+.sel-box { position: absolute; border: 3px solid var(--app); border-radius: 6px; pointer-events: none; }
+.sheet-note { font-size: 0.875rem; color: var(--ink-2); text-align: center; }
+
+/* 7. PRINT SCREEN */
+.print-view { max-width: 1760px; margin: 0 auto; padding: 18px 28px 48px; display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 24px; align-items: start; }
+.print-opts { padding: 18px 20px; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+.print-opts legend { padding: 0; font-weight: 700; }
+.sub-checks { padding-left: 28px; }
+.reminder { padding: 12px 14px; border-radius: 12px; background: var(--app-bg); font-size: 0.875rem; }
+.issues { border: 1px solid #EBCB97; border-radius: 12px; background: var(--warn-bg); font-size: 0.875rem; }
+.issues summary { padding: 11px 14px; font-weight: 700; color: var(--warn); cursor: pointer; }
+.issues ul { margin: 0; padding: 0 8px 8px; list-style: none; max-height: 220px; overflow: auto; }
+.issues button { width: 100%; min-height: 40px; padding: 6px; border: 0; border-radius: 8px; background: transparent; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.issues button:hover { background: rgba(255,255,255,0.7); }
+.print-stage { padding: 16px 20px 20px; border-radius: 20px; background: var(--panel); }
+.pair-view { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.pair-view h2 { margin-bottom: 8px; font-size: 0.9375rem; font-weight: 700; }
+.no-key { display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; border: 1.5px dashed var(--field-edge); color: var(--ink-2); font-size: 0.9375rem; }
+.pager { margin-top: 16px; display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 0.9375rem; }
+.pager span { min-width: 110px; text-align: center; }
+
+/* 8. THE PRINTED SHEET: US Letter at 96 dots per inch, 816 by 1056.
+      The same markup is used for the previews and for printing. */
+.sheet { --ac: #111111; --ac-bg: #E8EAE9; position: relative; width: 816px; height: 1056px; padding: 50px 62px 34px; overflow: hidden; display: flex; flex-direction: column; background: #FFFFFF; color: #111111; font-family: var(--font); font-size: 17px; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet.large { font-size: 21px; }
+.sheet.holes { padding-left: 100px; padding-right: 48px; }
+.sheet.color { --ac: var(--app-dark); --ac-bg: var(--app-bg); }
+.sheet.bw img { filter: grayscale(1); }
+.sh-head { flex: none; padding-bottom: 14px; border-bottom: 2.5px solid var(--ac); margin-bottom: 20px; }
+.sh-lesson { font-size: 14px; color: #444444; overflow-wrap: anywhere; }
+.sh-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.sh-title { font-size: 1.7em; font-weight: 750; letter-spacing: -0.015em; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
+.sh-name { flex: none; display: flex; align-items: flex-end; gap: 8px; font-size: 15px; }
+.sh-name::after { content: ""; width: 210px; border-bottom: 1.5px solid #111111; margin-bottom: 4px; }
+.sh-key { flex: none; padding: 3px 11px; border: 2px solid #111111; border-radius: 5px; font-size: 14px; font-weight: 700; }
+.sh-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.sh-body > * { flex: none; margin-top: 22px; }
+.sh-body > .tight { margin-top: 8px; }
+.sh-body > .joined { margin-top: 0; }
+.sh-body > *:first-child { margin-top: 0; }
+.sh-foot { flex: none; height: 30px; padding-top: 12px; display: flex; justify-content: space-between; gap: 20px; font-size: 13px; line-height: 18px; color: #444444; }
+.sh-foot span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-h { font-size: 1.12em; font-weight: 700; }
+.q { display: flex; align-items: baseline; gap: 8px; } .q > b { flex: none; } .q > div { flex: 1; min-width: 0; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.92em; line-height: 1.22; font-weight: 600; text-align: center; }
+.fr > span:first-child { padding: 0 4px 1px; border-bottom: 1.6px solid currentColor; } .fr > span:last-child { padding: 1px 4px 0; }
+.bx { display: block; width: 44px; height: 38px; margin: 0 0 4px; border: 1.6px solid #111111; } .fr > span:last-child .bx { margin: 4px 0 0; }
+.bl { display: inline-block; min-width: 84px; height: 1.35em; border-bottom: 1.6px solid #111111; vertical-align: baseline; text-align: center; padding: 0 6px; }
+.bl.ans { height: auto; }
+.ans { font-weight: 800; }
+.mc { margin-top: 10px; display: grid; gap: 10px 18px; } .mc > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mc i { width: 25px; height: 25px; flex: none; border: 1.6px solid #111111; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-style: normal; }
+.mc .on i { background: #111111; color: #FFFFFF; } .mc .on span { font-weight: 800; }
+.mt { margin-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 12px 36px; } .mt > div { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+.mt .bl { min-width: 46px; flex: none; }
+.ruled { height: 36px; border-bottom: 1.4px solid #555555; }
+.key-text { position: relative; padding: 6px 0; font-weight: 700; }
+.draw { margin-top: 10px; border: 1.6px solid #111111; padding: 12px; font-weight: 700; }
+.draw.graph { background-image: repeating-linear-gradient(0deg, transparent 0 23px, #C4CAC9 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, #C4CAC9 23px 24px); }
+.sh-body > .fill { flex: 1 0 280px; display: flex; flex-direction: column; } .fill .draw { flex: 1; margin-left: 26px; }
+.vh, .vr, .tr { border: 1.5px solid #111111; } .vh { padding: 6px 14px; background: var(--ac-bg); font-weight: 700; }
+.vr { display: grid; grid-template-columns: 30% 1fr; gap: 16px; padding: 7px 14px; border-top: 0; } .vr b { min-width: 0; }
+.joined.vr, .joined > .tr { border-top: 0; } .joined.vr:first-child, .joined:first-child > .tr { border-top: 1.5px solid #111111; }
+.tr { display: grid; } .tr > div { padding: 8px 12px; min-height: 2.4em; min-width: 0; } .tr > div + div { border-left: 1.5px solid #111111; } .tr.th { background: var(--ac-bg); font-weight: 700; }
+.ex { border: 1.5px solid #111111; padding: 12px 16px; } .ex p + p { margin-top: 6px; } .ex > b { display: block; margin-bottom: 4px; }
+.pic { text-align: center; } .pic img { display: block; margin: 0 auto; } .pic p { margin-top: 6px; font-size: 0.88em; }
+.toc { display: flex; align-items: baseline; gap: 10px; } .toc::before { content: ""; order: 1; flex: 1; border-bottom: 2px dotted #777777; } .toc span:last-child { order: 2; } .toc.l { font-weight: 700; font-size: 1.1em; } .toc.p { padding-left: 24px; }
+.nt b { display: block; } .nt p { white-space: pre-wrap; }
+.cover { padding: 84px 72px 70px; } .cover.holes { padding-left: 100px; }
+.cover h1 { font-size: 76px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; overflow-wrap: anywhere; } .cover h1.long { font-size: 50px; }
+.cover .sub { margin-top: 14px; font-size: 26px; overflow-wrap: anywhere; }
+.cover .art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 34px 0; } .cover .art img { max-width: 100%; max-height: 100%; }
+.cover .who { display: flex; align-items: flex-end; gap: 12px; font-size: 24px; } .cover .who::after { content: ""; flex: 1; border-bottom: 2px solid currentColor; margin-bottom: 6px; }
+.cover.color { background: var(--app); color: #FFFFFF; }
+.cover.bw::before { content: ""; position: absolute; inset: 34px; border: 4px solid #111111; border-radius: 6px; } .cover.bw.holes::before { left: 66px; }
+
+#measure { position: absolute; left: -9999px; top: 0; visibility: hidden; pointer-events: none; }
+#print-root { display: none; }
+
+/* 9. SMALL SCREENS */
+@media (max-width: 980px) {
+  .lessons-view, .editor, .print-view { grid-template-columns: minmax(0, 1fr); padding-left: 16px; padding-right: 16px; }
+  .preview { position: static; } .preview-scroll { max-height: none; }
+  .app-bar-inner { padding: 10px 16px; }
+  .cover-panel { flex-direction: row; flex-wrap: wrap; align-items: flex-start; } .cover-panel > div { flex: 1 1 200px; }
+}
+@media (max-width: 560px) {
+  .pages { padding-left: 0; } .page-thumb { width: calc(50% - 5px); }
+  .item-form { padding-left: 8px; } .item-kind { width: 104px; }
+  .pair { grid-template-columns: minmax(0, 1fr) 40px; } .pair > :nth-child(2) { grid-row: 2; } .pair > .x-btn { grid-column: 2; grid-row: 1; }
+  .preview, .print-stage { padding-left: 10px; padding-right: 10px; }
+  .crumbs a:not(:first-child), .crumbs a:not(:first-child) + i { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* 10. PRINTING: only the sheets, one to a page. */
+@page { size: 8.5in 11in; margin: 0; }
+@media print {
+  html, body { background: #FFFFFF; min-height: 0; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root { display: block; }
+  #print-root .sheet { height: 1055px; break-after: page; break-inside: avoid; }
+  #print-root .sheet:last-child { break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="app-stripe"></div>
+<header class="app-bar">
+  <div class="app-bar-inner">
+    <div class="app-id">
+      <a class="home-link" href="https://teachapps.org/apps.html" aria-label="Teach Apps home"><span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span></a>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <span class="app-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500z"/><path d="M12 6.500V20"/></svg></span>
+      <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
+    </div>
+    <div class="bar-right" id="bar-right"></div>
+  </div>
+</header>
+<main id="main"></main>
+<footer id="footer">Teach Apps · Runs entirely in your browser. Nothing is uploaded.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="drop-hint" hidden>Drop your workbook file here</div>
+<input type="file" id="file-in" hidden>
+<div id="measure" aria-hidden="true"></div>
+<div id="print-root"></div>
+<noscript><p style="padding:24px">Workbook needs JavaScript turned on.</p></noscript>
+<script>
+/* =================================================================
+   WORKBOOK: JavaScript
+
+    1. Small helpers           8. Screens: landing and lessons
+    2. The page items          9. Screen: page editor
+    3. The workbook           10. Screen: print
+    4. Text to print          11. Dialogs and menus
+    5. Filling the sheets     12. Saving and opening files
+    6. Building the sheets    13. Drafts kept in this browser
+    7. Moving between screens 14. Events and start-up
+
+   How it fits together: the whole workbook is one plain object, WB.
+   A workbook has lessons, a lesson has pages, a page has items.
+   Typing changes WB and redraws the preview. Adding, moving or
+   deleting something changes WB and redraws the whole screen.
+   ================================================================= */
+(function () {
+'use strict';
+
+/* =================================================================
+   1. SMALL HELPERS
+   ================================================================= */
+const $ = (id) => document.getElementById(id);
+/* Everything a teacher types goes through esc() before it is put on the page. */
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => 'i' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 5);
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+function when(t) {
+  const d = new Date(t);
+  return d.toDateString() === new Date().toDateString() ? 'today at ' + clock(t) : d.toLocaleDateString([], { month: 'long', day: 'numeric' }) + ' at ' + clock(t);
+}
+
+/* Line icons, drawn on a 24 by 24 grid. */
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  grip: '<circle cx="9" cy="6" r="1.600"/><circle cx="15" cy="6" r="1.600"/><circle cx="9" cy="12" r="1.600"/><circle cx="15" cy="12" r="1.600"/><circle cx="9" cy="18" r="1.600"/><circle cx="15" cy="18" r="1.600"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2.500"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  layers: '<rect x="4" y="4" width="16" height="4" rx="1.200"/><rect x="4" y="10" width="16" height="4" rx="1.200"/><rect x="4" y="16" width="16" height="4" rx="1.200"/>',
+  folder: '<path d="M3.500 18V6.500A1.500 1.500 0 0 1 5 5h4l2 2.500h8A1.500 1.500 0 0 1 20.500 9v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18z"/>',
+  print: '<path d="M7 9V4h10v5M7 17H4.500v-6.500A1.500 1.500 0 0 1 6 9h12a1.500 1.500 0 0 1 1.500 1.500V17H17"/><rect x="7" y="14" width="10" height="6"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  picture: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 17l5-4 3.500 3 3-2.500 5 4"/>',
+  vocab: '<path d="M5 4.500h12a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M9 9h6M9 13h4"/>',
+  example: '<path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h6"/>',
+  table: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M3.500 10h17M3.500 14.500h17M10 5v14"/>',
+  choice: '<circle cx="6" cy="7" r="2.500"/><circle cx="6" cy="17" r="2.500"/><path d="M12 7h8M12 17h8"/>',
+  blank: '<path d="M3 18h4M17 18h4M10 18h4"/><rect x="9" y="7" width="6" height="7" rx="1"/>',
+  match: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M7 8l10 8M7 16l10-8"/>',
+  short: '<path d="M4 20h16M4 15h9"/><path d="M18 4l2.500 2.500L14 13l-3 .500.500-3z"/>',
+  draw: '<rect x="3.500" y="4.500" width="17" height="15" rx="2"/><path d="M7 15c2-6 4 2 6-3s3-2 4-3"/>'
+};
+const icon = (name, size) => '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>';
+
+/* =================================================================
+   2. THE PAGE ITEMS
+   Each kind has a name, a blank starting point, and a one-line
+   summary for the list. To add a new kind: add it here, give it a
+   form in itemForm(), and a printed version in itemBlocks().
+   ================================================================= */
+const KINDS = {
+  text:    { name: 'Text',              group: 'Teach',    make: () => ({ heading: '', text: '' }),                                   sum: (i) => [i.heading, i.text].filter(Boolean).join(' · ') },
+  picture: { name: 'Picture',           group: 'Teach',    make: () => ({ src: '', w: 0, h: 0, size: 'm', caption: '' }),              sum: (i) => i.src ? (i.caption || 'Picture added') : '' },
+  vocab:   { name: 'Vocabulary',        group: 'Teach',    make: () => ({ title: 'Words to know', words: [{ w: '', d: '' }, { w: '', d: '' }, { w: '', d: '' }] }), sum: (i) => i.words.map((w) => w.w).filter(Boolean).join(', ') },
+  example: { name: 'Worked example',    group: 'Teach',    make: () => ({ q: '', steps: '' }),                                         sum: (i) => i.q },
+  table:   { name: 'Table',             group: 'Teach',    make: () => ({ q: '', head: true, rows: [['', '', ''], ['', '', ''], ['', '', '']] }), sum: (i) => i.q || i.rows[0].filter(Boolean).join(', ') },
+  choice:  { name: 'Multiple choice',   group: 'Practice', make: () => ({ q: '', choices: ['', '', '', ''], right: -1 }),              sum: (i) => i.q },
+  blank:   { name: 'Fill in the blank', group: 'Practice', make: () => ({ text: '' }),                                                 sum: (i) => i.text },
+  match:   { name: 'Matching',          group: 'Practice', make: () => ({ q: 'Write the letter of the match.', pairs: [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }], order: [2, 0, 3, 1] }), sum: (i) => i.pairs.map((p) => p.l).filter(Boolean).join(', ') },
+  short:   { name: 'Short answer',      group: 'Practice', make: () => ({ q: '', lines: 3, answer: '' }),                              sum: (i) => i.q },
+  draw:    { name: 'Drawing box',       group: 'Practice', make: () => ({ q: '', size: 'm', paper: 'blank', answer: '' }),             sum: (i) => i.q }
+};
+const MAX = { choices: 8, pairs: 12, words: 24, cols: 6, rows: 24, lines: 15 };
+const newItem = (kind, fill) => Object.assign({ id: uid(), kind: kind }, KINDS[kind].make(), fill);
+const tableHasBlanks = (i) => i.rows.some((r) => r.some((c) => /^\s*\[[^\[\]]*\]\s*$/.test(c)));
+/* Items that get a question number and a place on the answer key. */
+const isQuestion = (i) => KINDS[i.kind].group === 'Practice' || (i.kind === 'table' && tableHasBlanks(i));
+
+/* Matching: the right-hand column is mixed once and then stays put,
+   so a key printed later still fits pages printed earlier. */
+function mix(n, before) {
+  const same = (o) => o.every((v, k) => v === k) || (before && n > 2 && o.join() === before.join());
+  let o, tries = 0;
+  do {
+    o = Array.from({ length: n }, (_, k) => k);
+    for (let k = n - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [o[k], o[j]] = [o[j], o[k]]; }
+  } while (n > 1 && same(o) && ++tries < 50);
+  return o;
+}
+
+/* What still needs attention before printing, or '' when all is well. */
+function problem(i) {
+  const empty = (s) => !String(s).trim();
+  if (i.kind === 'picture') return i.src ? '' : 'no picture chosen';
+  if (i.kind === 'choice') return empty(i.q) ? 'no question yet' : i.choices.filter((c) => !empty(c)).length < 2 ? 'needs at least two choices' : (i.right < 0 || empty(i.choices[i.right] || '')) ? 'no right answer marked' : '';
+  if (i.kind === 'blank') return empty(i.text) ? 'nothing written yet' : /\[[^\[\]\n]+\]/.test(i.text) ? '' : 'no blank marked with [brackets]';
+  if (i.kind === 'match') return i.pairs.filter((p) => !empty(p.l) && !empty(p.r)).length < 2 ? 'needs at least two pairs' : i.pairs.some((p) => empty(p.l) !== empty(p.r)) ? 'one pair is half filled in' : '';
+  if (i.kind === 'short' || i.kind === 'draw') return empty(i.q) ? 'no question yet' : empty(i.answer) ? 'no answer for the key' : '';
+  return '';
+}
+
+/* =================================================================
+   3. THE WORKBOOK
+   ================================================================= */
+const PATTERN = ['Warm-up', 'Learn', 'Practice', 'Exit ticket'];
+const STARTERS = { 'Warm-up': ['short'], 'Learn': ['vocab', 'text', 'example'], 'Practice': ['choice', 'blank', 'short'], 'Exit ticket': ['short'] };
+const newPage = (name) => ({ id: uid(), name: name || 'New page', notes: '', items: (STARTERS[name] || []).map((k) => newItem(k)) });
+const newLesson = (title, pattern) => ({ id: uid(), title: title, pages: pattern ? PATTERN.map(newPage) : [newPage()] });
+const newWorkbook = (title, sub, pattern) => ({
+  app: 'workbook', version: 1, title: title, subtitle: sub, art: null,
+  contents: true, numbers: true, nameLine: true, stack: true,
+  print: { student: true, key: true, notes: false, bw: true, holes: false, large: false },
+  lessons: [newLesson('', pattern)]
+});
+
+let WB = null;          /* the open workbook */
+let rev = 0;            /* goes up with every change */
+let savedRev = 0;       /* what rev was at the last save to a file */
+let isSample = false;
+let file = { handle: null, name: '', stamp: 0, downloaded: false };
+const dirty = () => !!WB && rev !== savedRev;
+
+/* A file can come from anywhere, so nothing in it is trusted. This
+   builds a fresh workbook, copying over only what belongs in one. */
+function readWorkbook(d) {
+  if (!d || typeof d !== 'object' || d.app !== 'workbook' || !Array.isArray(d.lessons)) return null;
+  const str = (v, max) => (typeof v === 'string' || typeof v === 'number') ? String(v).slice(0, max || 20000) : '';
+  const list = (v, max) => Array.isArray(v) ? v.slice(0, max) : [];
+  const num = (v, lo, hi, or) => { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : or; };
+  const one = (v, of) => of.indexOf(v) > -1 ? v : of[0];
+  const used = {};
+  const id = (v) => { v = /^[a-z0-9]{1,24}$/.test(v) && !used['_' + v] ? v : uid(); used['_' + v] = 1; return v; };
+  const pic = (o) => (o && typeof o.src === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/]+=*$/.test(o.src)) ? { src: o.src, w: num(o.w, 1, 6000, 600), h: num(o.h, 1, 6000, 400) } : null;
+  const readItem = (i) => {
+    if (!i || !Object.prototype.hasOwnProperty.call(KINDS, i.kind)) return null;
+    const o = { id: id(i.id), kind: i.kind };
+    if (i.kind === 'text') { o.heading = str(i.heading, 300); o.text = str(i.text, 60000); }
+    if (i.kind === 'picture') Object.assign(o, { src: '', w: 0, h: 0 }, pic(i), { size: one(i.size, ['m', 's', 'l']), caption: str(i.caption, 1000) });
+    if (i.kind === 'vocab') { o.title = str(i.title, 300); o.words = list(i.words, MAX.words).map((w) => ({ w: str(w && w.w, 300), d: str(w && w.d, 2000) })); }
+    if (i.kind === 'example') { o.q = str(i.q); o.steps = str(i.steps); }
+    if (i.kind === 'table') {
+      const rows = list(i.rows, MAX.rows).map((r) => list(r, MAX.cols).map((c) => str(c, 2000)));
+      const n = Math.max(1, ...rows.map((r) => r.length));
+      rows.forEach((r) => { while (r.length < n) r.push(''); });
+      o.q = str(i.q); o.head = i.head !== false; o.rows = rows.length ? rows : [['']];
+    }
+    if (i.kind === 'choice') { o.q = str(i.q); o.choices = list(i.choices, MAX.choices).map((c) => str(c, 2000)); while (o.choices.length < 2) o.choices.push(''); o.right = num(i.right, 0, o.choices.length - 1, -1); if (i.right === null || i.right === '') o.right = -1; }
+    if (i.kind === 'blank') o.text = str(i.text);
+    if (i.kind === 'match') {
+      o.q = str(i.q); o.pairs = list(i.pairs, MAX.pairs).map((p) => ({ l: str(p && p.l, 2000), r: str(p && p.r, 2000) }));
+      while (o.pairs.length < 2) o.pairs.push({ l: '', r: '' });
+      const ok = list(i.order, MAX.pairs);
+      o.order = ok.length === o.pairs.length && ok.slice().sort((a, b) => a - b).every((v, k) => v === k) ? ok : mix(o.pairs.length);
+    }
+    if (i.kind === 'short') { o.q = str(i.q); o.lines = num(i.lines, 1, MAX.lines, 3); o.answer = str(i.answer); }
+    if (i.kind === 'draw') { o.q = str(i.q); o.size = one(i.size, ['m', 's', 'l', 'fill']); o.paper = one(i.paper, ['blank', 'graph']); o.answer = str(i.answer); }
+    return o;
+  };
+  const p = d.print && typeof d.print === 'object' ? d.print : {};
+  return {
+    app: 'workbook', version: 1, title: str(d.title, 300), subtitle: str(d.subtitle, 300), art: pic(d.art),
+    contents: d.contents !== false, numbers: d.numbers !== false, nameLine: d.nameLine !== false, stack: d.stack !== false,
+    print: { student: p.student !== false, key: p.key !== false, notes: p.notes === true, bw: p.bw !== false, holes: p.holes === true, large: p.large === true },
+    lessons: list(d.lessons, 300).filter((l) => l && typeof l === 'object').map((l) => ({
+      id: id(l.id), title: str(l.title, 300),
+      pages: list(l.pages, 300).filter((g) => g && typeof g === 'object').map((g) => ({ id: id(g.id), name: str(g.name, 200), notes: str(g.notes), items: list(g.items, 300).map(readItem).filter(Boolean) }))
+    }))
+  };
+}
+
+/* Finding things by id. */
+function findPage(id) {
+  if (WB) for (let l = 0; l < WB.lessons.length; l++) for (let p = 0; p < WB.lessons[l].pages.length; p++) if (WB.lessons[l].pages[p].id === id) return { lesson: WB.lessons[l], l: l, page: WB.lessons[l].pages[p], p: p };
+  return null;
+}
+const lessonTitle = (l, n) => 'Lesson ' + (n + 1) + (l.title ? ' · ' + l.title : '');
+const wbTitle = () => WB.title.trim() || 'Untitled workbook';
+
+/* Give copies their own ids. */
+function freshIds(o) { const c = clone(o); (function walk(x) { if (x.id) x.id = uid(); (x.pages || x.items || []).forEach(walk); })(c); return c; }
+
+/* Call after every change. Pass the page if only that page changed. */
+function changed(page) {
+  rev++; isSample = false;
+  if (page) layouts.delete(page); else layouts = new WeakMap();
+  drawSaveState(); keepDraft();
+}
+
+/* =================================================================
+   4. TEXT TO PRINT
+   Turns typed text into safe HTML. 1/2 becomes a stacked fraction,
+   and in some items [brackets] mark an answer the student fills in.
+   ================================================================= */
+function inline(text, opt) {
+  opt = opt || {};
+  const part = '(?:\\d{1,4}|\\([^()\\n]*\\d[^()\\n]*\\)' + (opt.blanks ? '|\\[[^\\[\\]\\n]*\\]' : '') + ')';
+  const re = new RegExp('(' + part + ')/(' + part + ')(?![\\w/])' + (opt.blanks ? '|\\[([^\\[\\]\\n]*)\\]' : ''), 'g');
+  const answer = (a, boxed) => boxed
+    ? (opt.key ? '<b class="ans">' + esc(a) + '</b>' : '<span class="bx"></span>')
+    : '<span class="bl' + (opt.key ? ' ans' : '') + '" style="min-width:' + Math.min(340, Math.max(84, a.length * 13 + 24)) + 'px">' + (opt.key ? esc(a) : '') + '</span>';
+  const piece = (s, boxed) => s[0] === '[' ? answer(s.slice(1, -1), boxed) : esc(s[0] === '(' && boxed ? s.slice(1, -1) : s);
+  let out = '', at = 0, m;
+  while ((m = re.exec(text))) {
+    if (m[1] !== undefined) {
+      /* 12/16/2026 and and/or are not fractions */
+      const before = text[m.index - 1] || '';
+      if (/\d/.test(m[1][0]) && /[\w\/.]/.test(before)) { re.lastIndex = m.index + 1; continue; }
+      out += esc(text.slice(at, m.index));
+      out += WB.stack ? '<span class="fr"><span>' + piece(m[1], true) + '</span><span>' + piece(m[2], true) + '</span></span>' : piece(m[1]) + '/' + piece(m[2]);
+    } else out += esc(text.slice(at, m.index)) + answer(m[3]);
+    at = m.index + m[0].length;
+  }
+  return (out + esc(text.slice(at))).replace(/\n/g, '<br>');
+}
+
+/* One item as a list of blocks. A block stays in one piece; the space
+   between two blocks is where a new sheet may start. */
+function itemBlocks(item, n, key) {
+  const out = [];
+  const add = (html, extra) => out.push(Object.assign({ id: item.id, html: html }, extra));
+  const open = (cls) => '<div data-item="' + item.id + '"' + (cls ? ' class="' + cls + '"' : '') + '>';
+  const q = (body, cls) => '<div data-item="' + item.id + '" class="q' + (cls ? ' ' + cls : '') + '"><b>' + n + '.</b><div>' + body + '</div></div>';
+  const paras = (text, first) => text.replace(/\s+$/, '').split('\n').forEach((t, k) => {
+    if (t.trim()) add('', { words: t, wrap: (s, cont) => open(cont ? 'joined' : (k || !first) ? 'tight' : '') + inline(s) + '</div>' });
+  });
+
+  if (item.kind === 'text') {
+    if (item.heading.trim()) add(open('sh-h') + inline(item.heading) + '</div>');
+    if (item.text.trim()) paras(item.text, !item.heading.trim());
+  }
+  if (item.kind === 'picture' && item.src) {
+    const room = 816 - (WB.print.holes ? 148 : 124);
+    let w = room * { s: 0.35, m: 0.62, l: 1 }[item.size], h = w * item.h / item.w;
+    if (h > 720) { w *= 720 / h; h = 720; }
+    add(open('pic') + '<img src="' + item.src + '" alt="' + esc(item.caption) + '" style="width:' + w.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px">' + (item.caption.trim() ? '<p>' + inline(item.caption) + '</p>' : '') + '</div>');
+  }
+  if (item.kind === 'vocab') {
+    const rows = item.words.filter((w) => w.w.trim() || w.d.trim()).map((w) => '<b>' + inline(w.w) + '</b><span>' + inline(w.d) + '</span>');
+    if (rows.length) add(open() + '<div class="vh">' + esc(item.title || 'Words to know') + '</div><div class="vr">' + rows[0] + '</div></div>');
+    rows.slice(1).forEach((r) => add(open('vr joined') + r + '</div>'));
+  }
+  if (item.kind === 'example' && (item.q.trim() || item.steps.trim())) {
+    add(open('ex') + '<b>Example</b>' + (item.q.trim() ? '<p>' + inline(item.q) + '</p>' : '') + item.steps.split('\n').filter((s) => s.trim()).map((s) => '<p>' + inline(s) + '</p>').join('') + '</div>');
+  }
+  if (item.kind === 'table') {
+    const cols = 'grid-template-columns:repeat(' + item.rows[0].length + ',minmax(0,1fr))';
+    const blanks = tableHasBlanks(item);
+    const cell = (c) => { const m = /^\s*\[([^\[\]]*)\]\s*$/.exec(c); return '<div>' + (m ? (key ? '<b class="ans">' + inline(m[1]) + '</b>' : '') : inline(c)) + '</div>'; };
+    const row = (r, k) => '<div class="tr' + (item.head && !k ? ' th' : '') + '" style="' + cols + '">' + r.map(cell).join('') + '</div>';
+    if (item.rows.some((r) => r.some((c) => c.trim()))) {
+      if (blanks || item.q.trim()) add(blanks ? q(inline(item.q || 'Fill in the table.')) : open() + inline(item.q) + '</div>');
+      item.rows.forEach((r, k) => add(open(k ? 'joined' : out.length ? 'tight' : '') + row(r, k) + '</div>'));
+    }
+  }
+  if (item.kind === 'choice') {
+    const list = item.choices.map((c, k) => ({ c: c, k: k })).filter((c) => c.c.trim());
+    const longest = Math.max(0, ...list.map((c) => c.c.length));
+    const cols = longest <= 9 && list.length <= 4 ? Math.max(2, list.length) : longest <= 30 ? 2 : 1;
+    add(q(inline(item.q) + '<div class="mc" style="grid-template-columns:repeat(' + cols + ',minmax(0,1fr))">' + list.map((c, k) => '<div' + (key && c.k === item.right ? ' class="on"' : '') + '><i>' + LETTERS[k] + '</i><span>' + inline(c.c) + '</span></div>').join('') + '</div>'));
+  }
+  if (item.kind === 'blank') add(q(inline(item.text, { blanks: true, key: key })));
+  if (item.kind === 'match') {
+    const good = (k) => item.pairs[k].l.trim() || item.pairs[k].r.trim();
+    const left = item.pairs.map((_, k) => k).filter(good), right = item.order.filter(good);
+    add(q(inline(item.q) + '<div class="mt">' + left.map((k, row) =>
+      '<div><span class="bl' + (key ? ' ans' : '') + '">' + (key ? LETTERS[right.indexOf(k)] : '') + '</span><span>' + inline(item.pairs[k].l) + '</span></div>' +
+      '<div><b>' + LETTERS[row] + '.</b><span>' + inline(item.pairs[right[row]].r) + '</span></div>').join('') + '</div>'));
+  }
+  if (item.kind === 'short') {
+    const lines = '<div class="ruled"></div>'.repeat(item.lines);
+    /* the key keeps the same height as the lines, so pages line up */
+    add(q(inline(item.q) + (key ? '<div class="key-text" style="min-height:' + item.lines * 36 + 'px">' + inline(item.answer || 'Answers will vary.') + '</div>' : lines)));
+  }
+  if (item.kind === 'draw') {
+    const h = { s: 130, m: 240, l: 420, fill: 0 }[item.size];
+    const box = '<div class="draw' + (item.paper === 'graph' && !key ? ' graph' : '') + '"' + (h ? ' style="min-height:' + h + 'px"' : '') + '>' + (key ? inline(item.answer || 'Drawings will vary.') : '') + '</div>';
+    add(h ? q(inline(item.q) + box) : open('fill') + '<div class="q"><b>' + n + '.</b><div>' + inline(item.q) + '</div></div>' + box + '</div>');
+  }
+  return out;
+}
+
+/* =================================================================
+   5. FILLING THE SHEETS
+   Blocks are placed one at a time on a hidden, full-size sheet. When
+   one doesn't fit, a new sheet starts. Long text is split between
+   words. A single block taller than a whole sheet is shrunk to fit.
+   ================================================================= */
+let layouts = new WeakMap();   /* remembers finished pages until they change */
+
+function fill(blocks, shell) {
+  const box = $('measure'), done = [];
+  let body;
+  const fresh = () => { box.innerHTML = shell('', done.length); body = box.querySelector('.sh-body'); };
+  const finish = () => { done.push(body.innerHTML); };
+  const over = () => body.scrollHeight > body.clientHeight + 1;
+  const put = (html) => { body.insertAdjacentHTML('beforeend', html); return body.lastElementChild; };
+  const queue = blocks.slice();
+  fresh();
+  while (queue.length) {
+    const b = queue.shift();
+    let node = put(b.wrap ? b.wrap(b.words, b.cont) : b.html);
+    if (!over()) continue;
+    node.remove();
+    if (b.wrap) {
+      const words = b.words.split(' ');
+      let lo = 0, hi = words.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        node = put(b.wrap(words.slice(0, mid).join(' '), b.cont));
+        const ok = !over(); node.remove();
+        if (ok) lo = mid; else hi = mid - 1;
+      }
+      if (lo >= 12 || (lo > 0 && !body.children.length)) {
+        put(b.wrap(words.slice(0, lo).join(' '), b.cont));
+        finish(); fresh();
+        queue.unshift(Object.assign({}, b, { words: words.slice(lo).join(' '), cont: true }));
+        continue;
+      }
+    }
+    if (body.children.length) { finish(); fresh(); queue.unshift(b); continue; }
+    node = put(b.wrap ? b.wrap(b.words, b.cont) : b.html);
+    let z = Math.min(0.97, body.clientHeight / body.scrollHeight);
+    for (let k = 0; k < 12 && over(); k++) { node.style.zoom = z; z *= 0.93; }
+  }
+  finish();
+  box.innerHTML = '';
+  return done;
+}
+
+/* =================================================================
+   6. BUILDING THE SHEETS
+   ================================================================= */
+const look = () => (WB.print.bw ? ' bw' : ' color') + (WB.print.holes ? ' holes' : '') + (WB.print.large ? ' large' : '');
+
+function sheet(o, body) {
+  return '<div class="sheet' + look() + '"><div class="sh-head">' + (o.small ? '<div class="sh-lesson">' + esc(o.small) + '</div>' : '') +
+    '<div class="sh-line"><div class="sh-title">' + esc(o.title) + '</div>' + (o.badge ? '<span class="sh-key">' + esc(o.badge) + '</span>' : o.name ? '<span class="sh-name">Name</span>' : '') + '</div></div>' +
+    '<div class="sh-body">' + body + '</div><div class="sh-foot"><span>' + esc(wbTitle()) + '</span><span>' + (o.num || '') + '</span></div></div>';
+}
+
+/* The finished sheets for one page, student or key. */
+function pageBodies(f, key) {
+  const stamp = [f.l, f.lesson.title, f.page.name, WB.nameLine].join('\u0001');
+  let c = layouts.get(f.page);
+  if (!c || c.stamp !== stamp) layouts.set(f.page, (c = { stamp: stamp }));
+  const which = key ? 'key' : 'student';
+  if (!c[which]) {
+    const blocks = [];
+    let n = 0;
+    f.page.items.forEach((i) => { blocks.push(...itemBlocks(i, isQuestion(i) ? ++n : 0, key)); });
+    c[which] = fill(blocks, (b, i) => sheet(pageHead(f, key, i), b));
+  }
+  return c[which];
+}
+function pageHead(f, key, i, num) {
+  return { small: lessonTitle(f.lesson, f.l), title: (f.page.name || 'Page') + (i ? ', continued' : ''), badge: key ? 'Answer key' : '', name: WB.nameLine && !i, num: num };
+}
+/* Every page in order, with the number its first sheet gets. */
+function allPages() {
+  const list = [];
+  let n = 1;
+  WB.lessons.forEach((lesson, l) => lesson.pages.forEach((page, p) => {
+    const f = { lesson: lesson, l: l, page: page, p: p, start: n };
+    f.count = pageBodies(f, false).length; n += f.count; list.push(f);
+  }));
+  return list;
+}
+function pageSheets(f, key) {
+  return pageBodies(f, key).map((b, i) => {
+    /* a key that runs longer than its page repeats the page's last number */
+    const num = f.start + Math.min(i, f.count - 1);
+    return { num: num, html: sheet(pageHead(f, key, i, WB.numbers ? num : ''), b) };
+  });
+}
+function coverSheet() {
+  return '<div class="sheet cover' + look() + '"><h1' + (wbTitle().length > 24 ? ' class="long"' : '') + '>' + esc(wbTitle()) + '</h1>' + (WB.subtitle.trim() ? '<div class="sub">' + esc(WB.subtitle) + '</div>' : '') +
+    '<div class="art">' + (WB.art ? '<img src="' + WB.art.src + '" alt="">' : '') + '</div><div class="who">Name</div></div>';
+}
+function contentsSheets(pages) {
+  const blocks = [];
+  WB.lessons.forEach((l, k) => {
+    const mine = pages.filter((f) => f.l === k);
+    blocks.push({ html: '<div class="toc l"><span>' + esc(lessonTitle(l, k)) + '</span><span>' + (WB.numbers && mine.length ? mine[0].start : '') + '</span></div>' });
+    mine.forEach((f) => blocks.push({ html: '<div class="toc p tight"><span>' + esc(f.page.name || 'Page') + '</span><span>' + (WB.numbers ? f.start : '') + '</span></div>' }));
+  });
+  const shell = (b, i) => sheet({ title: 'Contents' + (i ? ', continued' : '') }, b);
+  return fill(blocks, shell).map(shell);
+}
+function notesSheets(pages) {
+  const blocks = [];
+  pages.filter((f) => f.page.notes.trim()).forEach((f) => {
+    blocks.push({ html: '<div class="sh-h">' + esc(lessonTitle(f.lesson, f.l) + ' · ' + (f.page.name || 'Page') + (WB.numbers ? ', page ' + f.start : '')) + '</div>' });
+    f.page.notes.trim().split('\n').forEach((t) => { if (t.trim()) blocks.push({ words: t, wrap: (s, cont) => '<div class="' + (cont ? 'joined' : 'tight') + '">' + inline(s) + '</div>' }); });
+  });
+  const shell = (b, i) => sheet({ title: 'Teaching notes' + (i ? ', continued' : ''), badge: 'For the teacher' }, b);
+  return blocks.length ? fill(blocks, shell).map(shell) : [];
+}
+
+/* =================================================================
+   7. MOVING BETWEEN SCREENS
+   The screen is kept in the address (#lessons, #page-id, #print), so
+   the browser's Back button works.
+   ================================================================= */
+const ui = { screen: 'landing', page: null, open: null, addAt: null, key: false, notes: false, at: 0, some: false, picked: {} };
+
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+function route() {
+  const h = location.hash.slice(1);
+  closeMenu();
+  if (!WB || !h) ui.screen = 'landing';
+  else if (h === 'print') ui.screen = 'print';
+  else if (h.indexOf('page-') === 0 && findPage(h.slice(5))) {
+    ui.screen = 'page';
+    if (ui.page !== h.slice(5)) { ui.page = h.slice(5); ui.open = null; ui.addAt = null; ui.key = false; ui.notes = false; }
+  } else ui.screen = 'lessons';
+  draw(); window.scrollTo(0, 0);
+}
+
+function draw() {
+  const s = ui.screen, f = s === 'page' ? findPage(ui.page) : null;
+  if (s === 'page' && !f) { go('#lessons'); return; }
+  let c = '<a href="#">Workbook</a>';
+  if (s !== 'landing') c += '<i aria-hidden="true">/</i>' + (s === 'lessons' ? '<span>' + esc(wbTitle()) + '</span>' : '<a href="#lessons">' + esc(wbTitle()) + '</a>');
+  if (f) c += '<i aria-hidden="true">/</i><span>' + esc(f.lesson.title || 'Lesson ' + (f.l + 1)) + '</span>';
+  if (s === 'print') c += '<i aria-hidden="true">/</i><span>Print</span>';
+  $('crumbs').innerHTML = c;
+  $('bar-right').innerHTML = s === 'landing' ? '<p class="privacy-chip">' + icon('lock', 16) + 'Your work stays on this computer</p>'
+    : '<span id="save-state"></span><button class="btn" data-do="save">Save file</button>' + (s === 'print' ? '' : '<a class="btn btn-primary" href="#print">Print</a>');
+  $('footer').hidden = s !== 'landing';
+  document.title = (s === 'landing' ? '' : wbTitle() + ' · ') + 'Workbook · Teach Apps';
+  drawSaveState();
+  $('main').innerHTML = { landing: landingHTML, lessons: lessonsHTML, page: editorHTML, print: printHTML }[s]();
+  if (s === 'landing') drawDrafts();
+  if (s === 'lessons') fitFrames();
+  if (s === 'page') { growAll(); drawPreview(); }
+  if (s === 'print') drawPrint();
+}
+
+function drawSaveState() {
+  const el = $('save-state');
+  if (!el || !WB) return;
+  if (isSample) el.innerHTML = '<span class="chip-ok"><span>Sample workbook</span></span>';
+  else if (dirty()) el.innerHTML = '<span class="chip-warn">' + (file.name ? 'Changes not saved' : 'Not saved to a file yet') + '</span>';
+  else el.innerHTML = file.name ? '<span class="chip-ok" title="' + esc(file.name) + '">' + icon('check', 16) + '<span>Saved to ' + esc(file.downloaded ? 'Downloads' : file.name) + '</span></span>' : '';
+}
+
+/* =================================================================
+   8. SCREENS: LANDING AND LESSONS
+   ================================================================= */
+function landingHTML() {
+  const start = (act, ic, name, text) => '<button class="start" data-do="' + act + '"><span class="start-icon">' + icon(ic, 22) + '</span><strong>' + name + '</strong><span>' + text + '</span></button>';
+  const how = (n, t, d) => '<div><b aria-hidden="true">' + n + '</b><strong>' + t + '</strong><span>' + d + '</span></div>';
+  return '<div class="welcome"><h1>Make a workbook for your class.</h1><p class="lede">Put your lessons together, add practice pages, then print it with an answer key.</p>' +
+    '<section class="drafts" id="drafts" aria-label="Your drafts"></section><div class="starts">' +
+    start('new', 'plus', 'New workbook', 'Start with a title and one blank lesson.') +
+    start('new-pattern', 'layers', 'Use the lesson pattern', 'Each lesson starts with a warm-up, learn, practice and exit ticket page.') +
+    start('open', 'folder', 'Open a saved workbook', 'Choose your workbook file, or drop it anywhere on this page.') +
+    '</div><button class="text-btn" data-do="sample">Look at a sample workbook</button><div class="how">' +
+    how(1, 'Make your lessons', 'Add pages, questions and pictures.') + how(2, 'Save your file', 'Open this file here whenever you want to make changes.') +
+    how(3, 'Print or save a PDF', 'The answer key is made from the answers you mark.') + '</div></div>';
+}
+
+/* A tiny sketch of what is on the page. */
+function thumbArt(page) {
+  const line = (w) => '<i class="ta-line" style="width:' + w + '%"></i>', box = '<i class="ta-box"></i>', rule = '<i class="ta-rule"></i>';
+  const art = { text: line(92) + line(70), picture: box, vocab: box, table: box, example: box, choice: line(80) + '<i class="ta-dots"></i>', blank: line(60), match: line(45) + line(45), short: rule + rule, draw: line(75) + box };
+  return page.items.slice(0, 3).map((i) => art[i.kind]).join('');
+}
+function lessonsHTML() {
+  const pages = allPages();
+  const lessons = WB.lessons.map((l, k) => '<article class="lesson" data-drop="lesson" data-id="' + l.id + '"><div class="lesson-top">' +
+    '<span class="grip" draggable="true" data-drag="lesson" title="Drag to move">' + icon('grip', 20) + '</span><span class="lesson-num">Lesson ' + (k + 1) + '</span>' +
+    '<input type="text" class="lesson-name" data-lesson-name="' + l.id + '" value="' + esc(l.title) + '" placeholder="Name this lesson" aria-label="Name of lesson ' + (k + 1) + '" maxlength="200">' +
+    '<button class="btn btn-small" data-do="lesson-copy">Make one like this</button><button class="btn btn-small" data-do="lesson-menu" aria-haspopup="menu" aria-label="More for lesson ' + (k + 1) + '">More</button></div>' +
+    '<div class="pages">' + pages.filter((f) => f.l === k).map((f) => '<button class="page-thumb" draggable="true" data-drag="page" data-drop="page" data-id="' + f.page.id + '" data-do="page-open"><span class="thumb-top"><strong>' + esc(f.page.name || 'Page') + '</strong><span><span class="sr-only">page </span>' + f.start + '</span></span><span class="thumb-art" aria-hidden="true">' + thumbArt(f.page) + '</span></button>').join('') +
+    '<button class="add-page" data-do="page-menu" aria-haspopup="menu" aria-label="Add a page to lesson ' + (k + 1) + '">' + icon('plus', 18) + 'Add page</button></div></article>').join('');
+  const set = (k, t) => '<label class="check"><input type="checkbox" data-set="' + k + '"' + (WB[k] ? ' checked' : '') + '>' + t + '</label>';
+  return '<div class="lessons-view"><aside class="cover-panel"><button class="cover-thumb" data-do="cover" aria-label="Edit cover"><span class="frame" style="display:block" data-fit="210">' + coverSheet() + '</span></button>' +
+    '<div><button class="btn" style="width:100%" data-do="cover">Edit cover</button><div style="margin-top:8px">' + set('contents', 'Contents page') + set('numbers', 'Page numbers') + set('nameLine', 'Name line on each page') + set('stack', 'Stack fractions like 1/2') + '</div></div></aside>' +
+    '<section><div class="view-head"><h1>Lessons</h1><span class="hint">Drag a lesson or page to move it</span></div>' + lessons +
+    '<div class="row-btns"><button class="btn btn-primary" data-do="lesson-add" aria-haspopup="menu">' + icon('plus') + 'Add lesson</button><button class="btn" data-do="bring">Bring in pages from another workbook</button></div></section></div>';
+}
+
+/* Scales a full-size sheet down to fit the space for it. */
+function fitFrame(frame, width) {
+  const s = width / 816;
+  frame.style.width = width + 'px'; frame.style.height = Math.round(1056 * s) + 'px';
+  frame.firstElementChild.style.transform = 'scale(' + s + ')';
+}
+function fitFrames() { document.querySelectorAll('[data-fit]').forEach((f) => fitFrame(f, +f.dataset.fit)); }
+
+/* =================================================================
+   9. SCREEN: PAGE EDITOR
+   ================================================================= */
+function editorHTML() {
+  const f = findPage(ui.page), page = f.page;
+  let n = 0, rows = '';
+  page.items.forEach((i, k) => {
+    const num = isQuestion(i) ? ++n : 0;
+    rows += (k ? (ui.addAt === k ? addMenu() : gap(k)) : ui.addAt === 0 ? addMenu() : '') + (ui.open === i.id ? openItem(i, num, k, page.items.length) : itemRow(i, num));
+  });
+  const end = page.items.length, openEnd = ui.addAt === end;
+  return '<div class="editor"><section><h1 class="sr-only">' + esc(page.name) + '</h1><div class="tabs-row"><nav class="tabs" aria-label="Pages in this lesson">' +
+    f.lesson.pages.map((p) => '<button data-do="page-open" data-id="' + p.id + '"' + (p === page ? ' aria-current="page"' : '') + '>' + esc(p.name || 'Page') + '</button>').join('') + '</nav>' +
+    '<div class="row-btns" style="gap:0"><button class="btn btn-quiet btn-small" data-do="notes" aria-expanded="' + ui.notes + '">Teaching notes' + (page.notes.trim() ? ' ' + icon('check', 15) : '') + '</button><button class="btn btn-quiet btn-small" data-do="page-more" aria-haspopup="menu">Page options</button></div></div>' +
+    (ui.notes ? '<div class="notes"><label class="field">Teaching notes for this page<textarea rows="3" data-notes placeholder="Materials, timing, standards, reminders">' + esc(page.notes) + '</textarea></label><p class="hint" style="margin-top:6px">Students never see these. They print only when you check “My teaching notes.”</p></div>' : '') +
+    '<div id="items">' + rows + '</div>' +
+    '<button class="add-bar" data-do="add-end" aria-expanded="' + openEnd + '">' + icon('plus') + 'Add to this page</button>' + (openEnd ? addMenu() : '') +
+    '</section><aside class="preview" aria-label="Print preview"><div class="preview-head"><h2 id="preview-title"></h2><div class="seg" role="group" aria-label="Show"><button data-do="show-student" aria-pressed="' + !ui.key + '">Student</button><button data-do="show-key" aria-pressed="' + ui.key + '">Answer key</button></div></div><div class="preview-scroll" id="preview"></div></aside></div>';
+}
+const gap = (k) => '<div class="gap"><button data-do="add-here" data-at="' + k + '" aria-label="Add an item here"><span>' + icon('plus', 16) + '</span></button></div>';
+function addMenu() {
+  const col = (g) => '<div><p>' + g + '</p>' + Object.keys(KINDS).filter((k) => KINDS[k].group === g).map((k) => '<button data-do="add" data-kind="' + k + '">' + icon(k, 20) + KINDS[k].name + '</button>').join('') + '</div>';
+  return '<div class="add-menu" id="add-menu" role="group" aria-label="Choose what to add">' + col('Teach') + col('Practice') + '</div>';
+}
+const kindName = (i, n) => (n ? n + '. ' : '') + KINDS[i.kind].name;
+const GRIP = '<span class="grip" draggable="true" data-drag="item" title="Drag to move">' + icon('grip') + '</span>';
+function itemRow(i, n) {
+  const s = KINDS[i.kind].sum(i).replace(/\s+/g, ' ').trim();
+  return '<div class="item item-row" data-drop="item" data-id="' + i.id + '">' + GRIP + '<button class="item-open-btn" data-do="item-open"><span class="item-kind">' + kindName(i, n) + '</span><span class="item-sum' + (s ? '' : ' empty') + '">' + (esc(s.slice(0, 200)) || 'Empty. Click to fill it in.') + '</span></button></div>';
+}
+function openItem(i, n, k, count) {
+  const small = (act, ic, label, off) => '<button class="x-btn" style="color:inherit" data-do="' + act + '" aria-label="' + label + '" title="' + label + '"' + (off ? ' disabled' : '') + '>' + icon(ic) + '</button>';
+  return '<section class="item item-open" data-drop="item" data-id="' + i.id + '" aria-label="' + kindName(i, n) + '"><div class="item-head">' + GRIP + '<h2>' + kindName(i, n) + '</h2>' +
+    small('item-up', 'up', 'Move up', !k) + small('item-down', 'down', 'Move down', k === count - 1) +
+    '<button class="btn btn-quiet btn-small" data-do="item-copy">Copy</button><button class="btn btn-quiet btn-small" data-do="item-delete">Delete</button><button class="btn btn-small" data-do="item-close">Done</button></div><div class="item-form">' + itemForm(i) + '</div></section>';
+}
+
+/* The boxes a teacher fills in. data-f says which part of the item a
+   box belongs to: "choices.2" is the third choice. */
+function itemForm(i) {
+  const input = (f, v, label, hint) => '<label class="field">' + label + '<input type="text" data-f="' + f + '" value="' + esc(v) + '"' + (hint ? ' placeholder="' + esc(hint) + '"' : '') + '></label>';
+  const area = (f, v, label, hint, rows) => '<label class="field">' + label + '<textarea data-grow rows="' + (rows || 1) + '" data-f="' + f + '"' + (hint ? ' placeholder="' + esc(hint) + '"' : '') + '>' + esc(v) + '</textarea></label>';
+  const bare = (f, v, label, hint) => '<input type="text" data-f="' + f + '" value="' + esc(v) + '" aria-label="' + label + '"' + (hint ? ' placeholder="' + esc(hint) + '"' : '') + '>';
+  const pick = (f, v, label, opts) => '<label class="field">' + label + '<select data-f="' + f + '">' + opts.map((o) => '<option value="' + o[0] + '"' + (o[0] === String(v) ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>';
+  const x = (act, k, label) => '<button class="x-btn" data-do="' + act + '" data-k="' + k + '" aria-label="' + label + '">' + icon('x', 16) + '</button>';
+  const more = (act, t, off) => off ? '' : '<button class="btn btn-small" data-do="' + act + '">' + icon('plus', 16) + t + '</button>';
+
+  if (i.kind === 'text') return input('heading', i.heading, 'Heading, if you want one') + area('text', i.text, 'Text', 'Type or paste what students will read', 3);
+  if (i.kind === 'picture') return '<div class="pic-now">' + (i.src ? '<img src="' + i.src + '" alt="">' : '') + '<button class="btn" data-do="pic">' + (i.src ? 'Change picture' : 'Choose a picture') + '</button><span class="hint">You can also drop one here.</span></div>' +
+    '<div class="two">' + input('caption', i.caption, 'Caption, if you want one') + pick('size', i.size, 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Full width']]) + '</div>';
+  if (i.kind === 'vocab') return input('title', i.title, 'Heading') + i.words.map((w, k) => '<div class="pair">' + bare('words.' + k + '.w', w.w, 'Word ' + (k + 1), 'Word') + bare('words.' + k + '.d', w.d, 'Meaning ' + (k + 1), 'Meaning') + x('word-x', k, 'Remove word ' + (k + 1)) + '</div>').join('') + '<div>' + more('word-add', 'Add a word', i.words.length >= MAX.words) + '</div>';
+  if (i.kind === 'example') return area('q', i.q, 'Problem', 'Find a fraction equivalent to 2/3.') + area('steps', i.steps, 'Steps, one on each line', 'Multiply the top and bottom by 2.', 3);
+  if (i.kind === 'table') {
+    const cols = i.rows[0].length;
+    return area('q', i.q, 'Directions, if you want them') + '<div class="grid-edit"><table>' +
+      i.rows.map((r, a) => '<tr>' + r.map((c, b) => '<td>' + bare('rows.' + a + '.' + b, c, 'Row ' + (a + 1) + ', column ' + (b + 1)) + '</td>').join('') + '<td>' + (i.rows.length > 1 ? x('row-x', a, 'Remove row ' + (a + 1)) : '') + '</td></tr>').join('') +
+      (cols > 1 ? '<tr>' + i.rows[0].map((_, b) => '<td class="col-x">' + x('col-x', b, 'Remove column ' + (b + 1)) + '</td>').join('') + '<td></td></tr>' : '') + '</table></div>' +
+      '<div class="row-btns">' + more('row-add', 'Add a row', i.rows.length >= MAX.rows) + more('col-add', 'Add a column', cols >= MAX.cols) + '</div><label class="check"><input type="checkbox" data-f="head"' + (i.head ? ' checked' : '') + '>The top row is headings</label>' +
+      '<p class="hint example-hint">Put an answer in brackets, like <code>[12]</code>, to leave that box empty for students and show it on the answer key.</p>';
+  }
+  if (i.kind === 'choice') return area('q', i.q, 'Question') + '<fieldset><legend class="sr-only">Choices</legend><div class="two">' + i.choices.map((c, k) => '<div class="choice' + (i.right === k ? ' right' : '') + '"><input type="radio" name="right" data-right="' + k + '"' + (i.right === k ? ' checked' : '') + ' aria-label="Choice ' + LETTERS[k] + ' is right">' + bare('choices.' + k, c, 'Choice ' + LETTERS[k], 'Choice ' + LETTERS[k]) + (i.choices.length > 2 ? x('choice-x', k, 'Remove choice ' + LETTERS[k]) : '') + '</div>').join('') + '</div></fieldset>' +
+    '<div class="row-btns" style="align-items:center">' + more('choice-add', 'Add a choice', i.choices.length >= MAX.choices) + '<span class="hint">Mark the right one with the circle. It goes on the answer key.</span></div>';
+  if (i.kind === 'blank') return area('text', i.text, 'Sentence or problem', 'The capital of Tennessee is [Nashville].', 2) + '<div class="row-btns" style="align-items:center"><button class="btn btn-small" data-do="make-blank">Make the selected words a blank</button></div><p class="hint example-hint">Put each answer in brackets: <code>3/4 = [6]/8</code>. Students see an empty space, and the answer key shows the answer.</p>';
+  if (i.kind === 'match') return area('q', i.q, 'Directions') + i.pairs.map((p, k) => '<div class="pair">' + bare('pairs.' + k + '.l', p.l, 'Left side ' + (k + 1), 'Left side') + bare('pairs.' + k + '.r', p.r, 'Its match ' + (k + 1), 'Its match') + (i.pairs.length > 2 ? x('pair-x', k, 'Remove pair ' + (k + 1)) : '') + '</div>').join('') +
+    '<div class="row-btns">' + more('pair-add', 'Add a pair', i.pairs.length >= MAX.pairs) + '<button class="btn btn-small" data-do="mix">Mix again</button></div><p class="hint">Type each pair side by side. The right side prints in a mixed order that stays the same. If you mix again after printing, reprint the student page and the key.</p>';
+  if (i.kind === 'short') return area('q', i.q, 'Question') + '<div class="two">' + pick('lines', i.lines, 'Lines to write on', Array.from({ length: MAX.lines }, (_, k) => [String(k + 1), String(k + 1)])) + area('answer', i.answer, 'Answer for the key') + '</div>';
+  if (i.kind === 'draw') return area('q', i.q, 'Directions', 'Draw a picture that shows…') + '<div class="two">' + pick('size', i.size, 'Box size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['fill', 'Rest of the page']]) + pick('paper', i.paper, 'Inside the box', [['blank', 'Blank'], ['graph', 'Graph paper']]) + '</div>' + area('answer', i.answer, 'What to look for, for the key');
+  return '';
+}
+
+function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 420) + 'px'; }
+function growAll() { document.querySelectorAll('textarea[data-grow]').forEach(grow); }
+
+let previewTimer = 0;
+function previewSoon() { clearTimeout(previewTimer); previewTimer = setTimeout(drawPreview, 160); }
+function drawPreview() {
+  const box = $('preview');
+  if (ui.screen !== 'page' || !box || !findPage(ui.page)) return;
+  const f = allPages().find((g) => g.page.id === ui.page);
+  const hasKey = f.page.items.some(isQuestion);
+  const sheets = ui.key && !hasKey ? [] : pageSheets(f, ui.key);
+  $('preview-title').textContent = WB.numbers ? 'How page' + (f.count > 1 ? 's ' : ' ') + f.start + (f.count > 1 ? ' to ' + (f.start + f.count - 1) : '') + ' will print' : 'How this page will print';
+  const top = box.scrollTop;
+  box.innerHTML = sheets.length ? (sheets.length > 1 ? '<p class="sheet-note">This page fills ' + sheets.length + ' sheets.</p>' : '') + sheets.map((s) => '<div class="frame">' + s.html + '</div>').join('') : '<p class="no-key">This page has no questions, so it isn’t in the answer key.</p>';
+  fitPreview(); box.scrollTop = top;
+}
+function fitPreview() {
+  const box = $('preview');
+  if (!box) return;
+  const w = Math.max(200, Math.min(816, box.clientWidth - 4, innerWidth > 980 ? Math.max(380, (innerHeight - 140) * 816 / 1056) : 816));
+  box.querySelectorAll('.frame').forEach((f) => fitFrame(f, w));
+  markOpen();
+}
+/* Outlines the open item on the preview. */
+function markOpen() {
+  document.querySelectorAll('.sel-box').forEach((e) => e.remove());
+  if (!ui.open) return;
+  document.querySelectorAll('#preview .sheet').forEach((sh) => {
+    const parts = sh.querySelectorAll('[data-item="' + ui.open + '"]');
+    if (!parts.length) return;
+    const s = sh.getBoundingClientRect(), k = 816 / s.width;
+    let t = 1e9, b = 0, l = 1e9, r = 0;
+    parts.forEach((p) => { const q = p.getBoundingClientRect(); t = Math.min(t, q.top); b = Math.max(b, q.bottom); l = Math.min(l, q.left); r = Math.max(r, q.right); });
+    const m = document.createElement('div');
+    m.className = 'sel-box';
+    m.style.cssText = 'top:' + ((t - s.top) * k - 9) + 'px;left:' + ((l - s.left) * k - 11) + 'px;width:' + ((r - l) * k + 22) + 'px;height:' + ((b - t) * k + 18) + 'px';
+    sh.appendChild(m);
+  });
+}
+
+/* =================================================================
+   10. SCREEN: PRINT
+   ================================================================= */
+function printPages() { return allPages().filter((f) => !ui.some || ui.picked[f.lesson.id]); }
+/* Everything that will print, in order. The front pages are left out
+   when only some lessons are chosen. */
+function printParts() {
+  const P = WB.print, pages = printPages(), parts = { front: [], pairs: [], notes: [] };
+  if (P.student && !ui.some) { parts.front.push({ label: 'Cover', html: coverSheet() }); if (WB.contents) contentsSheets(allPages()).forEach((h) => parts.front.push({ label: 'Contents', html: h })); }
+  pages.forEach((f) => {
+    const st = P.student ? pageSheets(f, false) : [], k = P.key && f.page.items.some(isQuestion) ? pageSheets(f, true) : [];
+    for (let i = 0; i < Math.max(st.length, k.length); i++) parts.pairs.push({ student: st[i], key: k[i], num: (st[i] || k[i]).num });
+  });
+  if (P.notes) notesSheets(pages).forEach((h) => parts.notes.push({ label: 'Teaching notes', html: h }));
+  return parts;
+}
+function printHTML() {
+  const P = WB.print;
+  const box = (k, t) => '<label class="check"><input type="checkbox" data-print="' + k + '"' + (P[k] ? ' checked' : '') + '>' + t + '</label>';
+  const radio = (v, t) => '<label class="check"><input type="radio" name="some" data-some="' + (v ? 1 : 0) + '"' + (ui.some === v ? ' checked' : '') + '>' + t + '</label>';
+  const todo = [];
+  printPages().forEach((f) => { let n = 0; f.page.items.forEach((i) => { const num = isQuestion(i) ? ++n : 0, p = problem(i); if (p) todo.push('<li><button data-do="fix" data-page="' + f.page.id + '" data-id="' + i.id + '">Page ' + f.start + ', ' + (num ? 'question ' + num : KINDS[i.kind].name.toLowerCase()) + ': ' + p + '</button></li>'); }); });
+  return '<div class="print-view"><aside class="print-opts"><h1 class="sr-only">Print</h1>' +
+    '<fieldset><legend>What to print</legend>' + box('student', 'Student workbook') + box('key', 'Answer key') + box('notes', 'My teaching notes') + '</fieldset>' +
+    '<fieldset><legend>Lessons</legend>' + radio(false, 'Whole workbook') + radio(true, 'Choose lessons') + (ui.some ? '<div class="sub-checks">' + WB.lessons.map((l, k) => '<label class="check"><input type="checkbox" data-pick="' + l.id + '"' + (ui.picked[l.id] ? ' checked' : '') + '>' + esc(lessonTitle(l, k)) + '</label>').join('') + '<p class="hint">This leaves out the cover and contents page.</p></div>' : '') + '</fieldset>' +
+    '<fieldset><legend>Paper</legend>' + box('bw', 'Black and white') + box('holes', 'Extra margin for hole punch') + box('large', 'Larger text') + '</fieldset>' +
+    (todo.length ? '<details class="issues"><summary>' + plural(todo.length, 'thing', 'things') + ' to check</summary><ul>' + todo.join('') + '</ul></details>' : '') +
+    '<p class="reminder">You can’t open a PDF here to make changes. Save your workbook file too.</p>' +
+    '<button class="btn btn-primary btn-big" data-do="print" id="print-btn">' + icon('print', 20) + 'Print or save as PDF</button><p class="hint">In the print window, use Letter paper and 100% scale.</p></aside>' +
+    '<section class="print-stage" aria-label="Print preview"><div class="pair-view" id="pair"></div><div class="pager"><button class="btn" data-do="prev">Back</button><span id="pager-text" aria-live="polite"></span><button class="btn" data-do="next">Next</button></div></section></div>';
+}
+let views = [];
+function drawPrint() {
+  const parts = printParts(), P = WB.print;
+  const last = parts.pairs.length ? parts.pairs[parts.pairs.length - 1].num : 0;
+  views = parts.front.map((s) => ({ text: s.label, cols: [s] }))
+    .concat(parts.pairs.map((r) => ({ text: ui.some ? 'Page ' + r.num : 'Page ' + r.num + ' of ' + last, cols: [P.student ? { label: 'Student page', html: r.student && r.student.html, none: 'The answer key needs an extra sheet here.' } : null, P.key ? { label: 'Answer key', html: r.key && r.key.html, none: 'This page has no questions, so it isn’t in the answer key.' } : null].filter(Boolean) })))
+    .concat(parts.notes.map((s) => ({ text: s.label, cols: [s] })));
+  $('print-btn').disabled = !views.length;
+  ui.at = Math.max(0, Math.min(ui.at, views.length - 1));
+  drawPair();
+}
+function drawPair() {
+  const v = views[ui.at], box = $('pair');
+  document.querySelector('[data-do="prev"]').disabled = ui.at < 1;
+  document.querySelector('[data-do="next"]').disabled = ui.at >= views.length - 1;
+  if (!v) { box.innerHTML = '<p class="no-key">Nothing to print yet. ' + (ui.some ? 'Choose a lesson on the left.' : WB.print.notes && !WB.print.student && !WB.print.key ? 'None of your pages have teaching notes.' : 'Check something under “What to print.”') + '</p>'; $('pager-text').textContent = ''; return; }
+  box.innerHTML = v.cols.map((c) => '<div><h2>' + c.label + '</h2><div class="' + (c.html ? 'frame' : 'no-key') + '">' + (c.html || c.none) + '</div></div>').join('');
+  $('pager-text').textContent = v.text;
+  fitPair();
+}
+function fitPair() {
+  const box = $('pair');
+  if (!box) return;
+  const room = box.clientWidth, n = box.children.length;
+  let w = n > 1 && room > 560 ? (room - 24) / 2 : room;
+  w = Math.floor(Math.min(816, w, innerWidth > 980 ? Math.max(340, (innerHeight - 240) * 816 / 1056) : 816));
+  box.querySelectorAll('.frame').forEach((f) => fitFrame(f, w));
+  box.querySelectorAll('.no-key').forEach((f) => { if (f.parentElement !== box) { f.style.width = w + 'px'; f.style.height = Math.round(w * 1056 / 816) + 'px'; } });
+}
+/* Fill the hidden print area. Also runs when someone presses Ctrl+P. */
+function fillPrint() {
+  if (!WB || $('print-root').childElementCount) return;
+  const p = printParts();
+  const all = p.front.map((s) => s.html).concat(p.pairs.filter((r) => r.student).map((r) => r.student.html), p.pairs.filter((r) => r.key).map((r) => r.key.html), p.notes.map((s) => s.html));
+  $('print-root').innerHTML = all.join('');
+}
+async function printNow() {
+  fillPrint();
+  try { await Promise.all(Array.from($('print-root').querySelectorAll('img'), (i) => i.decode())); } catch (e) { /* print anyway */ }
+  const was = document.title;
+  document.title = fileStem();    /* browsers suggest this as the PDF's name */
+  window.print();
+  document.title = was;
+}
+window.addEventListener('beforeprint', fillPrint);
+window.addEventListener('afterprint', () => { $('print-root').innerHTML = ''; });
+
+/* =================================================================
+   11. DIALOGS AND MENUS
+   ================================================================= */
+/* ask({title, text, fields, buttons}) waits for a button. It gives
+   back null if the dialog is closed, or {go, ...what was typed}. */
+function ask(o) {
+  return new Promise((done) => {
+    const d = document.createElement('dialog');
+    d.setAttribute('aria-labelledby', 'dlg-title');
+    d.innerHTML = '<form method="dialog"><h2 id="dlg-title">' + esc(o.title) + '</h2>' + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html || '') +
+      (o.fields ? '<div class="dlg-fields">' + o.fields.map((f) => '<label class="field">' + esc(f.label) + '<input type="text" name="' + f.name + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.hint || '') + '" maxlength="200"></label>').join('') + '</div>' : '') +
+      '<div class="dlg-btns">' + o.buttons.map((b) => '<button class="btn ' + (b.cls || '') + '" type="' + (b.main ? 'submit' : 'button') + '" value="' + b.go + '">' + esc(b.label) + '</button>').join('') + '</div></form>';
+    document.body.appendChild(d);
+    let result = null;
+    const form = d.querySelector('form');
+    const take = (v) => { if (v) { result = { go: v }; new FormData(form).forEach((val, k) => { (result.all = result.all || []).push(k); result[k] = val; }); } d.close(); };
+    form.addEventListener('submit', (e) => { e.preventDefault(); take(o.buttons.find((b) => b.main).go); });
+    d.addEventListener('click', (e) => { const b = e.target.closest('button[type="button"][value]'); if (b) take(b.value); });
+    d.addEventListener('close', () => { d.remove(); done(result); });
+    if (o.ready) o.ready(d);
+    d.showModal();
+    const first = d.querySelector('input[type="text"]');
+    if (first) { first.focus(); first.select(); }
+  });
+}
+const CANCEL = { go: '', label: 'Cancel' };
+
+let menuEl = null, menuFrom = null;
+function closeMenu(refocus) { if (menuEl) { menuEl.remove(); menuEl = null; if (menuFrom) menuFrom.setAttribute('aria-expanded', 'false'); if (refocus && menuFrom && menuFrom.isConnected) menuFrom.focus(); } }
+function openMenu(btn, list) {
+  const again = menuEl && menuFrom === btn;
+  closeMenu();
+  if (again) return;
+  menuFrom = btn; btn.setAttribute('aria-expanded', 'true');
+  menuEl = document.createElement('div');
+  menuEl.className = 'menu'; menuEl.setAttribute('role', 'menu');
+  list.filter(Boolean).forEach((o) => {
+    const b = document.createElement('button');
+    b.textContent = o[0]; b.setAttribute('role', 'menuitem'); if (o[2]) b.className = o[2];
+    b.addEventListener('click', () => { closeMenu(true); o[1](); });
+    menuEl.appendChild(b);
+  });
+  document.body.appendChild(menuEl);
+  const r = btn.getBoundingClientRect(), w = menuEl.offsetWidth, h = menuEl.offsetHeight;
+  menuEl.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + scrollX + 'px';
+  menuEl.style.top = (r.bottom + h + 12 > innerHeight && r.top > h + 12 ? r.top - h - 6 : r.bottom + 6) + scrollY + 'px';
+  menuEl.firstChild.focus();
+}
+
+let toastTimer = 0;
+function toast(text, undo) {
+  const t = $('toast');
+  t.textContent = text;
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.addEventListener('click', () => { t.textContent = ''; undo(); }); t.appendChild(b); }
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.textContent = ''; }, undo ? 9000 : 5000);
+}
+/* Do something that removes work, and offer to put it back. */
+function removable(what, fn) {
+  const before = WB, copy = JSON.stringify(WB);
+  fn(); changed(); draw();
+  toast(what + ' deleted.', () => { if (WB !== before) return; WB.lessons = JSON.parse(copy).lessons; changed(); draw(); toast(what + ' put back.'); });
+}
+
+/* =================================================================
+   12. SAVING AND OPENING FILES
+   Chrome and Edge can save over the same file. Other browsers
+   download a new copy each time, so those get the date and time.
+   ================================================================= */
+const fileStem = () => wbTitle().replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || 'Workbook';
+function stampedName() {
+  const d = new Date(), z = (n) => String(n).padStart(2, '0');
+  return fileStem() + ' ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + (d.getHours() % 12 || 12) + z(d.getMinutes()) + (d.getHours() < 12 ? 'AM' : 'PM') + '.json';
+}
+const TYPES = [{ description: 'Workbook file', accept: { 'application/json': ['.json'] } }];
+
+async function writeTo(handle, data) { const w = await handle.createWritable(); await w.write(data); await w.close(); return (await handle.getFile()).lastModified; }
+let saving = false;
+async function save() {
+  if (!WB || saving) return false;
+  saving = true;
+  try { return await saveNow(); } finally { saving = false; }
+}
+async function saveNow() {
+  const data = JSON.stringify(WB, null, 1), at = rev, mine = WB;
+  const done = (name, handle, stamp) => {
+    if (WB !== mine) return true;
+    file = { handle: handle || null, name: name, stamp: stamp || 0, downloaded: !handle };
+    savedRev = at; isSample = false;
+    drawSaveState(); keepDraft(true);
+    return true;
+  };
+  if (file.handle) {
+    try {
+      if (await file.handle.requestPermission({ mode: 'readwrite' }) !== 'granted') { toast('The browser needs your permission to save over that file.'); return false; }
+      let replace = true;
+      try {
+        const now = await file.handle.getFile();
+        if (file.stamp && now.lastModified > file.stamp + 1500) {
+          const r = await ask({ title: 'This file has changed', text: file.name + ' was changed somewhere else since you opened it here. Saving over it replaces those changes.', buttons: [CANCEL, { go: 'over', label: 'Save over it' }, { go: 'copy', label: 'Save as a new file', cls: 'btn-primary', main: true }] });
+          if (!r) return false;
+          replace = r.go === 'over';
+        }
+      } catch (e) { /* the file was moved or deleted; writing makes it again or fails below */ }
+      if (replace) { const s = await writeTo(file.handle, data); toast('Saved to ' + file.name + '.'); return done(file.name, file.handle, s); }
+    } catch (e) { toast('That file couldn’t be updated. Choose where to save it.'); }
+  }
+  if (window.showSaveFilePicker) {
+    const r = await ask({ title: 'Where should this workbook go?', text: 'Pick a place for ' + fileStem() + '.json. After this, Save file updates the same file.', buttons: [CANCEL, { go: 'pick', label: 'Choose where to save', cls: 'btn-primary', main: true }] });
+    if (!r) return false;
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: fileStem() + '.json', types: TYPES });
+      const s = await writeTo(h, data);
+      toast('Saved to ' + h.name + '.');
+      return done(h.name, h, s);
+    } catch (e) { if (e && e.name === 'AbortError') return false; /* not allowed here: download instead */ }
+  }
+  const a = document.createElement('a'), name = stampedName();
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  done(name);
+  await ask({ title: 'Saved a new copy', text: name + ' is in your Downloads folder. Open this newest copy next time.', buttons: [{ go: 'ok', label: 'OK', cls: 'btn-primary', main: true }] });
+  return true;
+}
+
+/* Before switching to another workbook. Gives back false to stay. */
+async function readyToSwitch() {
+  if (!dirty()) return true;
+  await flushDraft();
+  const r = await ask({ title: 'Save ' + wbTitle() + ' first?', text: 'It has changes that aren’t in a file.' + (draftsWork ? ' They stay in this browser as a draft.' : ''), buttons: [CANCEL, { go: 'no', label: 'Continue without saving' }, { go: 'save', label: 'Save and continue', cls: 'btn-primary', main: true }] });
+  if (!r) return false;
+  return r.go === 'no' ? true : save();
+}
+function use(wb, o) {
+  o = o || {};
+  WB = wb; layouts = new WeakMap();
+  Object.assign(ui, { page: null, open: null, addAt: null, at: 0, some: false, picked: {} });
+  isSample = !!o.sample; rev = 1; savedRev = o.dirty ? 0 : 1;
+  file = { handle: o.handle || null, name: o.name || '', stamp: o.stamp || 0, downloaded: !!o.downloaded };
+  draftKey = o.draftKey || uid();
+  go('#lessons');
+}
+
+function parseFile(text) {
+  let d = null;
+  try { d = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { /* not a workbook */ }
+  if (d && d.app === 'workbook' && d.version > 1) return 'This workbook was made with a newer version of the app. Download the newest Workbook to open it.';
+  return readWorkbook(d) || 'That file isn’t a workbook. Look for the .json file you saved from this app.';
+}
+async function openFile(f, handle) {
+  let wb;
+  try { wb = parseFile(await f.text()); } catch (e) { wb = 'That file couldn’t be read. Try again.'; }
+  if (typeof wb === 'string') { toast(wb); return; }
+  if (!(await readyToSwitch())) return;
+  use(wb, { handle: handle, name: f.name, stamp: f.lastModified, downloaded: false });
+  toast('Opened ' + f.name + '.');
+}
+
+/* Choosing files. what is 'open', 'bring' or 'picture'. */
+let picking = null;
+async function chooseFile(what, then) {
+  if (what !== 'picture' && window.showOpenFilePicker) {
+    try { const h = (await window.showOpenFilePicker({ types: TYPES }))[0]; then(await h.getFile(), h); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  picking = then;
+  const i = $('file-in');
+  i.accept = what === 'picture' ? 'image/*' : '.json,application/json'; i.value = ''; i.click();
+}
+$('file-in').addEventListener('change', function () { if (this.files[0] && picking) picking(this.files[0]); });
+
+/* Pictures are made smaller so workbook files stay a sensible size. */
+function readPicture(f) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); no(); };
+    img.onload = () => {
+      const w0 = img.naturalWidth || 800, h0 = img.naturalHeight || 600, s = Math.min(1, 1500 / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * s)); c.height = Math.max(1, Math.round(h0 * s));
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0, c.width, c.height);
+      let src = f.type === 'image/jpeg' ? '' : c.toDataURL('image/png');
+      if (!src || src.length > 700000) {
+        g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height);
+        src = c.toDataURL('image/jpeg', 0.85);
+      }
+      URL.revokeObjectURL(url); ok({ src: src, w: c.width, h: c.height });
+    };
+    img.src = url;
+  });
+}
+async function setPicture(f, item, page) {
+  try { const p = await readPicture(f); Object.assign(item, p); changed(page); draw(); }
+  catch (e) { toast('That picture couldn’t be opened. Try a JPG or PNG.'); }
+}
+
+async function bringPages(f) {
+  let from;
+  try { from = parseFile(await f.text()); } catch (e) { from = 'That file couldn’t be read. Try again.'; }
+  if (typeof from === 'string') { toast(from); return; }
+  const r = await ask({
+    title: 'Bring in pages from ' + (from.title || f.name), text: 'They come in as new lessons at the end. Your other file stays the same.',
+    html: '<div class="pick-list">' + from.lessons.map((l, k) => '<strong>' + esc(lessonTitle(l, k)) + '</strong>' + l.pages.map((p) => '<label class="check"><input type="checkbox" name="' + p.id + '">' + esc(p.name || 'Page') + '</label>').join('')).join('') + '</div>',
+    buttons: [CANCEL, { go: 'add', label: 'Add these pages', cls: 'btn-primary', main: true }]
+  });
+  if (!r || !r.all) return;
+  let n = 0;
+  from.lessons.forEach((l) => { const keep = l.pages.filter((p) => r.all.indexOf(p.id) > -1); n += keep.length; if (keep.length) WB.lessons.push(freshIds({ id: 'x', title: l.title, pages: keep })); });
+  changed(); draw(); toast('Added ' + plural(n, 'page', 'pages') + '.');
+}
+
+/* =================================================================
+   13. DRAFTS KEPT IN THIS BROWSER
+   A safety net for a closed tab. Drafts live in the browser's own
+   database on this computer (IndexedDB), one for each workbook.
+   ================================================================= */
+let draftKey = null, draftTimer = 0, draftsWork = true, dbPromise = null;
+function db() {
+  return dbPromise || (dbPromise = new Promise((ok, no) => {
+    const r = indexedDB.open('teachapps-workbook', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('drafts', { keyPath: 'key' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+}
+async function store(mode, fn) {
+  const d = await db();
+  return new Promise((ok, no) => { const t = d.transaction('drafts', mode), q = fn(t.objectStore('drafts')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); });
+}
+async function listDrafts() { try { return (await store('readonly', (s) => s.getAll())).sort((a, b) => b.time - a.time); } catch (e) { draftsWork = false; return []; } }
+async function dropDraft(key) { try { await store('readwrite', (s) => s.delete(key)); } catch (e) { /* nothing to clear */ } }
+
+let draftWaiting = false;
+function keepDraft(now) { draftWaiting = true; clearTimeout(draftTimer); draftTimer = setTimeout(flushDraft, now ? 0 : 700); }
+async function flushDraft() {
+  clearTimeout(draftTimer);
+  if (!WB || isSample || !draftWaiting) return;
+  draftWaiting = false;
+  const rec = { key: draftKey, title: wbTitle(), time: Date.now(), dirty: dirty(), name: file.name, stamp: file.stamp, downloaded: file.downloaded, handle: file.handle, data: WB };
+  try {
+    try { await store('readwrite', (s) => s.put(rec)); } catch (e) { rec.handle = null; await store('readwrite', (s) => s.put(rec)); }
+    if (!draftsWork) draftsWork = true;
+    /* keep the list short, but never throw away unsaved work */
+    (await listDrafts()).filter((d) => !d.dirty && d.key !== draftKey).slice(2).forEach((d) => dropDraft(d.key));
+  } catch (e) {
+    if (draftsWork) toast('This browser can’t keep a draft, so save your file often.');
+    draftsWork = false;
+  }
+}
+async function drawDrafts() {
+  await flushDraft();
+  const list = await listDrafts(), box = $('drafts');
+  if (!box) return;
+  box.innerHTML = list.map((d, k) => '<div class="draft" data-key="' + esc(d.key) + '">' + icon('clock', 26) + '<div class="draft-text"><strong>' + (k ? esc(d.title) : 'Pick up where you left off') + '</strong>' + (k ? 'Last' : esc(d.title) + '. Last') + ' changed ' + when(d.time) + '. ' +
+    (d.dirty ? (d.name ? 'Has changes not saved to the file.' : 'Not saved to a file yet.') : 'Saved to ' + esc(d.name) + '.') + '</div><button class="btn btn-quiet" data-do="draft-clear">Clear this draft</button><button class="btn' + (k ? '' : ' btn-primary') + '" data-do="draft-open">Keep working</button></div>').join('');
+}
+async function openDraft(key) {
+  if (WB && key === draftKey) { go('#lessons'); return true; }
+  const d = (await listDrafts()).find((x) => x.key === key), wb = d && readWorkbook(d.data);
+  if (!wb) { toast('That draft couldn’t be opened.'); return false; }
+  if (!(await readyToSwitch())) return false;
+  use(wb, { dirty: d.dirty, handle: d.handle, name: d.name, stamp: d.stamp, downloaded: d.downloaded, draftKey: key });
+  return true;
+}
+async function clearDraft(key) {
+  const d = (await listDrafts()).find((x) => x.key === key);
+  if (!d) return;
+  const r = await ask(d.dirty
+    ? { title: 'Clear this draft?', text: d.title + (d.name ? ' has changes that aren’t in your file. If you clear it, those changes are gone for good.' : ' was never saved to a file. If you clear it, it will be gone for good.'), buttons: [CANCEL, { go: 'clear', label: 'Clear draft', cls: 'btn-danger' }, { go: 'save', label: 'Save file first', cls: 'btn-primary', main: true }] }
+    : { title: 'Clear this draft?', text: 'This clears the copy of ' + d.title + ' in this browser. Your file, ' + d.name + ', stays where it is.', buttons: [CANCEL, { go: 'clear', label: 'Clear draft', cls: 'btn-primary', main: true }] });
+  if (!r) return;
+  if (r.go === 'save') { if (await openDraft(key)) await save(); return; }
+  if (key === draftKey) { WB = null; draftKey = null; draftWaiting = false; clearTimeout(draftTimer); }
+  await dropDraft(key); draw(); toast('Draft cleared.');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDraft(); });
+window.addEventListener('pagehide', flushDraft);
+window.addEventListener('beforeunload', (e) => { if (dirty() && (!draftsWork || draftWaiting)) { flushDraft(); e.preventDefault(); e.returnValue = ''; } });
+
+/* =================================================================
+   14. EVENTS AND START-UP
+   Buttons carry data-do="name". One listener looks the name up here.
+   ================================================================= */
+const here = () => findPage(ui.page);
+const openNow = () => { const f = here(); return f && f.page.items.find((i) => i.id === ui.open); };
+const idOf = (el) => el.closest('[data-id]').dataset.id;
+const lessonOf = (el) => WB.lessons.findIndex((l) => l.id === el.closest('.lesson').dataset.id);
+function move(list, from, to) { if (to < 0 || to >= list.length) return false; list.splice(to, 0, list.splice(from, 1)[0]); return true; }
+function edit(fn, focus) { const i = openNow(); if (!i) return; fn(i); changed(here().page); draw(); if (focus) { const e = document.querySelector('[data-f="' + focus(i) + '"]'); if (e) e.focus(); } }
+function showItem(id, focus) {
+  ui.open = id; ui.addAt = null; draw();
+  const el = document.querySelector('.item-open');
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: r.height > innerHeight ? 'start' : 'nearest' });
+  const first = focus && el.querySelector('.item-form input[type="text"], .item-form textarea, .item-form button');
+  if (first) first.focus({ preventScroll: true });
+}
+async function makeNew(pattern) {
+  const r = await ask({ title: 'Name your workbook', text: 'You can change this any time.', fields: [{ name: 'title', label: 'Title', hint: 'Fractions' }, { name: 'sub', label: 'Grade or subject', hint: 'Grade 4 math' }], buttons: [CANCEL, { go: 'make', label: 'Make workbook', cls: 'btn-primary', main: true }] });
+  if (!r || !(await readyToSwitch())) return;
+  use(newWorkbook(r.title.trim(), r.sub.trim(), pattern), { dirty: true });
+  keepDraft();
+}
+async function editCover() {
+  let art = WB.art;
+  const r = await ask({
+    title: 'Edit cover', fields: [{ name: 'title', label: 'Title', value: WB.title }, { name: 'sub', label: 'Grade or subject', value: WB.subtitle }],
+    html: '<div class="pic-now" style="margin-top:16px"><img alt="" id="art-now"><button type="button" class="btn btn-small" id="art-pick">Choose a picture</button><button type="button" class="btn btn-quiet btn-small" id="art-x">Remove picture</button></div>',
+    buttons: [CANCEL, { go: 'ok', label: 'Done', cls: 'btn-primary', main: true }],
+    ready: (d) => {
+      const show = () => { const i = d.querySelector('#art-now'); i.hidden = !art; if (art) i.src = art.src; d.querySelector('#art-x').hidden = !art; };
+      show();
+      d.querySelector('#art-pick').addEventListener('click', () => chooseFile('picture', async (f) => { try { art = await readPicture(f); show(); } catch (e) { toast('That picture couldn’t be opened. Try a JPG or PNG.'); } }));
+      d.querySelector('#art-x').addEventListener('click', () => { art = null; show(); });
+    }
+  });
+  if (!r) return;
+  WB.title = r.title.trim(); WB.subtitle = r.sub.trim(); WB.art = art; changed(); draw();
+}
+function addPage(lesson, name) { const p = newPage(name); lesson.pages.push(p); changed(); go('#page-' + p.id); }
+function pageTypes(lesson) { return PATTERN.map((n) => [n, () => addPage(lesson, n)]).concat([['Blank page', () => addPage(lesson)]]); }
+
+const DO = {
+  'new': () => makeNew(false), 'new-pattern': () => makeNew(true),
+  open: () => chooseFile('open', openFile), save: save,
+  sample: async () => { if (await readyToSwitch()) use(sampleWorkbook(), { sample: true }); },
+  'draft-open': (b) => openDraft(b.closest('.draft').dataset.key), 'draft-clear': (b) => clearDraft(b.closest('.draft').dataset.key),
+  cover: editCover, bring: () => chooseFile('bring', bringPages),
+
+  'lesson-add': (b) => openMenu(b, [['Four pages: warm-up to exit ticket', () => { WB.lessons.push(newLesson('', true)); changed(); draw(); nameLast(); }], ['One blank page', () => { WB.lessons.push(newLesson('', false)); changed(); draw(); nameLast(); }]]),
+  'lesson-copy': (b) => {
+    const k = lessonOf(b), c = freshIds(WB.lessons[k]);
+    c.title = c.title ? c.title + ' (copy)' : ''; WB.lessons.splice(k + 1, 0, c); changed(); draw();
+    const i = document.querySelector('[data-lesson-name="' + c.id + '"]'); i.focus(); i.select();
+    toast('Copied. Rename it and swap in your new content.');
+  },
+  'lesson-menu': (b) => {
+    const k = lessonOf(b), shift = (to) => () => { move(WB.lessons, k, to); changed(); draw(); };
+    openMenu(b, [k > 0 && ['Move up', shift(k - 1)], k < WB.lessons.length - 1 && ['Move down', shift(k + 1)], ['Delete lesson', () => removable('Lesson ' + (k + 1), () => WB.lessons.splice(k, 1)), 'danger']]);
+  },
+  'page-menu': (b) => openMenu(b, pageTypes(WB.lessons[lessonOf(b)])),
+  'page-open': (b) => go('#page-' + b.dataset.id),
+  'page-more': (b) => {
+    const f = here(), pages = f.lesson.pages, shift = (to) => () => { move(pages, f.p, to); changed(); draw(); };
+    openMenu(b, [
+      ['Rename page', async () => { const r = await ask({ title: 'Rename page', fields: [{ name: 'name', label: 'Page name', value: f.page.name }], buttons: [CANCEL, { go: 'ok', label: 'Rename', cls: 'btn-primary', main: true }] }); if (r && r.name.trim()) { f.page.name = r.name.trim(); changed(f.page); draw(); } }],
+      ['Make a copy', () => { const c = freshIds(f.page); pages.splice(f.p + 1, 0, c); changed(); go('#page-' + c.id); toast('You’re on the copy.'); }],
+      f.p > 0 && ['Move earlier', shift(f.p - 1)], f.p < pages.length - 1 && ['Move later', shift(f.p + 1)],
+      ['Add another page', () => openMenu(document.querySelector('[data-do="page-more"]'), pageTypes(f.lesson))],
+      ['Delete page', () => { const to = pages[f.p + 1] || pages[f.p - 1]; removable(f.page.name || 'Page', () => { pages.splice(f.p, 1); if (to) ui.page = to.id; }); go(to ? '#page-' + to.id : '#lessons'); }, 'danger']
+    ]);
+  },
+  notes: () => { ui.notes = !ui.notes; draw(); if (ui.notes) document.querySelector('[data-notes]').focus(); },
+  'show-student': () => { ui.key = false; draw(); }, 'show-key': () => { ui.key = true; draw(); },
+
+  'add-end': () => toggleAdd(here().page.items.length), 'add-here': (b) => toggleAdd(+b.dataset.at),
+  add: (b) => { const f = here(), i = newItem(b.dataset.kind); if (i.kind === 'match') i.order = mix(i.pairs.length); f.page.items.splice(ui.addAt === null ? f.page.items.length : ui.addAt, 0, i); changed(f.page); showItem(i.id, true); },
+  'item-open': (b) => showItem(idOf(b), true),
+  'item-close': () => { const id = ui.open; ui.open = null; draw(); const e = document.querySelector('[data-id="' + id + '"] .item-open-btn'); if (e) e.focus(); },
+  'item-up': () => moveItem(-1), 'item-down': () => moveItem(1),
+  'item-copy': () => { const f = here(), k = f.page.items.indexOf(openNow()), c = freshIds(f.page.items[k]); f.page.items.splice(k + 1, 0, c); changed(f.page); showItem(c.id, true); },
+  'item-delete': () => { const f = here(), i = openNow(); removable(KINDS[i.kind].name, () => { f.page.items.splice(f.page.items.indexOf(i), 1); ui.open = null; }); },
+
+  pic: () => { const i = openNow(), p = here().page; chooseFile('picture', (f) => setPicture(f, i, p)); },
+  'word-add': () => edit((i) => i.words.push({ w: '', d: '' }), (i) => 'words.' + (i.words.length - 1) + '.w'), 'word-x': (b) => edit((i) => i.words.splice(+b.dataset.k, 1)),
+  'choice-add': () => edit((i) => i.choices.push(''), (i) => 'choices.' + (i.choices.length - 1)),
+  'choice-x': (b) => edit((i) => { const k = +b.dataset.k; i.choices.splice(k, 1); i.right = i.right === k ? -1 : i.right > k ? i.right - 1 : i.right; }),
+  /* a new pair joins the mix at a random spot; the others keep their order */
+  'pair-add': () => edit((i) => { i.order.splice(Math.floor(Math.random() * (i.order.length + 1)), 0, i.pairs.length); i.pairs.push({ l: '', r: '' }); }, (i) => 'pairs.' + (i.pairs.length - 1) + '.l'),
+  'pair-x': (b) => edit((i) => { const k = +b.dataset.k; i.pairs.splice(k, 1); i.order = i.order.filter((v) => v !== k).map((v) => v > k ? v - 1 : v); }),
+  mix: () => { edit((i) => { i.order = mix(i.pairs.length, i.order); }); toast('Mixed. If you already printed this page, reprint it and its key.'); },
+  'row-add': () => edit((i) => i.rows.push(i.rows[0].map(() => '')), (i) => 'rows.' + (i.rows.length - 1) + '.0'), 'row-x': (b) => edit((i) => i.rows.splice(+b.dataset.k, 1)),
+  'col-add': () => edit((i) => i.rows.forEach((r) => r.push('')), (i) => 'rows.0.' + (i.rows[0].length - 1)), 'col-x': (b) => edit((i) => i.rows.forEach((r) => r.splice(+b.dataset.k, 1))),
+  'make-blank': () => {
+    const t = document.querySelector('textarea[data-f="text"]'), i = openNow();
+    let a = t.selectionStart, b = t.selectionEnd;
+    while (a < b && /\s/.test(t.value[a])) a++; while (b > a && /\s/.test(t.value[b - 1])) b--;
+    if (a === b || /[\[\]\n]/.test(t.value.slice(a, b))) { toast('First select the words that should be blank.'); t.focus(); return; }
+    t.value = t.value.slice(0, a) + '[' + t.value.slice(a, b) + ']' + t.value.slice(b);
+    i.text = t.value; changed(here().page); drawPreview(); t.focus(); t.setSelectionRange(b + 2, b + 2);
+  },
+
+  prev: () => { ui.at--; drawPair(); }, next: () => { ui.at++; drawPair(); }, print: printNow,
+  fix: (b) => { const id = b.dataset.id; ui.page = b.dataset.page; ui.key = false; ui.notes = false; ui.addAt = null; ui.open = id; go('#page-' + b.dataset.page); setTimeout(() => showItem(id, true), 60); }
+};
+function nameLast() { const a = document.querySelectorAll('.lesson-name'), i = a[a.length - 1]; i.focus(); i.scrollIntoView({ block: 'center' }); }
+function toggleAdd(at) {
+  ui.addAt = ui.addAt === at ? null : at; draw();
+  const m = $('add-menu');
+  if (m) { if (m.getBoundingClientRect().bottom > innerHeight) m.scrollIntoView({ block: 'nearest' }); m.querySelector('button').focus({ preventScroll: true }); }
+}
+function moveItem(by) { const f = here(), k = f.page.items.indexOf(openNow()); if (move(f.page.items, k, k + by)) { changed(f.page); showItem(ui.open); const b = document.querySelector('[data-do="item-' + (by < 0 ? 'up' : 'down') + '"]'); if (b && !b.disabled) b.focus({ preventScroll: true }); } }
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-do]');
+  if (menuEl && !menuEl.contains(e.target) && !(b && b === menuFrom)) closeMenu();
+  if (b && !b.disabled) { DO[b.dataset.do](b); return; }
+  const p = e.target.closest('#preview [data-item]');
+  if (p && ui.open !== p.dataset.item) showItem(p.dataset.item, true);
+});
+
+/* Typing: put the new value in the workbook, then redraw the preview. */
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.f) {
+    const i = openNow(), path = t.dataset.f.split('.');
+    if (!i) return;
+    let o = i;
+    while (path.length > 1) o = o[path.shift()];
+    o[path[0]] = t.type === 'checkbox' ? t.checked : t.dataset.f === 'lines' ? +t.value : t.value;
+    changed(here().page); if (t.matches('[data-grow]')) grow(t); previewSoon();
+  } else if (t.dataset.right) {
+    openNow().right = +t.dataset.right; changed(here().page); previewSoon();
+    document.querySelectorAll('.choice').forEach((c, k) => c.classList.toggle('right', k === +t.dataset.right));
+  } else if ('notes' in t.dataset) { here().page.notes = t.value; changed(here().page); }
+  else if (t.dataset.lessonName) { WB.lessons.find((l) => l.id === t.dataset.lessonName).title = t.value; changed(); }
+  else if (t.dataset.set) { WB[t.dataset.set] = t.checked; changed(); draw(); refocus('[data-set="' + t.dataset.set + '"]'); }
+  else if (t.dataset.print) { WB.print[t.dataset.print] = t.checked; if (isSample) layouts = new WeakMap(); else changed(); draw(); refocus('[data-print="' + t.dataset.print + '"]'); }
+  else if (t.dataset.some) { ui.some = t.dataset.some === '1'; ui.at = 0; if (ui.some && !Object.keys(ui.picked).length && WB.lessons[0]) ui.picked[WB.lessons[0].id] = true; draw(); refocus('[data-some="' + t.dataset.some + '"]'); }
+  else if (t.dataset.pick) { ui.picked[t.dataset.pick] = t.checked; ui.at = 0; draw(); refocus('[data-pick="' + t.dataset.pick + '"]'); }
+});
+function refocus(sel) { const e = document.querySelector(sel); if (e) e.focus({ preventScroll: true }); }
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's' && WB && ui.screen !== 'landing') { e.preventDefault(); if (!document.querySelector('dialog[open]')) save(); return; }
+  if (menuEl) {
+    const all = Array.from(menuEl.children), k = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') closeMenu(true);
+    else if (e.key === 'ArrowDown') { e.preventDefault(); all[(k + 1) % all.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); all[(k - 1 + all.length) % all.length].focus(); }
+    else if (e.key === 'Tab') closeMenu();
+  } else if (e.key === 'Escape' && ui.addAt !== null && ui.screen === 'page' && !document.querySelector('dialog[open]')) { ui.addAt = null; draw(); refocus('.add-bar'); }
+});
+
+/* Dragging lessons, pages and items by mouse. Move up and Move down
+   do the same job from the keyboard or on a touch screen. */
+let drag = null;
+const clearDrop = () => document.querySelectorAll('.drop-before, .drop-after').forEach((e) => e.classList.remove('drop-before', 'drop-after'));
+function dropSpot(e) {
+  let el = e.target.closest && e.target.closest('[data-drop="' + drag.kind + '"]');
+  if (!el && drag.kind === 'page') { const l = e.target.closest && e.target.closest('.lesson'); if (l) { const all = l.querySelectorAll('.page-thumb'); return { el: all[all.length - 1] || l.querySelector('.add-page'), after: all.length > 0, lesson: l.dataset.id }; } }
+  /* between two items: aim for the one below */
+  if (!el && drag.kind === 'item') { const g = e.target.closest && e.target.closest('.gap'); if (g) return { el: g.nextElementSibling, after: false }; }
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { el: el, after: drag.kind === 'page' ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2, lesson: el.closest('.lesson') && el.closest('.lesson').dataset.id };
+}
+document.addEventListener('dragstart', (e) => {
+  const g = e.target.closest && e.target.closest('[data-drag]');
+  if (!g) return;
+  const box = g.closest('[data-drop="' + g.dataset.drag + '"]');
+  drag = { kind: g.dataset.drag, id: box.dataset.id };
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '');
+  if (box !== g) e.dataTransfer.setDragImage(box, 16, 20);
+  setTimeout(() => box.classList.add('dragging'), 0);
+});
+document.addEventListener('dragend', () => { drag = null; clearDrop(); document.querySelectorAll('.dragging').forEach((e) => e.classList.remove('dragging')); });
+const hasFiles = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') > -1;
+document.addEventListener('dragover', (e) => {
+  if (drag) { const s = dropSpot(e); clearDrop(); if (s) { e.preventDefault(); s.el.classList.add(s.after ? 'drop-after' : 'drop-before'); } return; }
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener('drop', (e) => {
+  if (drag) {
+    const s = dropSpot(e), d = drag;
+    drag = null; clearDrop();
+    if (!s) return;
+    e.preventDefault();
+    const target = s.el.dataset.id;
+    if (target === d.id) return;
+    const put = (from, to) => { const x = from.splice(from.findIndex((o) => o.id === d.id), 1)[0]; let at = to.findIndex((o) => o.id === target); at = at < 0 ? to.length : at + (s.after ? 1 : 0); to.splice(at, 0, x); };
+    if (d.kind === 'lesson') put(WB.lessons, WB.lessons);
+    if (d.kind === 'item') put(here().page.items, here().page.items);
+    if (d.kind === 'page') put(findPage(d.id).lesson.pages, WB.lessons.find((l) => l.id === s.lesson).pages);
+    changed(); draw();
+    return;
+  }
+  if (!hasFiles(e)) return;
+  e.preventDefault(); depth = 0; $('drop-hint').hidden = true;
+  if (document.querySelector('dialog[open]')) return;
+  const f = e.dataTransfer.files[0], item = e.dataTransfer.items && e.dataTransfer.items[0];
+  if (!f) return;
+  if (/^image\//.test(f.type)) { const i = openNow(); if (ui.screen === 'page' && i && i.kind === 'picture') setPicture(f, i, here().page); else toast('To add a picture, open a Picture item first.'); return; }
+  const h = item && item.getAsFileSystemHandle ? item.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
+  h.then((handle) => openFile(f, handle && handle.kind === 'file' ? handle : null));
+});
+let depth = 0;
+const onPicture = () => { const i = ui.screen === 'page' && openNow(); return i && i.kind === 'picture'; };
+document.addEventListener('dragenter', (e) => { if (!drag && hasFiles(e)) { depth++; $('drop-hint').textContent = onPicture() ? 'Drop your picture here' : 'Drop your workbook file here'; $('drop-hint').hidden = false; } });
+document.addEventListener('dragleave', (e) => { if (!drag && hasFiles(e) && --depth <= 0) { depth = 0; $('drop-hint').hidden = true; } });
+
+window.addEventListener('hashchange', route);
+window.addEventListener('resize', () => { if (ui.screen === 'page') fitPreview(); if (ui.screen === 'print') fitPair(); });
+
+/* ---- The sample workbook ---- */
+/* Draws fraction bars: [[2, 1], [4, 2]] is one half above two fourths. */
+function bars(list, ink, shade, back) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), h = 92, gapY = 34;
+  c.width = 1000; c.height = list.length * (h + gapY) - gapY + 8;
+  if (back) { g.fillStyle = back; g.fillRect(0, 0, c.width, c.height); }
+  g.lineWidth = 5; g.strokeStyle = ink;
+  list.forEach((b, k) => { const y = 4 + k * (h + gapY), w = 992 / b[0]; for (let i = 0; i < b[0]; i++) { if (i < b[1]) { g.fillStyle = shade; g.fillRect(4 + i * w, y, w, h); } g.strokeRect(4 + i * w, y, w, h); } });
+  return { src: c.toDataURL('image/png'), w: c.width, h: c.height };
+}
+function sampleWorkbook() {
+  const page = (name, items, notes) => ({ id: uid(), name: name, notes: notes || '', items: items });
+  const I = newItem;
+  const wb = newWorkbook('Fractions', 'Grade 4 math', false);
+  wb.art = bars([[2, 1], [4, 2], [8, 4]], '#1C2730', '#D9DCC6', '#FFFFFF');
+  wb.lessons = [
+    { id: uid(), title: 'Equal parts', pages: [
+      page('Warm-up', [I('short', { q: 'Fold a sheet of paper into 4 equal parts. How can you tell the parts are equal?', lines: 3, answer: 'The parts match exactly when they are folded on top of each other.' })], 'Each student needs one sheet of scrap paper. About 5 minutes.'),
+      page('Learn', [
+        I('vocab', { words: [{ w: 'whole', d: 'all of something' }, { w: 'equal parts', d: 'parts that are the same size' }, { w: 'fraction', d: 'a number that names part of a whole' }] }),
+        I('text', { text: 'This bar is one whole. It is split into 4 equal parts, and 3 of them are shaded. We write the shaded part as 3/4.' }),
+        I('picture', Object.assign(bars([[4, 3]], '#111111', '#C9CFCE', '#FFFFFF'), { size: 'l', caption: 'Three fourths, 3/4' }))]),
+      page('Practice', [
+        I('choice', { q: 'A pizza is cut into 8 equal slices. You eat 3 slices. What fraction of the pizza did you eat?', choices: ['3/8', '5/8', '3/5', '8/3'], right: 0 }),
+        I('blank', { text: 'A shape has 6 equal parts and 5 are shaded. The shaded part is [5]/[6].' }),
+        I('match', { pairs: [{ l: '1/2', r: 'one half' }, { l: '1/3', r: 'one third' }, { l: '3/4', r: 'three fourths' }, { l: '2/5', r: 'two fifths' }], order: [2, 0, 3, 1] }),
+        I('draw', { q: 'Draw a rectangle. Split it into 3 equal parts and shade 2/3.', size: 'fill', answer: 'A rectangle with 3 equal parts and 2 of them shaded.' })]),
+      page('Exit ticket', [I('short', { q: 'What does the 4 tell you in the fraction 3/4?', lines: 4, answer: 'The whole is split into 4 equal parts.' })])] },
+    { id: uid(), title: 'Equivalent fractions', pages: [
+      page('Warm-up', [I('blank', { text: 'Half of 8 is [4]. Half of 12 is [6]. Half of 20 is [10].' })]),
+      page('Learn', [
+        I('vocab', { words: [{ w: 'numerator', d: 'the top number, how many parts you have' }, { w: 'denominator', d: 'the bottom number, how many equal parts in all' }, { w: 'equivalent', d: 'naming the same amount' }] }),
+        I('text', { text: 'These bars are the same length. The shaded parts are the same size, so 1/2 and 2/4 are equivalent.' }),
+        I('picture', Object.assign(bars([[2, 1], [4, 2]], '#111111', '#C9CFCE', '#FFFFFF'), { size: 'l', caption: 'Top bar: 1/2. Bottom bar: 2/4.' })),
+        I('example', { q: 'Find a fraction equivalent to 2/3.', steps: 'Multiply the top and bottom by 2.\n(2 × 2)/(3 × 2) = 4/6' })], 'Have fraction strips ready for students who want to compare by hand.'),
+      page('Practice', [
+        I('text', { text: 'Two fractions are equivalent when they name the same amount.' }),
+        I('choice', { q: 'Which fraction is equivalent to 1/2?', choices: ['2/3', '4/8', '1/4', '3/5'], right: 1 }),
+        I('blank', { text: 'Fill in the blank.  3/4 = [6]/8' }),
+        I('draw', { q: 'Draw a picture that shows 2/3 = 4/6.', size: 'fill', answer: 'Two bars of the same length. One has 3 equal parts with 2 shaded. The other has 6 equal parts with 4 shaded.' })]),
+      page('Exit ticket', [
+        I('choice', { q: 'Which fraction is equivalent to 2/5?', choices: ['2/10', '4/10', '5/2', '4/5'], right: 1 }),
+        I('short', { q: 'How do you know?', lines: 4, answer: 'Multiplying the top and bottom of 2/5 by 2 gives 4/10.' })])] },
+    { id: uid(), title: 'Comparing fractions', pages: [
+      page('Learn', [
+        I('text', { text: 'When two fractions have the same bottom number, their parts are the same size. The one with more parts is greater.' }),
+        I('example', { q: 'Which is greater, 3/8 or 5/8?', steps: 'Both are made of eighths, so the parts are the same size.\n5 parts is more than 3 parts.\n5/8 is greater.' })]),
+      page('Practice', [
+        I('table', { q: 'Write <, > or = in the middle box.', head: true, rows: [['First', '<, > or =', 'Second'], ['1/4', '[<]', '3/4'], ['5/6', '[>]', '2/6'], ['1/2', '[=]', '3/6']] }),
+        I('choice', { q: 'Maria read 2/6 of her book. Sam read 4/6 of the same book. Who read more?', choices: ['Maria', 'Sam', 'They read the same amount'], right: 1 })]),
+      page('Exit ticket', [I('short', { q: 'Write two fractions with the same bottom number. Circle the greater one and explain how you know.', lines: 5, answer: 'Answers will vary. The fraction with the greater top number is greater.' })])] }
+  ];
+  return wb;
+}
+
+route();
+})();
+</script>
+</body>
+</html>

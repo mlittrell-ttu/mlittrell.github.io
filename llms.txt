@@ -16,6 +16,7 @@ Teach Apps is also a resource for teachers learning to build their own classroom
 ## Apps
 
 - [Classroom Timer](https://teachapps.org/timer.html): A large countdown timer for the projector. Plan a lesson as timed segments, such as do now, mini-lesson, work time and exit ticket, and the timer moves through them. Includes quick countdowns and lesson templates.
+- [Workbook](https://teachapps.org/workbook.html): Build a printable student workbook from lessons and practice pages, with multiple choice, fill in the blank, matching, vocabulary, drawing boxes and more. The answer key is made automatically. Works offline and nothing is uploaded.
 - [Annotate](https://teachapps.org/annotate.html): Read a PDF together as a class. Students pin comments to spots on the page, reply to each other, and pass the file along. Works offline and nothing is uploaded.
 - [Flashcards](https://teachapps.org/flashcards.html): Make a deck of flashcards and study it. Decks save as files to reuse and share with students or colleagues.
 - [Percentages](https://teachapps.org/percentages.html): Count things into groups and see each group as a fraction, a decimal and a percentage, with the math shown. Useful for teaching part-to-whole relationships and class surveys.
