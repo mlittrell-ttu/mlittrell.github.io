@@ -527,7 +527,7 @@ function readWorkbook(d) {
   const num = (v, lo, hi, or) => { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : or; };
   const one = (v, of) => of.indexOf(v) > -1 ? v : of[0];
   const used = {};
-  const id = (v) => { v = /^[a-z0-9]{1,24}$/.test(v) && !used['_' + v] ? v : uid(); used['_' + v] = 1; return v; };
+  const id = (v) => { v = typeof v === 'string' && /^[a-z0-9]{1,24}$/.test(v) && !used['_' + v] ? v : uid(); used['_' + v] = 1; return v; };
   const pic = (o) => (o && typeof o.src === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/]+=*$/.test(o.src)) ? { src: o.src, w: num(o.w, 1, 6000, 600), h: num(o.h, 1, 6000, 400) } : null;
   const readItem = (i) => {
     if (!i || !Object.prototype.hasOwnProperty.call(KINDS, i.kind)) return null;
