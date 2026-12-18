@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match Make · Teach Apps</title>
+<meta name="description" content="Make a matching game for your class. Sort into groups or match pairs, with words or pictures. Students get one file that works offline.">
+<link rel="canonical" href="https://teachapps.org/match-make.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teach Apps">
+<meta property="og:title" content="Match Make">
+<meta property="og:description" content="Make a matching game for your class. Sort into groups or match pairs, with words or pictures. Students get one file that works offline.">
+<meta property="og:url" content="https://teachapps.org/match-make.html">
+<meta property="og:image" content="https://teachapps.org/images/og-teach-apps.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teach Apps: small apps for your classroom. Free, offline, private.">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  MATCH MAKE
+  One self-contained file. No outside fonts, scripts, images or
+  network requests. Games are saved as files on the teacher's own
+  computer, with a backup draft kept in this browser.
+
+  How this file is put together:
+    1. <style id="css-player">    the look of the game students play
+    2. <style id="css-editor">    the look of the teacher's screens
+    3. <script id="js-player">    plays a game
+    4. <script id="js-starters">  the ready-made games
+    5. <script id="js-editor">    makes a game
+
+  "Download student game" copies parts 1 and 3, adds the teacher's
+  game, and saves that as a new .html file.
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
+<style id="css-player">
+/* 1. DESIGN TOKENS: shared Teach Apps colours and this app's indigo. */
+:root {
+  --paper: #F5F7F6; --surface: #FFFFFF; --surface-2: #EEF2F1;
+  --ink: #1C2730; --ink-2: #4A5862; --rule: #D3DBDA; --field-edge: #85918F;
+  --focus: #1D5FD1;
+  --app: #35419A; --app-bg: #E3E6F6; --app-line: #B4BBE2; --app-dark: #262F73;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+/* Each group keeps its own colour everywhere. */
+.c0 { --c: #B5452F; --cb: #FBE7E3; } .c1 { --c: #1B7680; --cb: #DDF0F0; }
+.c2 { --c: #8A5F0C; --cb: #FBF0D3; } .c3 { --c: #7B4AA3; --cb: #F0E7F7; }
+.c4 { --c: #4A7324; --cb: #E8F1DC; } .capp { --c: var(--app); --cb: var(--app-bg); }
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.5; accent-color: var(--app); }
+#app { min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.75rem); font-weight: 750; letter-spacing: -0.025em; line-height: 1.1; overflow-wrap: anywhere; }
+h2 { font-size: 1.25rem; font-weight: 750; line-height: 1.25; }
+.lede { font-size: 1.1875rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.soft { color: var(--ink-2); }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 24px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--field-edge); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding: 0 10px; }
+.btn-big { min-height: 52px; padding: 0 24px; font-size: 1.0625rem; }
+.btn-huge { min-height: 64px; padding: 0 36px; font-size: 1.25rem; }
+.num { width: 48px; height: 48px; flex: none; border-radius: 14px; background: #FFFFFF; color: var(--c); font-size: 1.625rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+/* 3. HEADER */
+.stripe { height: 4px; flex: none; background: var(--app); }
+.bar { flex: none; border-bottom: 1px solid var(--rule); background: var(--surface); }
+.bar-in { max-width: 1060px; min-height: 68px; margin: 0 auto; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar-id { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+.bar-id .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile { width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--app-bg); color: var(--app); display: inline-flex; align-items: center; justify-content: center; }
+
+/* 4. START SCREEN */
+.gstart { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 40px 24px; text-align: center; }
+.gstart h1 { font-size: clamp(2.25rem, 6vw, 3.75rem); max-width: 18ch; }
+.gstart .lede { font-size: clamp(1.125rem, 2.2vw, 1.375rem); max-width: 48ch; }
+.gchips, .gacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.gchip { display: flex; align-items: center; gap: 10px; padding: 10px 22px 10px 12px; border-radius: 14px; background: var(--cb); color: var(--c); font-size: 1.25rem; font-weight: 750; overflow-wrap: anywhere; text-align: left; }
+.gchip .num { width: 32px; height: 32px; border-radius: 10px; font-size: 1.0625rem; }
+
+/* 5. PLAYING */
+.play { width: 100%; max-width: 1060px; margin: 0 auto; padding: 28px 24px 40px; display: flex; flex-direction: column; gap: 24px; flex: 1; }
+.prog { display: flex; align-items: center; gap: 20px; }
+.prog-l { flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 0.9375rem; font-weight: 600; color: var(--ink-2); }
+.prog-l b { color: var(--ink); }
+.dots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.dots i { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--rule); }
+.dots.many { gap: 1px; }
+.dots i.r { background: var(--app); border-color: var(--app); }
+.dots i.w { background: var(--app-line); border-color: var(--app-line); }
+.dots i.n { background: #FFFFFF; border: 2px solid var(--app); }
+.chip { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 8px 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 0.9375rem; font-weight: 600; }
+.chip svg { color: var(--app); }
+.card { align-self: center; max-width: 100%; min-width: min(340px, 100%); padding: 22px 48px 30px; border: 1px solid var(--rule); border-radius: 24px; background: var(--surface); box-shadow: 0 10px 30px rgba(28,39,48,.10), 0 2px 6px rgba(28,39,48,.06); text-align: center; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; position: relative; z-index: 2; }
+.card.drag { cursor: grabbing; pointer-events: none; box-shadow: 0 18px 40px rgba(28,39,48,.24); }
+.card.snap { transition: transform .18s ease; }
+.card .grip { width: 36px; height: 5px; margin: 0 auto 12px; border-radius: 9px; background: var(--rule); }
+.card .w { display: block; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; overflow-wrap: anywhere; font-size: 3.5rem; }
+.card .w.m { font-size: 2.375rem; } .card .w.l { font-size: 1.625rem; letter-spacing: -0.01em; max-width: 34ch; margin: 0 auto; }
+.card.pic { padding: 12px; }
+.card.pic img { display: block; width: auto; height: auto; max-width: min(440px, 100%); max-height: min(270px, 38vh); min-height: 120px; margin: 0 auto; border-radius: 14px; object-fit: contain; pointer-events: none; }
+.card.pic .w { padding: 10px 12px 4px; font-size: 1.75rem; } .card.pic .w.l { font-size: 1.25rem; }
+.zones { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
+.zone { position: relative; min-height: 200px; padding: 20px 14px; border: 2px dashed var(--c); border-radius: 22px; background: var(--cb); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; min-width: 0; }
+button.zone:hover, .zone.over { border-style: solid; box-shadow: 0 0 0 4px var(--cb), 0 0 0 6px var(--c); }
+.zn { max-width: 100%; font-size: 1.625rem; font-weight: 750; line-height: 1.2; color: var(--c); overflow-wrap: anywhere; }
+.zones[style*="5"] .zn, .zones[style*="4"] .zn { font-size: 1.3125rem; }
+.zn.long { font-size: 1.125rem !important; }
+.zimg { max-width: 100%; max-height: 130px; border-radius: 12px; background: #FFFFFF; }
+.minis { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; }
+.mini { max-width: 100%; padding: 4px 12px; border-radius: 9px; background: #FFFFFF; font-size: 0.9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini.p { padding: 2px; } .mini img { display: block; height: 40px; max-width: 64px; border-radius: 7px; }
+.placed { max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 6px 20px; border: 2px solid var(--c); border-radius: 14px; background: #FFFFFF; font-size: 1.375rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.placed.l { font-size: 1rem; } .placed.p { padding-left: 6px; } .placed img { height: 60px; max-width: 90px; border-radius: 9px; }
+.placed span { min-width: 0; }
+.zones[style*="4"] .placed.p, .zones[style*="5"] .placed.p { flex-direction: column; gap: 4px; padding: 6px 12px 8px; font-size: 1.125rem; }
+.ztag { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 0.875rem; font-weight: 700; }
+.zones.done .zone { min-height: 260px; padding-top: 48px; }
+.zone.ok { border-style: solid; box-shadow: 0 0 0 4px var(--cb); } .zone.ok .ztag { background: var(--c); color: #FFFFFF; }
+.zone.no { border-style: solid; background: #FFFFFF; } .zone.no .num { background: var(--cb); }
+.zone.dim { opacity: .5; }
+.howto { text-align: center; color: var(--ink-2); }
+kbd { font: inherit; font-size: 0.875rem; font-weight: 700; padding: 1px 8px; border: 1px solid var(--field-edge); border-bottom-width: 2px; border-radius: 6px; background: #FFFFFF; color: var(--ink); }
+.fb { display: flex; align-items: center; gap: 20px; padding: 20px 24px; border: 2px solid var(--c); border-radius: 20px; background: var(--surface); }
+.fb > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fb h2 { font-size: 1.5rem; } .fb p { margin-top: 4px; font-size: 1.125rem; color: var(--ink-2); }
+
+/* Play as a class: everything bigger, for a projector. */
+.cls .bar-in, .cls .play { max-width: 1600px; }
+.cls .play { gap: 18px; padding: 20px 40px; justify-content: space-between; }
+.cls .card { border: 0; background: none; box-shadow: none; cursor: default; touch-action: auto; padding: 10px; }
+.cls .card .grip { display: none; }
+.cls .card .w { font-size: clamp(3.5rem, 9vw, 8rem); } .cls .card .w.m { font-size: clamp(2.5rem, 6vw, 5rem); } .cls .card .w.l { font-size: clamp(1.75rem, 3.6vw, 3rem); }
+.cls .card.pic { border: 1px solid var(--rule); background: var(--surface); padding: 12px; box-shadow: 0 10px 30px rgba(28,39,48,.10); }
+.cls .card.pic img { max-width: min(900px, 100%); height: max(200px, calc(100vh - 480px)); max-height: none; } .cls .card.pic .w { font-size: 2.25rem; }
+.cls .card.pic.named img { height: max(180px, calc(100vh - 540px)); }
+/* With a picture on screen, two or three groups sit in short, wide boxes so everything fits. */
+.cls .card.pic ~ .zones:is([style*="2"], [style*="3"]) .zone { flex-direction: row; min-height: 130px; gap: 20px; }
+.cls .card.pic ~ .zones .zn { flex: 0 1 auto; }
+.cls .zones { gap: 24px; } .cls .zn { font-size: 2.25rem !important; } .cls .zn.long { font-size: 1.5rem !important; }
+.cls .num { width: 64px; height: 64px; border-radius: 18px; font-size: 2.25rem; }
+.cls .zone { min-height: 170px; }
+.cls .fb h2 { font-size: 2.125rem; } .cls .fb p { font-size: 1.625rem; }
+.cls .placed { font-size: 1.75rem; } .cls .placed img { height: 90px; max-width: 140px; }
+.cls .gstart .num, .fingers { display: flex; }
+.prompt { align-self: center; display: flex; align-items: center; gap: 14px; padding: 10px 24px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 1.375rem; font-weight: 600; }
+.prompt svg { color: var(--app); }
+.fingers { gap: 6px; } .fingers i { width: 13px; height: 36px; border-radius: 7px; background: var(--c); }
+.cscore { font-size: 1.25rem; }
+
+/* 6. PAIRS */
+.msg { min-height: 94px; display: flex; flex-direction: column; justify-content: center; }
+.tip { padding: 14px 22px; border: 2px solid transparent; border-radius: 16px; background: var(--app-bg); font-size: 1.125rem; text-align: center; overflow-wrap: anywhere; }
+.tip.miss { border-color: #B5452F; background: var(--surface); }
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 88px minmax(0, 1fr); gap: 12px 0; }
+.board .hd { text-align: center; font-size: 1.0625rem; font-weight: 700; color: var(--ink-2); overflow-wrap: anywhere; }
+.line { align-self: center; height: 3px; } .line.on { background: var(--app); }
+.pc { min-height: 70px; min-width: 0; padding: 6px 14px; border: 1px solid var(--field-edge); border-radius: 16px; background: var(--surface); display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 1.3125rem; font-weight: 700; line-height: 1.25; }
+.pc span { min-width: 0; overflow-wrap: anywhere; } .pc.long { font-size: 1.0625rem; font-weight: 600; }
+.pc.p { padding: 6px 12px 6px 8px; } .pc.p.named { justify-content: flex-start; }
+.pc img { display: block; height: 78px; max-width: 116px; object-fit: contain; border-radius: 10px; background: #FFFFFF; } .pc.p:not(.named) img { height: 110px; max-width: 100%; }
+button.pc:hover { border-color: var(--app); background: var(--app-bg); }
+.pc.sel, button.pc.sel:hover { border: 3px solid var(--app); background: var(--app-bg); color: var(--app-dark); }
+.pc.miss, button.pc.miss:hover { border: 2px dashed #B5452F; background: #FBE7E3; }
+.pc.new { border: 2px solid var(--app); background: var(--app-bg); color: var(--app-dark); }
+.pc.gone { border-color: transparent; background: var(--surface-2); color: var(--ink-2); }
+
+/* 7. RESULTS */
+.res { width: 100%; max-width: 1060px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px; }
+.res h1 { font-size: 2.5rem; margin-bottom: 10px; }
+.res-g { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+.score { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.ring { width: 170px; height: 170px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ring div { width: 136px; height: 136px; border-radius: 50%; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 600; color: var(--ink-2); }
+.ring b { font-size: 3rem; font-weight: 800; line-height: 1; color: var(--ink); }
+.by { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; }
+.by div { min-width: 0; padding: 12px 6px; border-radius: 14px; background: var(--cb); display: flex; flex-direction: column; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); overflow-wrap: anywhere; }
+.by b { font-size: 1.375rem; color: var(--c); }
+.score .btn { width: 100%; }
+.rlist { margin-top: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.rlist li { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; }
+.rlist li.miss { grid-column: 1 / -1; border-color: #E9BDB4; background: #FDF3F1; }
+.rlist.one { grid-template-columns: minmax(0, 1fr); }
+.mk { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--app); color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.miss .mk { border: 2px solid #B5452F; background: #FFFFFF; color: #B5452F; }
+.rlist img { height: 44px; max-width: 64px; border-radius: 8px; flex: none; }
+.rlist .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rlist .tx b { display: block; font-size: 1.0625rem; line-height: 1.3; } .rlist .tx span { font-size: 0.9375rem; color: var(--ink-2); }
+.pill { max-width: 45%; padding: 3px 12px; border-radius: 999px; background: var(--cb); color: var(--c); font-size: 0.875rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 8. SMALL SCREENS */
+@media (max-width: 860px) {
+  .res-g { grid-template-columns: minmax(0, 1fr); }
+  .score .btn { max-width: 340px; }
+}
+@media (max-width: 700px) {
+  .bar-in { padding: 8px 16px; min-height: 56px; }
+  .play { padding: 18px 16px 28px; gap: 16px; }
+  .chip { display: none; }
+  .card { width: 100%; padding: 28px 16px; touch-action: auto; } .card .grip { display: none; } .card .w { font-size: 2.75rem; }
+  .card.pic { width: auto; align-self: center; padding: 10px; } .card.pic img { max-height: 34vh; }
+  .zones, .cls .zones { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .zone, .zones.done .zone, .cls .zone { min-height: 74px; padding: 10px 16px; flex-direction: row; justify-content: flex-start; gap: 14px; border-radius: 18px; text-align: left; }
+  .zn, .cls .zn { flex: 1; font-size: 1.375rem !important; }
+  .num, .cls .num { width: 42px; height: 42px; font-size: 1.375rem; }
+  .ztag { position: static; order: 3; } .minis, .fingers { display: none; }
+  .placed, .cls .placed { order: 2; max-width: 45%; padding: 4px 12px; font-size: 1rem; } .placed img, .cls .placed img { height: 40px; } .placed.p span { display: none; } .placed.p { padding: 3px; }
+  .zone.ok .ztag { display: none; } .zimg { max-height: 60px; max-width: 80px; order: -1; }
+  .fb { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px; } .fb h2, .cls .fb h2 { font-size: 1.375rem; }
+  .howto .k { display: none; }
+  .prompt { font-size: 1.0625rem; border-radius: 18px; text-align: center; }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .line, .board .hx { display: none; }
+  .pc { min-height: 76px; padding: 6px 8px; font-size: 1.0625rem; gap: 8px; } .pc.p { padding: 6px; } .pc.p.named { flex-direction: column; justify-content: center; text-align: center; gap: 4px; }
+  .pc img { height: 64px; max-width: 100%; }
+  .rlist { grid-template-columns: minmax(0, 1fr); }
+  .res h1 { font-size: 2rem; } .res { padding: 24px 16px 40px; } .panel { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<style id="css-editor">
+/* Only the teacher's screens use these styles. */
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo i:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; } .logo i:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo i:nth-child(3) { background: #E2AB4C; border-radius: 3px; } .logo i:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.vr { width: 1px; height: 24px; background: var(--rule); }
+.wide .bar-in, .wrap.w { max-width: 1180px; }
+.bar-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.priv { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); } .priv svg { color: var(--app); }
+.wrap { width: 100%; max-width: 1060px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 24px; }
+.wrap.t { padding-top: 24px; gap: 18px; }
+.head { display: flex; flex-direction: column; gap: 10px; } .head h1.s { font-size: 2.25rem; }
+.btn.off, .btn.off:hover { background: var(--surface-2); border-color: var(--rule); color: var(--ink-2); }
+.btn-white { border-color: #FFFFFF; color: var(--app); } .btn-white:hover { background: var(--app-bg); }
+.ib { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; }
+.ib:hover { background: rgba(28,39,48,.08); color: var(--ink); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .two.top { align-items: start; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row > .g { flex: 1 1 260px; min-width: 0; }
+.warn { color: #8A5F0C; font-weight: 600; }
+
+/* First screen */
+.draft { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-radius: 16px; background: var(--app-bg); } .draft > svg { color: var(--app); } .draft .g { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.drafts { display: flex; flex-direction: column; gap: 8px; }
+.kind { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; } .kind h2 { margin-top: 6px; font-size: 1.375rem; }
+.kind .tile { width: 48px; height: 48px; border-radius: 14px; } .kind .eg { margin-bottom: 8px; font-size: 0.9375rem; font-weight: 600; color: var(--app); }
+.ready { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ready li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
+.ready .tile { width: 40px; height: 40px; border-radius: 12px; } .ready .g { flex: 1 1 170px; display: flex; flex-direction: column; } .ready .g span { font-size: 0.875rem; color: var(--ink-2); }
+
+/* Fields */
+.f { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); min-width: 0; }
+.in { width: 100%; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--field-edge); border-radius: 12px; background: #FFFFFF; color: var(--ink); font-size: 1rem; font-weight: 400; }
+.in.b { font-weight: 700; } .in::placeholder, .bare::placeholder, textarea::placeholder { color: #5B6872; opacity: 1; }
+.in.need { border: 2px solid #8A5F0C; }
+.bare { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); }
+.meta { display: grid; grid-template-columns: 1fr 1.8fr; gap: 16px; }
+.ck { display: flex; align-items: flex-start; gap: 12px; } .ck input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; }
+.ck.box { padding: 10px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); }
+
+/* Sorting editor */
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.col { min-width: 0; padding: 14px; border: 2px solid transparent; border-radius: 20px; background: var(--cb); display: flex; flex-direction: column; gap: 10px; }
+.col.over, .drop.over { border-color: var(--c, var(--app)); border-style: dashed; }
+.col-h { display: flex; align-items: center; gap: 10px; } .col-h .num { width: 32px; height: 32px; border-radius: 10px; font-size: 1.0625rem; } .col-h .in { border-color: transparent; font-size: 1.125rem; font-weight: 750; color: var(--c); }
+.col ul { display: flex; flex-direction: column; gap: 8px; } .col ul:empty { display: none; }
+.it { display: flex; align-items: center; gap: 12px; padding: 6px 4px 8px 10px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; } .it .g { flex: 1; min-width: 0; }
+.it .l1 { display: flex; align-items: center; } .it .nm { flex: 1; height: 40px; font-size: 1.0625rem; font-weight: 700; } .it .wy { display: block; width: 95%; min-height: 26px; field-sizing: content; resize: none; line-height: 1.35; font-size: 0.9375rem; color: var(--ink-2); }
+.th { width: 68px; height: 51px; flex: none; padding: 0; border: 2px dashed var(--app-line); border-radius: 10px; background: #FFFFFF; color: var(--app); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.th.has { border: 1px solid var(--rule); background: var(--surface-2); } .th img { width: 100%; height: 100%; object-fit: contain; } .th:hover, .th.over { border-color: var(--app); background: var(--app-bg); }
+.add { display: flex; align-items: center; padding: 4px 4px 4px 14px; border: 2px dashed var(--c); border-radius: 14px; background: #FFFFFF; } .add .bare { flex: 1; height: 44px; }
+.addp { min-height: 44px; border: 0; border-radius: 14px; background: #FFFFFF; color: var(--c); font-size: 0.9375rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; } .addp:hover { text-decoration: underline; }
+.cnt { padding-left: 4px; font-size: 0.875rem; font-weight: 600; color: var(--c); }
+
+/* Pairs editor */
+.pr { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px minmax(0, 1fr) minmax(0, 1.1fr) 44px; gap: 10px; align-items: center; }
+.pr .ln { height: 2px; background: var(--app-line); } .pr .no { text-align: center; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.prs { display: flex; flex-direction: column; gap: 8px; } .prs li { padding: 8px 8px 8px 12px; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; }
+.prh { padding: 0 9px 0 13px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); } .prh .in { border-color: transparent; background: var(--app-bg); color: var(--app); font-weight: 750; }
+.cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dash { min-height: 48px; border: 2px dashed var(--app-line); border-radius: 14px; background: transparent; color: var(--app); font-size: 0.9375rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; } .dash:hover { background: var(--app-bg); }
+
+/* Paste a list, add pictures, share */
+textarea.ta { width: 100%; min-height: 320px; flex: 1; padding: 14px 18px; border: 1px solid var(--field-edge); border-radius: 14px; background: #FFFFFF; font: 1rem/1.8 ui-monospace, Consolas, Menlo, monospace; resize: vertical; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.tw { overflow-x: auto; } table { width: 100%; border-collapse: collapse; } th, td { padding: 10px; border-bottom: 1px solid var(--rule); text-align: left; overflow-wrap: anywhere; } th { font-size: 0.875rem; color: var(--ink-2); border-color: var(--field-edge); } td:first-child { font-weight: 700; } tr.bad td { background: #FFF6DF; }
+td .pill { display: inline-block; max-width: 160px; vertical-align: middle; } td select { height: 44px; max-width: 180px; padding: 0 8px; border: 2px solid #8A5F0C; border-radius: 12px; background: #FFFFFF; font-weight: 600; } td .in { height: 40px; }
+.drop { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 18px 24px; border: 2px dashed var(--app-line); border-radius: 20px; background: #FFFFFF; } .drop .tile { width: 48px; height: 48px; border-radius: 14px; } .drop .g { flex: 1 1 240px; }
+.drop.over { border-color: var(--app); background: var(--app-bg); }
+.pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; } .pics li { border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; overflow: hidden; }
+.pics img { display: block; width: 100%; height: 180px; object-fit: contain; background: var(--surface-2); } .pics .b { padding: 14px; } .pics .fr { display: flex; align-items: center; min-height: 44px; font-size: 0.875rem; color: var(--ink-2); } .pics .fr span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .pics .fr .warn { color: #8A5F0C; }
+.foot { position: sticky; bottom: 0; padding: 14px 0; border-top: 1px solid var(--rule); background: var(--paper); z-index: 3; }
+.opts .ck { padding: 16px 0; border-bottom: 1px solid var(--rule); font-size: 1.0625rem; } .opts .ck .soft { display: block; font-size: 0.9375rem; }
+.opts .rd { display: flex; align-items: center; gap: 16px; padding: 16px 0 18px; font-size: 1.0625rem; font-weight: 700; } .opts .rd span { flex: 1; } .opts select { height: 44px; min-width: 120px; padding: 0 12px; border: 1px solid var(--field-edge); border-radius: 12px; background: #FFFFFF; font-size: 1rem; }
+.send { display: flex; flex-direction: column; gap: 16px; padding: 24px; border-radius: 20px; background: var(--app); color: #FFFFFF; } .send :focus-visible { outline-color: #FFFFFF; } .send ol { padding-left: 22px; line-height: 1.7; }
+.send .fl { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #FFFFFF; color: var(--ink); overflow-wrap: anywhere; } .send .fl .tile { width: 44px; height: 44px; border-radius: 12px; } .send .fl span span { display: block; font-size: 0.9375rem; color: var(--ink-2); } .send .fl > span { min-width: 0; }
+.send .own { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--app-dark); } .send .own > span { flex: 1 1 190px; } .send .own span span { display: block; font-size: 0.9375rem; }
+
+/* Messages */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(640px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-radius: 16px; background: #1C2730; color: #FFFFFF; font-weight: 600; box-shadow: 0 10px 30px rgba(28,39,48,.3); }
+.toast button { min-height: 36px; padding: 0 12px; border: 1px solid #8FA0AC; border-radius: 999px; background: transparent; font-weight: 700; white-space: nowrap; } .toast :focus-visible { outline-color: #9DBDF7; }
+dialog { width: min(480px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 20px; background: #FFFFFF; color: var(--ink); box-shadow: 0 20px 60px rgba(28,39,48,.35); } dialog::backdrop { background: rgba(28,39,48,.45); }
+dialog h2 { margin-bottom: 8px; } dialog .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; } dialog ul.why { margin-top: 10px; padding-left: 20px; list-style: disc; } dialog .now { display: block; max-width: 100%; max-height: 220px; margin: 12px auto; border-radius: 12px; }
+dialog .drop { margin-top: 12px; padding: 16px; } dialog p + p { margin-top: 10px; }
+
+@media (max-width: 860px) {
+  .meta, .two, .ready { grid-template-columns: minmax(0, 1fr); }
+  .prh { display: none; } .pr { grid-template-columns: 24px minmax(0, 1fr) 44px; } .pr .ln { display: none; } .pr .cell, .pr .wh { grid-column: 2; } .pr .no { grid-row: 1; } .pr .rm { grid-column: 3; grid-row: 1; }
+  .wrap { padding: 24px 16px 48px; }
+}
+.bar-id.me { min-width: max-content; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="ask" aria-labelledby="ask-h"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="file-in" hidden>
+<script id="js-player">
+/* =================================================================
+   PLAYER: plays one game. The student file holds only this script,
+   its styles and the game itself.
+
+   A game is the same plain object that gets saved in the .json file:
+     type 'sort':  groups ['Solid', ...], items [{ name, group, why, picture }]
+     type 'pairs': sides ['State', 'Capital'],
+                   pairs [{ left: { name, picture }, right: { ... }, why }]
+   ================================================================= */
+const MM = (() => {
+  'use strict';
+  const ICONS = {
+    app: '<rect x="3" y="3.5" width="8" height="8" rx="2"/><circle cx="17" cy="17" r="4"/><path d="M11 7.5h2.5A3.5 3.5 0 0 1 17 11v2"/>',
+    sort: '<rect x="8" y="3" width="8" height="5" rx="1.5"/><path d="M3 12v7a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-7M16 12v7a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-7M12 11v7M9.5 15.5L12 18l2.5-2.5"/>',
+    pairs: '<rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="15" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><rect x="15" y="14" width="6" height="6" rx="1.5"/><path d="M9 7h6M9 17h6"/>',
+    play: '<path d="M7 4.5v15l12-7.5z"/>', cls: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    next: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    again: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
+    hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3 15a1.5 1.5 0 0 1 2.4-1.8L8 15.5"/>',
+    lock: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', save: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', plus: '<path d="M12 5v14M5 12h14"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    paste: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6"/>', swap: '<path d="M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4"/>',
+    img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 17.5l5-5 4 4 2.5-2.5 4.5 4.5"/>', file: '<path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/>'
+  };
+  const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const low = (s) => String(s || '').trim().toLowerCase();
+  const size = (s) => s.length > 34 ? ' l' : s.length > 14 ? ' m' : '';
+  const quote = (s) => /\s|[.!?]$/.test(s) ? `“${esc(s)}”` : esc(s);       // long items read better in quotes
+  const list = (a, w) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1];
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const groupOf = (g, it) => typeof it.group === 'number' ? it.group - 1 : g.groups.findIndex((n) => low(n) === low(it.group));
+
+  /* Pick the items for one round, taking turns between the groups. */
+  function pickRound(game, items, groupAt) {
+    const n = game.round > 0 ? Math.min(game.round, items.length) : items.length;
+    if (game.shuffle === false) return items.slice(0, n);
+    if (n === items.length || !groupAt) return shuffle(items).slice(0, n);
+    const piles = new Map();
+    shuffle(items).forEach((it) => { const k = groupAt(it); if (!piles.has(k)) piles.set(k, []); piles.get(k).push(it); });
+    const out = [], ps = shuffle([...piles.values()]);
+    while (out.length < n) ps.forEach((p) => { if (p.length && out.length < n) out.push(p.pop()); });
+    return shuffle(out);
+  }
+
+  /* Draws the game inside root. exit, if given, is { label, go } for the way back to the editor. */
+  function play(root, game, exit) {
+    const sort = game.type === 'sort', all = sort ? game.items : game.pairs;
+    const showWhy = game.showWhy !== false;
+    let S = null, onKey = null, dead = false;
+    const $ = (q) => root.querySelector(q);
+    const draw = (html, cls) => { root.className = cls || ''; root.innerHTML = html + '<div class="sr-only" role="status" id="say"></div>'; };
+    const say = (t) => setTimeout(() => { const e = $('#say'); if (e) e.textContent = t; }, 60);
+    const bar = (right) => `<div class="stripe"></div><header class="bar"><div class="bar-in"><div class="bar-id"><span class="tile">${ic('app')}</span><span class="t">${esc(game.name)}</span></div>${right}</div></header>`;
+    const endBtn = `<button class="btn btn-quiet" data-do="end">${ic('x')}End game</button>`;
+    const img = (o) => `<img src="${esc(o.picture)}" alt="${esc(o.name)}" draggable="false">`;
+    const named = (o) => !o.picture || game.showNames;
+
+    function start() {
+      S = null; onKey = null;
+      const n = game.round > 0 ? Math.min(game.round, all.length) : all.length;
+      draw(bar(exit ? `<button class="btn btn-quiet" data-do="exit">${ic('back')}${esc(exit.label)}</button>` : '') +
+        `<main class="gstart"><h1>${esc(game.name)}</h1>${game.directions ? `<p class="lede">${esc(game.directions)}</p>` : ''}
+        ${sort ? `<div class="gchips">${game.groups.map((g, i) => `<span class="gchip c${i}"><span class="num">${i + 1}</span>${esc(g)}</span>`).join('')}</div>` : ''}
+        <div class="gacts"><button class="btn btn-primary btn-huge" data-do="solo">${ic('play', 20)}Play</button><button class="btn btn-huge" data-do="class">${ic('cls', 22)}Play as a class</button></div>
+        <p class="soft">${sort ? count(n, 'item', 'items') : count(n, 'pair', 'pairs')}</p></main>`);
+    }
+    function begin(mode, only) {
+      const src = only || pickRound(game, all, sort ? (it) => groupOf(game, it) : null);
+      S = { mode, res: [], i: 0, done: false };
+      if (sort || mode === 'class') { S.qs = src.map(sort ? sortQ : pairQ); ask(); }
+      else beginPairs(only ? shuffle(src) : src);
+    }
+
+    /* ---- One question at a time: sorting, and pairs as a class ---- */
+    const sortQ = (it) => ({ src: it, it, why: it.why, ans: groupOf(game, it), zones: game.groups.map((name) => ({ name })) });
+    const same = (a, b) => low(a.name) === low(b.name) && (a.picture || '') === (b.picture || '');
+    function pairQ(p) {
+      const others = [];
+      const right = new Set([p.right, ...all.filter((q) => same(q.left, p.left)).map((q) => q.right)]);
+      shuffle(all).forEach((q) => { if (others.length < 3 && ![...right].some((r) => same(r, q.right)) && !others.some((o) => same(o, q.right))) others.push(q.right); });
+      const zones = shuffle([p.right, ...others]);
+      return { src: p, it: p.left, why: p.why, ans: zones.indexOf(p.right), zones };
+    }
+    function ask() {
+      const q = S.qs[S.i], cl = S.mode === 'class', n = S.qs.length, done = S.done, right = S.res.filter((r) => r.ok).length;
+      const marks = S.qs.map((_, i) => `<i class="${S.res[i] ? (S.res[i].ok ? 'r' : 'w') : i === S.i ? 'n' : ''}"></i>`).join('');
+      const top = cl ? `<span class="cscore">Class score: <b>${right} of ${S.res.length}</b></span>` : '';
+      const words = q.zones.map((_, i) => i + 1);
+      let mid;
+      if (done) {
+        const z = q.zones[q.ans], ok = S.pick === q.ans;
+        mid = `<div class="fb c${q.ans}"><div><h2>${ok ? 'Yes!' : 'Not quite.'} ${quote(q.it.name)} goes ${sort ? 'in' : 'with'} ${esc(z.name)}.</h2>${showWhy && q.why ? `<p>${esc(q.why)}</p>` : ''}</div>
+          <button class="btn btn-primary btn-big" data-do="next">${S.i + 1 < n ? 'Next ' + (sort ? 'item' : 'one') : 'See results'}${ic('next')}</button></div>`;
+      } else {
+        const p = q.it.picture;
+        mid = (cl ? `<p class="prompt">${ic('hand', 26)}Talk with a partner, then hold up ${list(words, 'or')} fingers</p>` : '') +
+          `<div class="card${p ? ' pic' + (game.showNames ? ' named' : '') : ''}" id="card" tabindex="-1">${p ? img(q.it) : '<div class="grip"></div>'}${named(q.it) ? `<strong class="w${size(q.it.name)}">${esc(q.it.name)}</strong>` : ''}</div>`;
+      }
+      const zones = q.zones.map((z, i) => {
+        let st = '', inner = '';
+        if (done) {
+          st = i === q.ans ? ' ok' : i === S.pick ? ' no' : ' dim';
+          if (i === q.ans) inner = `<span class="placed${size(q.it.name) ? ' l' : ''}${q.it.picture ? ' p' : ''}">${q.it.picture ? img(q.it) : ''}<span>${esc(q.it.name)}</span></span>`;
+          if (st !== ' dim') inner += `<span class="ztag">${i === q.ans ? ic('check', 14) + (S.pick === i ? 'Yes!' : 'Goes here') : cl ? 'Class answer' : 'Your answer'}</span>`;
+        } else if (cl) inner = `<span class="fingers" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</span>`;
+        if (sort && !cl) {
+          const in_ = S.res.slice(0, done ? -1 : undefined).filter((r) => r.q.ans === i).map((r) => r.q.it), more = in_.length - 3;
+          if (in_.length) inner += `<span class="minis" aria-hidden="true">${in_.slice(-3).map((o) => `<span class="mini${o.picture ? ' p' : ''}">${o.picture ? img(o) : esc(o.name)}</span>`).join('')}${more > 0 ? `<span class="mini">+${more}</span>` : ''}</span>`;
+        }
+        const face = `<span class="num">${i + 1}</span>${z.picture ? `<img class="zimg" src="${esc(z.picture)}" alt="${esc(z.name)}" draggable="false">` : ''}${!z.picture || game.showNames || done ? `<strong class="zn${z.name.length > 22 ? ' long' : ''}">${esc(z.name)}</strong>` : ''}${inner}`;
+        return done ? `<div class="zone c${i}${st}">${face}</div>` : `<button class="zone c${i}" data-zone="${i}">${face}</button>`;
+      }).join('');
+      const keys = words.map((k) => `<kbd>${k}</kbd>`).join(' ');
+      draw(bar(top + endBtn) + `<main class="play"><div class="prog"><div class="prog-l"><span>${sort ? 'Item' : 'Question'} <b>${S.i + 1}</b> of ${n}</span><div class="dots${n > 40 ? ' many' : ''}" aria-hidden="true">${marks}</div></div>${cl ? '' : `<span class="chip">${ic('check', 16)}${right} right</span>`}</div>
+        ${mid}<div class="zones${done ? ' done' : ''}" style="--n:${q.zones.length}">${zones}</div>
+        ${done ? '' : cl ? `<p class="howto">Tap the answer most of the class showed<span class="k">, or press ${keys}</span></p>` : `<p class="howto"><span class="k">Drag the ${q.it.picture ? 'picture' : 'card'} into a group, tap a group, or press ${keys}</span></p>`}</main>`, cl ? 'cls' : '');
+      onKey = (e) => { const k = +e.key; if (!S.done && k >= 1 && k <= q.zones.length) { e.preventDefault(); answer(k - 1); } };
+      if (done) $('[data-do="next"]').focus({ preventScroll: true });
+      else { const c = $('#card'); c.focus({ preventScroll: true }); say(q.it.name); if (!cl) dragging(c); }
+      window.scrollTo(0, 0);
+    }
+    function answer(i) {
+      const q = S.qs[S.i], ok = i === q.ans;
+      S.pick = i; S.done = true;
+      S.res.push({ q, src: q.src, ok, it: q.it, why: q.why, to: q.zones[q.ans], c: sort ? q.ans : 'app' });
+      ask();
+      say(`${ok ? 'Yes!' : 'Not quite.'} ${q.it.name} goes ${sort ? 'in' : 'with'} ${q.zones[q.ans].name}. ${showWhy && q.why ? q.why : ''}`);
+    }
+    function dragging(card) {
+      let from = null, over = null;
+      const zoneAt = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest('[data-zone]'); };
+      const hi = (z) => { if (over !== z) { if (over) over.classList.remove('over'); over = z; if (z) z.classList.add('over'); } };
+      card.addEventListener('pointerdown', (e) => {
+        if (e.button || window.innerWidth <= 700) return;
+        from = { x: e.clientX, y: e.clientY }; card.classList.remove('snap');
+        try { card.setPointerCapture(e.pointerId); } catch (x) { /* not needed */ }
+      });
+      card.addEventListener('pointermove', (e) => {
+        if (!from) return;
+        card.classList.add('drag');
+        card.style.transform = `translate(${e.clientX - from.x}px, ${e.clientY - from.y}px)`;
+        hi(zoneAt(e));
+      });
+      const stop = (e, drop) => {
+        if (!from) return;
+        const z = drop && zoneAt(e); from = null; hi(null);
+        if (z) { answer(+z.dataset.zone); return; }
+        card.classList.remove('drag'); card.classList.add('snap'); card.style.transform = '';
+      };
+      card.addEventListener('pointerup', (e) => stop(e, true));
+      card.addEventListener('pointercancel', (e) => stop(e, false));
+    }
+
+    /* ---- Matching pairs on your own: a few pairs at a time ---- */
+    function beginPairs(src) {
+      const pages = Math.ceil(src.length / 5) || 1, per = Math.floor(src.length / pages), extra = src.length % pages;
+      S.pages = []; let at = 0;
+      for (let i = 0; i < pages; i++) { const n = per + (i < extra ? 1 : 0); S.pages.push(src.slice(at, at + n)); at += n; }
+      S.total = src.length; S.pg = 0; dealPage();
+    }
+    function dealPage() {
+      const ps = S.pages[S.pg], ids = ps.map((_, i) => i);
+      let r = shuffle(ids);
+      for (let t = 0; t < 9 && ps.length > 2 && r.some((v, i) => v === i); t++) r = shuffle(ids);
+      S.left = ids; S.right = r; S.joined = []; S.sel = null; S.bad = null; S.last = null; S.missed = new Set();
+      board();
+    }
+    function pairCard(side, id, st) {
+      const o = S.pages[S.pg][id][side], cls = ['pc', st, o.picture ? 'p' : '', o.picture && named(o) ? 'named' : '', !o.picture && o.name.length > 26 ? 'long' : ''].join(' ');
+      const face = (o.picture ? img(o) : '') + (named(o) ? `<span>${esc(o.name)}</span>` : '');
+      return st === 'gone' || st === 'new' ? `<div class="${cls}">${face}</div>` : `<button class="${cls}" data-side="${side}" data-id="${id}" aria-pressed="${st === 'sel'}">${face}</button>`;
+    }
+    function board(focus) {
+      const ps = S.pages[S.pg], n = S.res.length, right = S.res.filter((r) => r.ok).length;
+      const full = S.joined.length === ps.length, last = S.pg + 1 === S.pages.length;
+      const st = (side, id) => S.sel && S.sel.side === side && S.sel.id === id ? 'sel' : S.bad && S.bad.side === side && S.bad.id === id ? 'miss' : '';
+      let rows = S.joined.map((j) => { const s = S.last === j ? 'new' : 'gone'; return pairCard('left', j.l, s) + '<span class="line on"></span>' + pairCard('right', j.r, s); }).join('');
+      const ls = S.left.filter((i) => !S.joined.some((j) => j.l === i)), rs = S.right.filter((i) => !S.joined.some((j) => j.r === i));
+      ls.forEach((l, i) => { rows += pairCard('left', l, st('left', l)) + '<span class="line"></span>' + pairCard('right', rs[i], st('right', rs[i])); });
+      const name = (x) => quote(ps[x.id][x.side].name);
+      let msg;
+      if (S.last) {
+        const l = ps[S.last.l], why = showWhy && l.why;
+        msg = `<div class="fb capp"><div><h2>Yes! ${quote(l.left.name)} goes with ${quote(l.right.name)}.</h2>${why ? `<p>${esc(why)}</p>` : ''}</div>${full ? `<button class="btn btn-primary btn-big" data-do="page">${last ? 'See results' : 'Next pairs'}${ic('next')}</button>` : ''}</div>`;
+      } else if (S.bad) msg = `<p class="tip miss"><b>Not quite.</b> ${name(S.bad)} doesn’t go with ${name(S.sel)}. Try another one.</p>`;
+      else if (S.sel) msg = `<p class="tip"><b>${esc(ps[S.sel.id][S.sel.side].name)}</b> is picked. Now tap its match.</p>`;
+      else msg = `<p class="tip">Tap a card, then tap its match.</p>`;
+      const marks = Array.from({ length: S.total }, (_, i) => `<i class="${S.res[i] ? (S.res[i].ok ? 'r' : 'w') : ''}"></i>`).join('');
+      const y = window.scrollY;
+      draw(bar(endBtn) + `<main class="play"><div class="prog"><div class="prog-l"><span><b>${n}</b> of ${S.total} matched</span><div class="dots${S.total > 40 ? ' many' : ''}" aria-hidden="true">${marks}</div></div><span class="chip">${ic('check', 16)}${right} on the first try</span></div>
+        <div class="msg">${msg}</div><div class="board"><span class="hd">${esc((game.sides || [])[0])}</span><span class="hx"></span><span class="hd">${esc((game.sides || [])[1])}</span>${rows}</div></main>`);
+      window.scrollTo(0, full || !focus ? 0 : y);
+      onKey = (e) => { if (e.key === 'Escape' && S.sel) { S.sel = S.bad = null; board(true); } };
+      say($('.msg').innerText.replace(/(See results|Next pairs)\s*$/, ''));
+      const f = full ? $('[data-do="page"]') : focus && focus.side ? $(`[data-side="${focus.side}"][data-id="${focus.id}"]`) : $('.pc[data-side]');
+      if (f && focus) f.focus({ preventScroll: true });
+    }
+    function tap(side, id) {
+      const ps = S.pages[S.pg]; S.last = null; S.bad = null;
+      if (!S.sel || S.sel.side === side) { S.sel = S.sel && S.sel.id === id && S.sel.side === side ? null : { side, id }; board({ side, id }); return; }
+      const l = side === 'left' ? id : S.sel.id, r = side === 'right' ? id : S.sel.id;
+      /* Two cards can say the same thing (two animals that live in a forest),
+         so look for any open pair that says what these two cards say. */
+      const open = (i) => !S.joined.some((j) => j.l === i);
+      const k = l === r ? l : ps.findIndex((p, i) => open(i) && same(p.left, ps[l].left) && same(p.right, ps[r].right));
+      if (k < 0) { S.missed.add(S.sel.side === 'left' ? l : r); S.bad = { side, id }; board({ side, id }); return; }
+      const trade = (a, x, y) => { const p = a.indexOf(x), q = a.indexOf(y); [a[p], a[q]] = [a[q], a[p]]; };
+      trade(S.left, l, k); trade(S.right, r, k);
+      S.last = { l: k, r: k }; S.joined.push(S.last); S.sel = null;
+      S.res.push({ src: ps[k], ok: !S.missed.has(l) && !S.missed.has(k), it: ps[k].left, why: ps[k].why, to: ps[k].right, c: 'app' });
+      board({});
+    }
+
+    /* ---- Results ---- */
+    function results() {
+      onKey = null;
+      const R = S.res, n = R.length, ok = R.filter((r) => r.ok).length, miss = R.filter((r) => !r.ok), cl = S.mode === 'class';
+      const who = cl ? 'The class' : 'You', pct = n ? ok / n * 100 : 0;
+      const head = !miss.length ? 'Perfect!' : pct >= 60 ? 'Nice work!' : 'Good practice!';
+      const by = sort ? game.groups.map((g, i) => { const t = R.filter((r) => r.q.ans === i); return t.length ? `<div class="c${i}"><b>${t.filter((r) => r.ok).length} of ${t.length}</b>${esc(g)}</div>` : ''; }).join('') : '';
+      const li = (r) => `<li class="${r.ok ? '' : 'miss'}"><span class="mk">${ic(r.ok ? 'check' : 'x', 14)}<span class="sr-only">${r.ok ? 'Right' : 'Missed'}</span></span>${r.it.picture ? img(r.it) : ''}<span class="tx"><b>${esc(r.it.name)}</b>${showWhy && !r.ok && r.why ? `<span>${esc(r.why)}</span>` : ''}</span>${!sort && r.to.picture ? img(r.to) : ''}<span class="pill c${r.c}" title="${esc(r.to.name)}">${esc(r.to.name)}</span></li>`;
+      const prac = miss.length && game.practice !== false;
+      draw(bar(`<button class="btn btn-quiet" data-do="start">${ic('back')}Back to start</button>`) + `<main class="res"><div><h1 tabindex="-1" id="rh">${head}</h1><p class="lede">${who} got ${ok} of ${n} on the first try.${miss.length ? ` ${miss.length === 1 ? 'One' : miss.length} to look at again.` : ''}</p></div>
+        <div class="res-g"><section class="panel score"><div class="ring" style="background:conic-gradient(var(--app) 0 ${pct}%, var(--app-bg) ${pct}% 100%)"><div><b>${ok}</b>out of ${n}</div></div>${by ? `<div class="by">${by}</div>` : ''}
+        ${prac ? `<button class="btn btn-primary btn-big" data-do="practice">${ic('again')}Practice the ${miss.length === 1 ? 'one' : miss.length} ${cl ? 'we' : 'you'} missed</button>` : ''}<button class="btn btn-big${prac ? '' : ' btn-primary'}" data-do="replay">Play again</button></section>
+        <section class="panel"><h2>Every ${sort ? 'item' : 'pair'}</h2><ul class="rlist${sort ? '' : ' one'}">${miss.map(li).join('')}${R.filter((r) => r.ok).map(li).join('')}</ul></section></div></main>`);
+      $('#rh').focus({ preventScroll: true }); window.scrollTo(0, 0);
+    }
+
+    const DO = {
+      solo: () => begin('solo'), class: () => begin('class'), start, exit: () => { stop(); exit.go(); }, replay: () => begin(S.mode),
+      end: () => S.res.length ? results() : start(),
+      next: () => { S.i++; S.done = false; S.i < S.qs.length ? ask() : results(); },
+      page: () => { S.pg++; S.pg < S.pages.length ? dealPage() : results(); },
+      practice: () => begin(S.mode, S.res.filter((r) => !r.ok).map((r) => r.src))
+    };
+    const click = (e) => {
+      const b = e.target.closest('[data-do],[data-zone],[data-side]'); if (!b || dead) return;
+      if (b.dataset.do) DO[b.dataset.do](); else if (b.dataset.zone) { if (!S.done) answer(+b.dataset.zone); } else tap(b.dataset.side, +b.dataset.id);
+    };
+    const key = (e) => { if (onKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) onKey(e); };
+    function stop() { dead = true; root.removeEventListener('click', click); document.removeEventListener('keydown', key); root.className = ''; }
+    root.addEventListener('click', click); document.addEventListener('keydown', key);
+    start();
+    return stop;
+  }
+  return { play, ic, esc, low, count, list, shuffle, groupOf };
+})();
+</script>
+<script id="js-starters">
+/* =================================================================
+   STARTERS: the ready-made games on the first screen.
+   ================================================================= */
+const STARTERS = (() => {
+  /* Simple drawings, stored as text so the file stays self-contained. */
+  const PIC = {
+    bat: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiM4RTk3QzkiLz48ZWxsaXBzZSBjeD0iMTI4IiBjeT0iMjYiIHJ4PSIxNCIgcnk9IjE0IiBmaWxsPSIjRjZFRkNCIiAvPjxwYXRoIGQ9Ik03MiA1OEM1OCAzNCAzNCAzMiA4IDQ0QzIwIDQ3IDI1IDU1IDI2IDY2QzM1IDYwIDQ0IDYzIDQ4IDc0QzU1IDY3IDY0IDY4IDcyIDc4eiIgZmlsbD0iIzNBMzA1MiIgLz48ZyB0cmFuc2Zvcm09Im1hdHJpeCgtMSAwIDAgMSAxNjAgMCkiPjxwYXRoIGQ9Ik03MiA1OEM1OCAzNCAzNCAzMiA4IDQ0QzIwIDQ3IDI1IDU1IDI2IDY2QzM1IDYwIDQ0IDYzIDQ4IDc0QzU1IDY3IDY0IDY4IDcyIDc4eiIgZmlsbD0iIzNBMzA1MiIgLz48L2c+PGVsbGlwc2UgY3g9IjgwIiBjeT0iNjYiIHJ4PSIxMyIgcnk9IjIyIiBmaWxsPSIjNTc0NjZGIiAvPjxwYXRoIGQ9Ik02OCA0Mkw2NiAyMEw3OSAzM3pNOTIgNDJMOTQgMjBMODEgMzN6IiBmaWxsPSIjNTc0NjZGIiAvPjxlbGxpcHNlIGN4PSI4MCIgY3k9IjQ0IiByeD0iMTQiIHJ5PSIxMyIgZmlsbD0iIzZCNTg4NSIgLz48ZWxsaXBzZSBjeD0iNzUiIGN5PSI0MyIgcng9IjIuOCIgcnk9IjIuOCIgZmlsbD0iI0ZGRkZGRiIgLz48ZWxsaXBzZSBjeD0iODUiIGN5PSI0MyIgcng9IjIuOCIgcnk9IjIuOCIgZmlsbD0iI0ZGRkZGRiIgLz48ZWxsaXBzZSBjeD0iNzUiIGN5PSI0MyIgcng9IjEuNiIgcnk9IjEuNiIgZmlsbD0iIzFDMjczMCIgLz48ZWxsaXBzZSBjeD0iODUiIGN5PSI0MyIgcng9IjEuNiIgcnk9IjEuNiIgZmlsbD0iIzFDMjczMCIgLz48cGF0aCBkPSJNNzcgNTFoNmwtMyA1eiIgZmlsbD0iI0ZGRkZGRiIgLz48L3N2Zz4=',
+    fox: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNENkU2QzMiLz48cGF0aCBkPSJNNDEgNThMNDAgMTZMNzAgMzh6IiBmaWxsPSIjRDA2QTI0IiAvPjxwYXRoIGQ9Ik00NyA0Nkw0NiAyNkw2MCAzN3oiIGZpbGw9IiM1QjJFMTYiIC8+PGcgdHJhbnNmb3JtPSJtYXRyaXgoLTEgMCAwIDEgMTYwIDApIj48cGF0aCBkPSJNNDEgNThMNDAgMTZMNzAgMzh6IiBmaWxsPSIjRDA2QTI0IiAvPjxwYXRoIGQ9Ik00NyA0Nkw0NiAyNkw2MCAzN3oiIGZpbGw9IiM1QjJFMTYiIC8+PC9nPjxwYXRoIGQ9Ik04MCAxMDRDNjYgMTAyIDQ2IDg0IDM3IDYwQzQyIDQ0IDYwIDM0IDgwIDM0QzEwMCAzNCAxMTggNDQgMTIzIDYwQzExNCA4NCA5NCAxMDIgODAgMTA0eiIgZmlsbD0iI0UwN0YzNSIgLz48cGF0aCBkPSJNODAgMTAyQzcwIDEwMiA1OCA4NCAzNyA2MkM1MiA2MCA3MCA2NiA4MCA4NHoiIGZpbGw9IiNGRkY2RUEiIC8+PGcgdHJhbnNmb3JtPSJtYXRyaXgoLTEgMCAwIDEgMTYwIDApIj48cGF0aCBkPSJNODAgMTAyQzcwIDEwMiA1OCA4NCAzNyA2MkM1MiA2MCA3MCA2NiA4MCA4NHoiIGZpbGw9IiNGRkY2RUEiIC8+PC9nPjxlbGxpcHNlIGN4PSI2NCIgY3k9IjYyIiByeD0iNCIgcnk9IjQiIGZpbGw9IiMxQzI3MzAiIC8+PGVsbGlwc2UgY3g9Ijk2IiBjeT0iNjIiIHJ4PSI0IiByeT0iNCIgZmlsbD0iIzFDMjczMCIgLz48ZWxsaXBzZSBjeD0iODAiIGN5PSI5NyIgcng9IjciIHJ5PSI1LjUiIGZpbGw9IiMxQzI3MzAiIC8+PC9zdmc+',
+    whale: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNDRkU4RjMiLz48cmVjdCB5PSI4MiIgd2lkdGg9IjE2MCIgaGVpZ2h0PSIzOCIgZmlsbD0iIzdEQjlEOCIvPjxwYXRoIGQ9Ik0xOCA3NEMxOCA1MCA0MiAzOCA3NCAzOEMxMDQgMzggMTIwIDUyIDEyOCA2OEMxMzQgNjAgMTM0IDUwIDEyNiA0MEMxMzYgNDAgMTQzIDQ0IDE0NiA1MEMxNDkgNDQgMTU0IDQxIDE1OSA0MUMxNTggNTggMTUwIDcyIDEzOCA4MkMxMjQgOTYgMTAyIDEwMCA3NCAxMDBDMzggMTAwIDE4IDkyIDE4IDc0eiIgZmlsbD0iIzNDNkM5MiIgLz48cGF0aCBkPSJNMjAgODJDNDAgOTIgNzAgOTIgOTQgOTBDODQgOTggNjYgMTAwIDU0IDk5QzM0IDk4IDIzIDkyIDIwIDgyeiIgZmlsbD0iI0U0RjBGNiIgLz48ZWxsaXBzZSBjeD0iNDQiIGN5PSI3MCIgcng9IjMuNCIgcnk9IjMuNCIgZmlsbD0iI0ZGRkZGRiIgLz48ZWxsaXBzZSBjeD0iNDQiIGN5PSI3MCIgcng9IjEuOSIgcnk9IjEuOSIgZmlsbD0iIzFDMjczMCIgLz48cGF0aCBkPSJNNjIgMzRjMC05LTQtMTMtMTItMTRNNjIgMzRjMC05IDQtMTMgMTItMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=',
+    owl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNFQURGQzgiLz48cmVjdCB5PSIxMDAiIHdpZHRoPSIxNjAiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiM3QTVBM0MiLz48cGF0aCBkPSJNNTQgNDBMNTAgMTZMNzQgMzB6TTEwNiA0MEwxMTAgMTZMODYgMzB6IiBmaWxsPSIjN0Q1ODM3IiAvPjxlbGxpcHNlIGN4PSI4MCIgY3k9IjY2IiByeD0iMzMiIHJ5PSI0MCIgZmlsbD0iIzk0NjkzRiIgLz48ZWxsaXBzZSBjeD0iODAiIGN5PSI4MCIgcng9IjIwIiByeT0iMjIiIGZpbGw9IiNFNkNGQTYiIC8+PHBhdGggZD0iTTQ4IDU2QzQwIDc0IDQ2IDkyIDU4IDk4QzU0IDg0IDU0IDY4IDU2IDU2ek0xMTIgNTZDMTIwIDc0IDExNCA5MiAxMDIgOThDMTA2IDg0IDEwNiA2OCAxMDQgNTZ6IiBmaWxsPSIjNkU0QzJFIiAvPjxlbGxpcHNlIGN4PSI2NyIgY3k9IjQ4IiByeD0iMTQiIHJ5PSIxNCIgZmlsbD0iI0ZGRjZFNCIgLz48ZWxsaXBzZSBjeD0iOTMiIGN5PSI0OCIgcng9IjE0IiByeT0iMTQiIGZpbGw9IiNGRkY2RTQiIC8+PGVsbGlwc2UgY3g9IjY3IiBjeT0iNDgiIHJ4PSI2LjUiIHJ5PSI2LjUiIGZpbGw9IiMxQzI3MzAiIC8+PGVsbGlwc2UgY3g9IjkzIiBjeT0iNDgiIHJ4PSI2LjUiIHJ5PSI2LjUiIGZpbGw9IiMxQzI3MzAiIC8+PHBhdGggZD0iTTc1IDU2aDEwbC01IDEweiIgZmlsbD0iI0UwOTYyQiIgLz48cGF0aCBkPSJNNjYgMTAwaDEwdjVoLTEwek04NCAxMDBoMTB2NWgtMTB6IiBmaWxsPSIjRTA5NjJCIiAvPjwvc3ZnPg==',
+    penguin: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNDRkU3RjIiLz48cGF0aCBkPSJNMCA5OFE4MCA4NiAxNjAgOThWMTIwSDB6IiBmaWxsPSIjRkZGRkZGIi8+PHBhdGggZD0iTTU0IDU0QzQyIDY2IDQwIDgwIDQ0IDkwQzUyIDg0IDU2IDc0IDU4IDY0ek0xMDYgNTRDMTE4IDY2IDEyMCA4MCAxMTYgOTBDMTA4IDg0IDEwNCA3NCAxMDIgNjR6IiBmaWxsPSIjMUYyQTM2IiAvPjxlbGxpcHNlIGN4PSI4MCIgY3k9IjYyIiByeD0iMjgiIHJ5PSI0NCIgZmlsbD0iIzJCMzg0NiIgLz48ZWxsaXBzZSBjeD0iODAiIGN5PSI3NCIgcng9IjE5IiByeT0iMzAiIGZpbGw9IiNGRkZGRkYiIC8+PGVsbGlwc2UgY3g9IjcxIiBjeT0iNDAiIHJ4PSIxMCIgcnk9IjExIiBmaWxsPSIjRkZGRkZGIiAvPjxlbGxpcHNlIGN4PSI4OSIgY3k9IjQwIiByeD0iMTAiIHJ5PSIxMSIgZmlsbD0iI0ZGRkZGRiIgLz48ZWxsaXBzZSBjeD0iNzMiIGN5PSI0MCIgcng9IjMiIHJ5PSIzIiBmaWxsPSIjMUMyNzMwIiAvPjxlbGxpcHNlIGN4PSI4NyIgY3k9IjQwIiByeD0iMyIgcnk9IjMiIGZpbGw9IiMxQzI3MzAiIC8+PHBhdGggZD0iTTczIDQ2aDE0bC03IDl6IiBmaWxsPSIjRUU5QTJEIiAvPjxlbGxpcHNlIGN4PSI2OSIgY3k9IjEwNSIgcng9IjEwIiByeT0iNCIgZmlsbD0iI0VFOUEyRCIgLz48ZWxsaXBzZSBjeD0iOTEiIGN5PSIxMDUiIHJ4PSIxMCIgcnk9IjQiIGZpbGw9IiNFRTlBMkQiIC8+PC9zdmc+',
+    parrot: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNEM0VCRDAiLz48cmVjdCB5PSI5OCIgd2lkdGg9IjE2MCIgaGVpZ2h0PSI3IiByeD0iMyIgZmlsbD0iIzdBNUEzQyIvPjxwYXRoIGQ9Ik02MCA4NEw0MiAxMThMNTggMTE0TDcyIDkyeiIgZmlsbD0iIzJFNkZCNSIgLz48cGF0aCBkPSJNOTggMjJDNzYgMTggNjIgMzQgNjAgNTZDNTcgODAgNjIgOTQgNzYgOThDOTYgOTggMTEwIDc4IDExMiA1NEMxMTQgMzggMTEwIDI2IDk4IDIyeiIgZmlsbD0iI0Q4NDAyRiIgLz48cGF0aCBkPSJNNjYgNTZDODAgNTAgOTIgNjAgODggODJDODAgOTIgNzAgOTIgNjYgODhDNjIgNzggNjIgNjYgNjYgNTZ6IiBmaWxsPSIjRjJCNjMyIiAvPjxwYXRoIGQ9Ik02NSA2OEM3OCA2NCA4OCA3MiA4NCA4OEM3OCA5NCA3MCA5MyA2NyA5MEM2NCA4NCA2NCA3NiA2NSA2OHoiIGZpbGw9IiMyRTZGQjUiIC8+PGVsbGlwc2UgY3g9IjEwMCIgY3k9IjM4IiByeD0iOSIgcnk9IjkiIGZpbGw9IiNGRkZGRkYiIC8+PGVsbGlwc2UgY3g9IjEwMSIgY3k9IjM4IiByeD0iMy40IiByeT0iMy40IiBmaWxsPSIjMUMyNzMwIiAvPjxwYXRoIGQ9Ik0xMTAgMzRDMTIyIDM0IDEyNCA0NiAxMTYgNTRDMTE0IDQ4IDExMSA0NiAxMDggNDZ6IiBmaWxsPSIjMkIzNDQwIiAvPjxwYXRoIGQ9Ik03NiA5N2g2djZoLTZ6TTg2IDk1aDZ2OGgtNnoiIGZpbGw9IiM1RTUzNDkiIC8+PC9zdmc+',
+    turtle: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNFM0VEQ0IiLz48cmVjdCB5PSI5MiIgd2lkdGg9IjE2MCIgaGVpZ2h0PSIyOCIgZmlsbD0iI0M3RDlBMCIvPjxlbGxpcHNlIGN4PSIxMzAiIGN5PSI2NiIgcng9IjE1IiByeT0iMTMiIGZpbGw9IiM5REJCNjMiIC8+PGVsbGlwc2UgY3g9IjEzNiIgY3k9IjYyIiByeD0iMi42IiByeT0iMi42IiBmaWxsPSIjMUMyNzMwIiAvPjxwYXRoIGQ9Ik0xMzQgNzJxNSAyIDktMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNTY3NTJGIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iNDIiIHk9Ijc4IiB3aWR0aD0iMTciIGhlaWdodD0iMjIiIHJ4PSI4IiBmaWxsPSIjOURCQjYzIi8+PHJlY3QgeD0iOTQiIHk9Ijc4IiB3aWR0aD0iMTciIGhlaWdodD0iMjIiIHJ4PSI4IiBmaWxsPSIjOURCQjYzIi8+PHBhdGggZD0iTTMwIDg0TDE2IDkwTDMyIDkyeiIgZmlsbD0iIzlEQkI2MyIgLz48cGF0aCBkPSJNMjYgODRDMjYgNTAgNDggMzIgNzYgMzJDMTA0IDMyIDEyNCA1MCAxMjQgODRDMTAwIDkyIDUwIDkyIDI2IDg0eiIgZmlsbD0iIzVDODQzQiIgLz48cGF0aCBkPSJNNjIgNDZoMjhsMTEgMTlsLTExIDE3SDYyTDUxIDY1eiIgZmlsbD0iIzdDQTY1MyIgLz48cGF0aCBkPSJNNjIgNDZMNTQgMzdNOTAgNDZsOC05TTEwMSA2NWgyMU01MSA2NUgyOSIgc3Ryb2tlPSIjNDU2ODI5IiBzdHJva2Utd2lkdGg9IjMiIGZpbGw9Im5vbmUiLz48L3N2Zz4=',
+    snake: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNGMEUxQzEiLz48cGF0aCBkPSJNMTggOThDNDQgMTA4IDUyIDcyIDc2IDc2QzEwMCA4MCAxMDAgMTA2IDEyMiA5NkMxNDYgODQgMTM2IDU4IDExMiA1OEM5MCA1OCA3OCA1MCA4NCAzNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNEY4QTU4IiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTggOThDNDQgMTA4IDUyIDcyIDc2IDc2QzEwMCA4MCAxMDAgMTA2IDEyMiA5NkMxNDYgODQgMTM2IDU4IDExMiA1OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQThDRjhDIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1kYXNoYXJyYXk9IjggMTEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik03MiAyNUw1NCAyMk02MiAyM2wtOCA1IiBzdHJva2U9IiNDODM4MkMiIHN0cm9rZS13aWR0aD0iMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGVsbGlwc2UgY3g9Ijg0IiBjeT0iMjciIHJ4PSIxNyIgcnk9IjEyIiBmaWxsPSIjNEY4QTU4IiAvPjxlbGxpcHNlIGN4PSI3OSIgY3k9IjIzIiByeD0iMy40IiByeT0iMy40IiBmaWxsPSIjRkZGRkZGIiAvPjxlbGxpcHNlIGN4PSI3OC41IiBjeT0iMjMiIHJ4PSIxLjgiIHJ5PSIxLjgiIGZpbGw9IiMxQzI3MzAiIC8+PC9zdmc+',
+    crocodile: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iNDgwIiB2aWV3Qm94PSIwIDAgMTYwIDEyMCI+PHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNEQ0U5RDIiLz48cmVjdCB5PSI4NCIgd2lkdGg9IjE2MCIgaGVpZ2h0PSIzNiIgZmlsbD0iIzlDQzNDRiIvPjxwYXRoIGQ9Ik0yIDc4QzIwIDYyIDQ0IDU2IDY2IDU4QzcwIDQ4IDg0IDQ2IDkwIDU2QzExMiA2MCAxMzYgNjQgMTUyIDcwQzE1OCA3NCAxNTYgODIgMTQ4IDgzTDg0IDg4QzU2IDk2IDIwIDk2IDIgOTJ6IiBmaWxsPSIjNUY4RjRFIiAvPjxwYXRoIGQ9Ik04NiA4Mkw5MiA5MUw5OCA4MUwxMDQgOTBMMTEwIDgwTDExNiA4OUwxMjIgNzlMMTI4IDg3TDEzNCA3OEwxNDAgODVMMTQ1IDc4eiIgZmlsbD0iI0ZGRkZGRiIgLz48cGF0aCBkPSJNODQgNzZMMTUwIDc2TDE0OCA4M0w4NCA4N3oiIGZpbGw9IiM1RjhGNEUiIC8+PGVsbGlwc2UgY3g9Ijc5IiBjeT0iNTYiIHJ4PSI3IiByeT0iNyIgZmlsbD0iI0ZGRkZGRiIgLz48ZWxsaXBzZSBjeD0iODAiIGN5PSI1NiIgcng9IjMuNCIgcnk9IjMuNCIgZmlsbD0iIzFDMjczMCIgLz48ZWxsaXBzZSBjeD0iMTQ2IiBjeT0iNjkiIHJ4PSIyIiByeT0iMS42IiBmaWxsPSIjMkY0RjI4IiAvPjxwYXRoIGQ9Ik04IDczbDctOSA2IDZ6TTI0IDY2bDctOSA2IDZ6TTQyIDYwbDctOCA2IDZ6IiBmaWxsPSIjNDc3MDM4IiAvPjwvc3ZnPg=='
+  };
+  const items = (group, rows) => rows.map(([name, why, pic]) => Object.assign({ name, group, why: why || '' }, pic ? { picture: PIC[pic] } : {}));
+  const pairs = (rows) => rows.map(([l, r, why, pic]) => ({ left: pic ? { name: l, picture: PIC[pic] } : { name: l }, right: { name: r }, why: why || '' }));
+  return [
+    { type: 'sort', name: 'Solid, liquid or gas', directions: 'Put each item in the group where it belongs.', groups: ['Solid', 'Liquid', 'Gas'], items: [
+      ...items('Solid', [['Ice', 'It keeps its own shape'], ['Sand', 'Each grain keeps its shape'], ['Wood', 'It keeps its own shape'], ['Chalk', 'It keeps its shape until it breaks']]),
+      ...items('Liquid', [['Milk', 'It takes the shape of its cup'], ['Honey', 'It’s slow, but it still flows'], ['Rain', 'It’s falling water'], ['Juice', 'It takes the shape of its glass']]),
+      ...items('Gas', [['Oxygen', 'It spreads out to fill a room'], ['Helium', 'It fills the whole balloon'], ['Air', 'It’s a mix of gases'], ['Carbon dioxide', 'You breathe it out, and it spreads into the air']])] },
+    { type: 'pairs', name: 'States and capitals', directions: 'Match each state to its capital.', sides: ['State', 'Capital'], pairs: pairs([
+      ['Tennessee', 'Nashville', 'Memphis is famous, but it isn’t the capital'], ['Kentucky', 'Frankfort', 'Louisville is bigger, but it isn’t the capital'], ['Georgia', 'Atlanta'], ['Alabama', 'Montgomery', 'Birmingham is a common mix-up'], ['Virginia', 'Richmond'],
+      ['Florida', 'Tallahassee', 'It’s in the north, not Miami'], ['Texas', 'Austin', 'Houston and Dallas are bigger'], ['New York', 'Albany', 'New York City is bigger, but it isn’t the capital'], ['California', 'Sacramento', 'Los Angeles is bigger, but it isn’t the capital'], ['Illinois', 'Springfield', 'Chicago is bigger, but it isn’t the capital']]) },
+    { type: 'sort', name: 'Animal groups', directions: 'Put each animal in its group.', groups: ['Mammals', 'Birds', 'Reptiles'], items: [
+      ...items('Mammals', [['Bat', 'It can fly, but it has fur, not feathers', 'bat'], ['Fox', 'It has fur and feeds milk to its babies', 'fox'], ['Whale', 'It lives in the ocean, but it feeds milk to its babies', 'whale']]),
+      ...items('Birds', [['Owl', 'It has feathers and a beak', 'owl'], ['Penguin', 'It can’t fly, but it has feathers', 'penguin'], ['Parrot', 'It has feathers and a beak', 'parrot']]),
+      ...items('Reptiles', [['Turtle', 'It has scales and lays eggs on land', 'turtle'], ['Snake', 'It has dry, scaly skin', 'snake'], ['Crocodile', 'It has scales and lays eggs on land', 'crocodile']])] },
+    { type: 'pairs', name: 'Animal homes', directions: 'Match each animal to its home.', sides: ['Animal', 'Home'], showNames: true, pairs: pairs([
+      ['Fox', 'Den', '', 'fox'], ['Bat', 'Cave', 'Many bats sleep there, hanging upside down', 'bat'], ['Whale', 'Ocean', '', 'whale'], ['Owl', 'Tree', 'Many owls nest in hollow trees', 'owl'], ['Turtle', 'Pond', 'Many turtles live in and around ponds', 'turtle']]) },
+    { type: 'sort', name: 'Person, place or thing', directions: 'What kind of noun is it?', groups: ['Person', 'Place', 'Thing'], items: [
+      ...items('Person', [['teacher', 'A teacher is someone'], ['sister', 'A sister is someone'], ['doctor', 'A doctor is someone'], ['firefighter', 'A firefighter is someone'], ['chef', 'A chef is someone']]),
+      ...items('Place', [['park', 'You can go to a park'], ['kitchen', 'A kitchen is a room you can go to'], ['Texas', 'You can go to Texas'], ['library', 'You can go to a library'], ['beach', 'You can go to a beach']]),
+      ...items('Thing', [['pencil', 'You can see and touch a pencil'], ['apple', 'You can see and touch an apple'], ['bike', 'You can see and touch a bike'], ['cloud', 'You can see a cloud in the sky'], ['shoe', 'You can see and touch a shoe']])] },
+    { type: 'pairs', name: 'Fractions and decimals', directions: 'Match each fraction to the decimal that equals it.', sides: ['Fraction', 'Decimal'], pairs: pairs([
+      ['1/2', '0.5', '5 tenths is half of 10 tenths'], ['1/4', '0.25', 'Think of a quarter: 25 cents'], ['3/4', '0.75', 'Three quarters make 75 cents'], ['1/5', '0.2', '1/5 is the same as 2/10'], ['2/5', '0.4', '2/5 is the same as 4/10'], ['1/10', '0.1', '1 tenth'], ['3/10', '0.3', '3 tenths'], ['1/8', '0.125', 'It’s half of 0.25']]) }
+  ];
+})();
+</script>
+<script id="js-editor">
+/* =================================================================
+   EDITOR: the teacher's side of Match Make.
+
+   1. The game being edited   5. Screens
+   2. Files in and out        6. Pictures
+   3. Drafts in the browser   7. Paste a list
+   4. Messages                8. Clicks, typing, dropping
+   ================================================================= */
+(() => {
+  'use strict';
+  const { ic, esc, low, count, list } = MM;
+  const app = document.getElementById('app');
+  const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const MAX_GROUPS = 5;
+
+  /* ---------------- 1. THE GAME BEING EDITED ----------------
+     G is the game. Items live inside their group while editing;
+     toFile() turns G into the plain object that gets saved. */
+  let G = null, dirty = false, handle = null, stopPlay = null;
+  const item = (o) => ({ id: uid(), name: '', why: '', pic: '', ...o });
+  const side = (o) => ({ name: '', pic: '', ...o });
+  const pair = (l, r, why) => ({ id: uid(), l: side(l), r: side(r), why: why || '' });
+  const group = (name) => ({ id: uid(), name: name || '', items: [] });
+  function newGame(type) {
+    const base = { id: uid(), type, name: '', showNames: false, shuffle: true, showWhy: true, practice: true, round: 0 };
+    return type === 'sort' ? { ...base, directions: 'Put each item in the group where it belongs.', groups: [group(), group()] }
+      : { ...base, directions: 'Match the pairs.', sides: ['', ''], pairs: [pair(), pair(), pair()] };
+  }
+  const emptyPair = (p) => !p.l.name.trim() && !p.r.name.trim() && !p.l.pic && !p.r.pic && !p.why.trim();
+  const realPairs = () => G.pairs.filter((p) => !emptyPair(p));
+  const total = (g) => g.type === 'sort' ? g.groups.reduce((n, x) => n + x.items.length, 0) : g.pairs.filter((p) => !emptyPair(p)).length;
+  const title = (g) => g.name.trim() || 'My game';
+  const hasPics = () => G.type === 'sort' ? G.groups.some((g) => g.items.some((i) => i.pic)) : G.pairs.some((p) => p.l.pic || p.r.pic);
+  const summary = (g) => g.type === 'sort' ? `${count(total(g), 'item', 'items')} in ${count(g.groups.length, 'group', 'groups')}` : count(total(g), 'pair', 'pairs');
+
+  /* What still needs fixing before students can play. */
+  function problems() {
+    const out = [];
+    if (G.type === 'sort') {
+      const seen = new Set();
+      G.groups.forEach((g, i) => {
+        const n = low(g.name), label = g.name.trim() || 'Group ' + (i + 1);
+        if (!n) out.push(`Group ${i + 1} needs a name.`); else if (seen.has(n)) out.push(`Two groups are named ${label}.`);
+        seen.add(n);
+        if (g.items.length < 2) out.push(`${label} needs at least 2 items.`);
+        const blank = g.items.filter((x) => !x.name.trim()).length;
+        if (blank) out.push(`${label} has ${count(blank, 'item', 'items')} with no name.`);
+      });
+    } else {
+      const ps = realPairs();
+      if (ps.length < 2) out.push('Add at least 2 pairs.');
+      G.pairs.forEach((p, i) => { if (!emptyPair(p) && !(p.l.name.trim() && p.r.name.trim())) out.push(`Pair ${i + 1} needs a ${p.l.pic || p.r.pic ? 'name' : 'word'} on ${!p.l.name.trim() && !p.r.name.trim() ? 'both sides' : 'the ' + (p.l.name.trim() ? 'right' : 'left')}.`); });
+    }
+    return out;
+  }
+  /* The same word in two groups is allowed, but worth a second look. */
+  function doubles() {
+    if (G.type !== 'sort') return [];
+    const at = new Map();
+    G.groups.forEach((g) => g.items.forEach((x) => { if (!x.pic && x.name.trim()) { const k = low(x.name); at.set(k, (at.get(k) || new Set()).add(g.id)); } }));
+    return [...at].filter(([, s]) => s.size > 1).map(([k]) => k);
+  }
+
+  /* ---------------- 2. FILES IN AND OUT ---------------- */
+  function toFile(g) {
+    const o = { app: 'Match Make', version: 1, type: g.type, name: title(g), directions: g.directions.trim(), showNames: g.showNames, shuffle: g.shuffle, showWhy: g.showWhy, practice: g.practice, round: g.round };
+    const pic = (x, y) => { if (y) x.picture = y; return x; };
+    if (g.type === 'sort') {
+      const names = g.groups.map((x) => low(x.name)), plain = names.every((n, i) => n && names.indexOf(n) === i);
+      o.groups = g.groups.map((x) => x.name.trim());
+      /* Items name their group. Unfinished games use its number instead. */
+      o.items = g.groups.flatMap((x, i) => x.items.map((t) => pic({ name: t.name.trim(), group: plain ? x.name.trim() : i + 1, why: t.why.trim() }, t.pic)));
+    } else {
+      o.sides = g.sides.map((s) => s.trim());
+      o.pairs = g.pairs.filter((p) => !emptyPair(p)).map((p) => ({ left: pic({ name: p.l.name.trim() }, p.l.pic), right: pic({ name: p.r.name.trim() }, p.r.pic), why: p.why.trim() }));
+    }
+    return o;
+  }
+  const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').replace(/\s+/g, ' ').slice(0, n);
+  const okPic = (v) => typeof v === 'string' && /^data:image\/(jpeg|png|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+  /* Gives back a game, or a sentence saying what is wrong. */
+  function fromFile(d) {
+    const no = 'That file isn’t a Match Make game. Look for the .json file you saved from this app.';
+    if (!d || typeof d !== 'object' || d.app !== 'Match Make') return no;
+    if (d.version > 1) return 'This game was made with a newer version of Match Make. Download the newest version to open it.';
+    const g = newGame(d.type === 'pairs' ? 'pairs' : 'sort');
+    g.name = str(d.name, 80); g.directions = str(d.directions, 200);
+    g.showNames = d.showNames === true; ['shuffle', 'showWhy', 'practice'].forEach((k) => { g[k] = d[k] !== false; });
+    g.round = Number.isInteger(d.round) && d.round > 0 ? d.round : 0;
+    const arr = (v) => Array.isArray(v) ? v : [];
+    if (g.type === 'sort') {
+      if (!Array.isArray(d.groups) || !Array.isArray(d.items)) return no;
+      g.groups = d.groups.slice(0, MAX_GROUPS).map((n) => group(str(n, 60)));
+      while (g.groups.length < 2) g.groups.push(group());
+      const ref = { groups: g.groups.map((x) => x.name) };
+      d.items.forEach((t) => {
+        if (!t || typeof t !== 'object') return;
+        let i = MM.groupOf(ref, t); if (!g.groups[i]) i = 0;
+        g.groups[i].items.push(item({ name: str(t.name, 160), why: str(t.why, 300), pic: okPic(t.picture) }));
+      });
+    } else {
+      if (!Array.isArray(d.pairs)) return no;
+      g.sides = [0, 1].map((i) => str(arr(d.sides)[i], 60));
+      const s = (o) => { o = o && typeof o === 'object' ? o : {}; return { name: str(o.name, 160), pic: okPic(o.picture) }; };
+      g.pairs = d.pairs.filter((p) => p && typeof p === 'object').map((p) => pair(s(p.left), s(p.right), str(p.why, 300)));
+      while (g.pairs.length < 2) g.pairs.push(pair());
+    }
+    return g;
+  }
+  const stem = () => low(title(G)).normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'my-game';
+  function download(text, name, type) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function saveGame() {
+    const data = JSON.stringify(toFile(G), null, 2), types = [{ description: 'Match Make game', accept: { 'application/json': ['.json'] } }];
+    if (window.showSaveFilePicker) {
+      try {
+        const h = handle || await window.showSaveFilePicker({ suggestedName: stem() + '.json', types });
+        const w = await h.createWritable(); await w.write(data); await w.close();
+        handle = h; dirty = false; toast(`Saved to ${h.name}.`); return;
+      } catch (e) { if (e && e.name === 'AbortError') return; handle = null; /* not allowed here: download instead */ }
+    }
+    download(data, stem() + '.json', 'application/json'); dirty = false;
+    toast(`${stem()}.json is in your downloads. Open it here to keep editing.`);
+  }
+  /* The student file: this page's player and its styles, plus the game. */
+  function studentFile() {
+    const end = '</scr' + 'ipt>', json = JSON.stringify(toFile(G)).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(title(G))}</title>\n<style>${$('#css-player').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If the game doesn’t start, open this file in a web browser like Chrome, Edge or Safari.</p></div>\n<script type="application/json" id="game">${json}${end}\n<script>${$('#js-player').textContent}\nMM.play(document.getElementById('app'), JSON.parse(document.getElementById('game').textContent));\n${end}\n</body>\n</html>\n`;
+  }
+  const mb = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
+
+  function openText(text, name, h) {
+    let d = null; try { d = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { /* not a game */ }
+    const g = fromFile(d);
+    if (typeof g === 'string') { toast(g); return; }
+    leave(() => { use(g, h); toast(`Opened ${name}.`); });
+  }
+  async function chooseGame() {
+    if (window.showOpenFilePicker) {
+      try { const h = (await window.showOpenFilePicker({ types: [{ description: 'Match Make game', accept: { 'application/json': ['.json'] } }] }))[0]; const f = await h.getFile(); openText(await f.text(), f.name, h); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    pick('.json,application/json', false, async (fs) => openText(await fs[0].text(), fs[0].name));
+  }
+  function pick(accept, many, then) {
+    const i = $('#file-in'); i.accept = accept; i.multiple = many; i.value = '';
+    i.onchange = () => { if (i.files.length) then([...i.files]); }; i.click();
+  }
+
+  /* ---------------- 3. DRAFTS IN THE BROWSER ----------------
+     Every change is kept in this browser (IndexedDB), so closing the
+     tab by accident loses nothing. Nothing is sent anywhere. */
+  let dbp = null, draftsWork = true, timer = 0, drafts = [], allDrafts = false;
+  const db = () => dbp || (dbp = new Promise((ok, no) => {
+    const r = indexedDB.open('teachapps-match-make', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('drafts', { keyPath: 'id' }); r.result.createObjectStore('list', { keyPath: 'id' }); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(['drafts', 'list'], mode), r = fn(t.objectStore('drafts'), t.objectStore('list')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
+  async function flush() {
+    if (!timer) return; clearTimeout(timer); timer = 0;
+    const g = G; if (!g) return;
+    try { await tx('readwrite', (a, b) => { a.put({ id: g.id, game: g }); b.put({ id: g.id, name: title(g), about: summary(g), at: Date.now() }); }); draftsWork = true; }
+    catch (e) { if (draftsWork) toast('This browser can’t keep a draft. Use Save game file to keep your work.'); draftsWork = false; }
+  }
+  const touch = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 500); };
+  async function loadDrafts() { try { drafts = ((await tx('readonly', (a, b) => b.getAll())) || []).sort((a, b) => b.at - a.at); } catch (e) { draftsWork = false; drafts = []; } }
+  window.addEventListener('beforeunload', (e) => { if (dirty && (!draftsWork || timer)) { flush(); e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+
+  /* Before switching games. Only asks when there is no draft to come back to. */
+  async function leave(then) {
+    await flush();
+    if (G && dirty && !draftsWork) { const r = await ask(`Leave ${title(G)}?`, '<p>It has changes that aren’t saved, and this browser can’t keep a draft.</p>', [['', 'Keep editing'], ['go', 'Leave without saving']]); if (r !== 'go') return; }
+    then();
+  }
+  function use(g, h) { G = g; handle = h || null; dirty = false; B = null; P = null; $('#toast').hidden = true; go('edit'); }
+
+  /* ---------------- 4. MESSAGES ---------------- */
+  let toastT = 0;
+  function toast(text, undo) {
+    const t = $('#toast'); clearTimeout(toastT); t.hidden = false;
+    t.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}`;
+    if (undo) $('button', t).onclick = () => { t.hidden = true; undo(); };
+    toastT = setTimeout(() => { t.hidden = true; }, undo ? 9000 : 6000);
+  }
+  function ask(head, body, buttons, setup) {
+    const d = $('#ask');
+    d.innerHTML = `<h2 id="ask-h">${esc(head)}</h2>${body}<div class="acts">${buttons.map(([v, l, c]) => `<button type="button" class="btn ${c || ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+    return new Promise((ok) => {
+      const end = (v) => { if (d.open) d.close(); d.onclose = d.onclick = null; ok(v); };
+      d.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) end(b.dataset.v); else if (e.target === d) end(''); };
+      d.onclose = () => end('');
+      d.showModal(); const m = $('.btn-primary', d); if (m) m.focus();
+      if (setup) setup(d, end);
+    });
+  }
+  const undoable = (text, change) => { const was = structuredClone(G); change(); touch(); render(); toast(text, () => { G = was; touch(); render(); }); };
+
+  /* ---------------- 5. SCREENS ----------------
+     The address ends in #edit, #paste and so on, so the browser's
+     Back button works. */
+  const SCREENS = { edit, paste, pictures, share, play };
+  const here = () => location.hash.slice(1);
+  function go(s) { if (here() === s) render(); else location.hash = s; }
+  window.addEventListener('hashchange', async () => { await flush(); render(); window.scrollTo(0, 0); });
+  let playing = null;                                          // { game, back, label }
+  function render() {
+    if (stopPlay) { stopPlay(); stopPlay = null; }
+    const s = here();
+    document.title = 'Match Make · Teach Apps';
+    if (s === 'play' ? playing : SCREENS[s] && G) SCREENS[s](); else home();
+  }
+  const LOGO = '<a class="home-link" href="apps.html" aria-label="Back to Teach Apps"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a>';
+  const page = (right, body, wide) => { app.className = wide ? 'wide' : ''; app.innerHTML = `<div class="stripe"></div><header class="bar"><div class="bar-in"><div class="bar-id me">${LOGO}<span class="vr"></span><span class="tile">${ic('app')}</span><span>Match Make</span></div><div class="bar-acts">${right}</div></div></header>${body}`; };
+  const btn = (act, label, icon, cls, after) => `<button type="button" class="btn ${cls || ''}" data-act="${act}">${icon ? ic(icon) : ''}${label}${after ? ic(after) : ''}</button>`;
+
+  async function home() {
+    await loadDrafts(); if (SCREENS[here()] && (G || playing)) return;
+    const shown = allDrafts ? drafts : drafts.slice(0, 3);
+    const dr = shown.map((d, i) => `<div class="draft">${ic('pen', 20)}<span class="g"><b>${i ? '' : 'Pick up where you left off: '}${esc(d.name)}</b>, ${esc(d.about)}</span><button type="button" class="btn" data-act="draft" data-id="${d.id}" aria-label="Keep editing ${esc(d.name)}">Keep editing</button><button type="button" class="ib" data-act="undraft" data-id="${d.id}" aria-label="Remove the draft of ${esc(d.name)}">${ic('x')}</button></div>`).join('');
+    page(`<span class="priv">${ic('lock', 16)}Your work stays on this computer</span>`, `<main class="wrap">
+      <div class="head"><h1>Make a matching game for your class.</h1><p class="lede">You choose what goes together. Students get a game that works without the internet.</p></div>
+      ${dr ? `<div class="drafts">${dr}${drafts.length > shown.length ? `<div><button type="button" class="btn btn-quiet" data-act="alldrafts">Show all ${drafts.length} drafts</button></div>` : ''}</div>` : ''}
+      <div class="two"><section class="panel kind"><span class="tile">${ic('sort', 26)}</span><h2>Sort into groups</h2><p class="soft">Students put each item in the group where it belongs.</p><p class="eg">Solid, liquid or gas? Mammal, bird or reptile?</p>${btn('new-sort', 'Make a sorting game', '', 'btn-primary', 'next')}</section>
+      <section class="panel kind"><span class="tile">${ic('pairs', 26)}</span><h2>Match pairs</h2><p class="soft">Students connect two things that go together.</p><p class="eg">Words and meanings. States and capitals.</p>${btn('new-pairs', 'Make a pairs game', '', 'btn-primary', 'next')}</section></div>
+      <div class="row" style="margin-top: 12px"><h2 class="g" style="font-size: 1.375rem">Or start from a ready-made game</h2>${btn('open', 'Open a game file', 'open')}</div>
+      <ul class="ready">${STARTERS.map((s, i) => `<li><span class="tile">${ic(s.type === 'sort' ? 'sort' : 'pairs', 22)}</span><span class="g"><b>${esc(s.name)}</b><span>${s.type === 'sort' ? 'Sorting, ' + count(s.items.length, 'item', 'items') : 'Pairs, ' + count(s.pairs.length, 'pair', 'pairs')}${JSON.stringify(s).includes('"picture"') ? ', with pictures' : ''}</span></span><button type="button" class="btn" data-act="s-play" data-i="${i}" aria-label="Play ${esc(s.name)}">Play</button><button type="button" class="btn" data-act="s-edit" data-i="${i}" aria-label="Edit a copy of ${esc(s.name)}">Edit a copy</button></li>`).join('')}</ul></main>`);
+  }
+
+  const thumb = (k, pic, name) => `<button type="button" class="th${pic ? ' has' : ''}" data-act="pic" data-k="${k}" aria-label="${pic ? 'Change the picture for' : 'Add a picture for'} ${esc(name || 'this item')}">${pic ? `<img src="${esc(pic)}" alt="">` : ic('img', 22)}</button>`;
+  const itemRow = (t) => `<li class="it" data-item="${t.id}">${thumb(t.id, t.pic, t.name)}<div class="g"><div class="l1"><input class="bare nm" data-f="name" value="${esc(t.name)}" placeholder="Name" aria-label="Item name" maxlength="160" autocomplete="off"><button type="button" class="ib" data-act="rm-item" aria-label="Remove ${esc(t.name || 'this item')}">${ic('x')}</button></div><textarea class="bare wy" rows="1" data-f="why" placeholder="Add a why (optional)" aria-label="Why ${esc(t.name || 'this item')} belongs here" maxlength="300">${esc(t.why)}</textarea></div></li>`;
+  const namesBox = () => hasPics() ? `<label class="ck box"><input type="checkbox" data-opt="showNames"${G.showNames ? ' checked' : ''}><span><b>Show names with pictures.</b> <span class="soft">When this is off, students go by the picture alone. ${G.type === 'sort' ? 'Names still show after they answer.' : ''}</span></span></label>` : '';
+
+  function edit() {
+    const ready = !problems().length, sort = G.type === 'sort';
+    const right = btn('home', 'All games', 'back', 'btn-quiet') + btn('preview', 'Preview', 'play') + btn('save', 'Save game file', 'save') + btn('share', 'Get student game', '', ready ? 'btn-primary' : 'off', 'next');
+    const meta = `<div class="meta"><label class="f">Game name<input class="in b" data-g="name" value="${esc(G.name)}" placeholder="My game" maxlength="80" autocomplete="off"></label><label class="f">Directions for students<input class="in" data-g="directions" value="${esc(G.directions)}" maxlength="200" autocomplete="off"></label></div>`;
+    let body;
+    if (sort) {
+      const cols = G.groups.map((g, i) => `<section class="col c${i}" data-group="${g.id}"><div class="col-h"><span class="num">${i + 1}</span><input class="in" data-f="gname" value="${esc(g.name)}" placeholder="Name this group" aria-label="Name of group ${i + 1}" maxlength="60" autocomplete="off">${G.groups.length > 2 ? `<button type="button" class="ib" data-act="rm-group" aria-label="Remove group ${i + 1}">${ic('x')}</button>` : ''}</div>
+        <ul>${g.items.map(itemRow).join('')}</ul><div class="add"><input class="bare" data-f="new" placeholder="Add an item" aria-label="Add an item to group ${i + 1}" maxlength="160" autocomplete="off"><button type="button" class="ib" data-act="add-item" aria-label="Add this item">${ic('plus')}</button></div>
+        <button type="button" class="addp" data-act="add-pics">${ic('img')}Add pictures, or drop them here</button><span class="cnt">${count(g.items.length, 'item', 'items')}</span></section>`).join('');
+      body = `<div class="row"><p class="g" id="sum"></p>${btn('paste', 'Paste a list', 'paste')}${G.groups.length < MAX_GROUPS ? btn('add-group', 'Add a group', 'plus') : ''}</div>${namesBox()}<div class="cols">${cols}</div><p class="soft">Press Enter after each item to add the next one. Students see your “why” after they answer.</p>`;
+    } else {
+      const cell = (p, s) => `<div class="cell">${thumb(p.id + '.' + s, p[s].pic, p[s].name)}<input class="in b" data-f="${s}" value="${esc(p[s].name)}" aria-label="${esc(G.sides[s === 'l' ? 0 : 1] || (s === 'l' ? 'Left side' : 'Right side'))}" maxlength="160" autocomplete="off"></div>`;
+      const rows = G.pairs.map((p, i) => `<li class="pr" data-pair="${p.id}"><span class="no">${i + 1}</span>${cell(p, 'l')}<span class="ln"></span>${cell(p, 'r')}<input class="in wh" data-f="why" value="${esc(p.why)}" placeholder="Add a why (optional)" aria-label="Why these go together" maxlength="300" autocomplete="off"><button type="button" class="ib rm" data-act="rm-pair" aria-label="Remove pair ${i + 1}">${ic('x')}</button></li>`).join('');
+      body = `<div class="row"><p class="g" id="sum"></p>${btn('swap', 'Swap sides', 'swap')}${btn('add-pics', 'Add pictures', 'img')}${btn('paste', 'Paste a list', 'paste')}</div>${namesBox()}
+        <div class="prs"><div class="pr prh"><span></span><input class="in" data-side="0" value="${esc(G.sides[0])}" placeholder="Left side, like State" aria-label="Name for the left side" maxlength="60" autocomplete="off"><span></span><input class="in" data-side="1" value="${esc(G.sides[1])}" placeholder="Right side, like Capital" aria-label="Name for the right side" maxlength="60" autocomplete="off"><span>Why</span><span></span></div><ul class="prs">${rows}</ul><button type="button" class="dash" data-act="add-pair">${ic('plus')}Add a pair</button></div>`;
+    }
+    page(right, `<main class="wrap w t">${meta}${body}</main>`, true); status();
+  }
+  /* Keeps counts and the share button right while typing, without redrawing. */
+  function status() {
+    const ok = !problems().length, b = $('[data-act="share"]'), s = $('#sum');
+    if (b) { b.classList.toggle('btn-primary', ok); b.classList.toggle('off', !ok); }
+    if (s) s.innerHTML = total(G) ? `<b>${G.type === 'sort' ? summary(G) + '.' : summary(G) + '.'}</b> <span class="soft">Each one can be a word, a picture or both.</span>`
+      : G.type === 'sort' ? '<b>Name your groups, then add items to each one.</b> <span class="soft">You can have 2 to 5 groups.</span>' : '<b>Type the two things that go together on each row.</b>';
+    $$('[data-group]').forEach((c) => { const g = G.groups.find((x) => x.id === c.dataset.group); if (g) $('.cnt', c).textContent = count(g.items.length, 'item', 'items'); });
+  }
+  async function needsWork() {
+    const p = problems(); if (!p.length) return false;
+    await ask('Almost ready', `<p>Fix ${p.length === 1 ? 'this' : 'these'} first:</p><ul class="why">${p.slice(0, 8).map((x) => `<li>${esc(x)}</li>`).join('')}${p.length > 8 ? `<li>And ${p.length - 8} more</li>` : ''}</ul>`, [['', 'OK', 'btn-primary']]);
+    return true;
+  }
+  function preview(game, label, back) { playing = { game, label, back }; go('play'); }
+  function play() { $('#toast').hidden = true; document.title = playing.game.name; stopPlay = MM.play(app, playing.game, { label: playing.label, go: () => { stopPlay = null; go(playing.back); } }); }
+
+  function share() {
+    if (problems().length) { go('edit'); return; }
+    const n = total(G), sort = G.type === 'sort', w = sort ? 'items' : 'pairs', size = new Blob([studentFile()]).size, d = doubles();
+    const ck = (k, t, s) => `<label class="ck"><input type="checkbox" data-opt="${k}"${G[k] ? ' checked' : ''}><span><b>${t}</b><span class="soft">${s}</span></span></label>`;
+    const rounds = [5, 10, 15, 20, 30].filter((x) => x < n); if (G.round && G.round < n && !rounds.includes(G.round)) rounds.push(G.round);
+    page(btn('edit', 'Back to my game', 'back', 'btn-quiet'), `<main class="wrap" style="padding-top: 32px"><div class="head"><h1 class="s">Your game is ready to share.</h1><p class="lede">${esc(title(G))}, ${summary(G)}</p></div>
+      ${d.length ? `<p class="warn">${d.length === 1 ? `“${esc(d[0])}” is` : `${d.length} items are`} in more than one group. Students will only be right if they pick the same group you did for each one.</p>` : ''}
+      <div class="two top"><section class="panel opts"><h2>How it plays</h2>${ck('shuffle', 'Mix up the order', `Students see the ${w} in a new order each time.`)}${ck('showWhy', 'Show the why', 'After each answer, students see your explanation.')}${ck('practice', 'Practice what they missed', `Students can replay just the ${w} they got wrong.`)}
+      ${rounds.length ? `<label class="rd"><span>${sort ? 'Items' : 'Pairs'} in each round</span><select data-round><option value="0">All ${n}</option>${rounds.sort((a, b) => a - b).map((x) => `<option${x === G.round ? ' selected' : ''}>${x}</option>`).join('')}</select></label>` : '<div style="height: 18px"></div>'}${btn('preview', 'Try it as a student', 'play')}</section>
+      <section class="send"><h2>One file to share</h2><div class="fl"><span class="tile">${ic('file', 24)}</span><span><b>${esc(stem())}.html</b><span>Just the game, ${mb(size)}. Students can’t edit it.</span></span></div>
+      ${size > 15e6 ? '<p><b>This file may be too big to email.</b> Post it somewhere students can download it, or use fewer pictures.</p>' : ''}
+      ${btn('student', 'Download student game', 'save', 'btn-white btn-big')}<ol><li>Post the file or email it to students.</li><li>They download it and open it in a web browser.</li><li>It works without the internet.</li></ol>
+      <div class="own"><span><b>Save your own copy too</b><span>It’s the only version you can edit later.</span></span>${btn('save', 'Save game file', 'save', 'btn-white')}</div></section></div>
+      <p class="soft"><b style="color: var(--ink)">Good for practice, not for grades.</b> Scores stay on the student’s screen. The answers are inside the file, so a curious student could find them.</p></main>`);
+  }
+
+  /* ---------------- 6. PICTURES ---------------- */
+  const RIGHTS = 'Pictures are stored inside your game, so anyone with the file can see them. Use ones you’re allowed to share, and leave out photos of students.';
+  /* Makes a picture smaller and redraws it, which also drops hidden details like where a photo was taken. */
+  function readPic(f) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onerror = () => { URL.revokeObjectURL(url); no(f); };
+      im.onload = () => {
+        const w = im.naturalWidth || 800, h = im.naturalHeight || 600, s = Math.min(1, 900 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        const x = c.getContext('2d'); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82));
+      };
+      im.src = url;
+    });
+  }
+  const isPic = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|heic|heif|svg|bmp|avif)$/i.test(f.name);
+  const cantOpen = (bad) => toast(`${bad.map((f) => f.name).slice(0, 3).join(', ')} couldn’t be opened. Save ${bad.length === 1 ? 'it' : 'them'} as JPG or PNG and try again.`);
+  /* whale.jpg becomes "Whale". Camera names like IMG_4021 come back blank. */
+  function nameFrom(file) {
+    const s = file.replace(/\.[a-z0-9]+$/i, '').replace(/[_\-+]+/g, ' ').replace(/\s*\(\d+\)\s*$/, '').replace(/\s+/g, ' ').trim();
+    if (/^(img|image|dsc[nf]?|pxl|mvimg|photo|picture|screen ?shot|unnamed|untitled|download|images?|file|gettyimages|istock\w*|adobestock|shutterstock|pexels|unsplash)?[\s\d.:]*( at [\s\d.:apm]*)?$/i.test(s) || /\d{6,}/.test(s) || /^[0-9a-f]{12,}$/i.test(s.replace(/ /g, ''))) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1, 160);
+  }
+  /* B is the batch being added: { to: group id, or 'l' / 'r' for pairs; items } */
+  let B = null;
+  async function addBatch(files) {
+    const good = files.filter(isPic), bad = [];
+    if (!good.length) { toast('Those files aren’t pictures. Use JPG or PNG files.'); return; }
+    const b = B;
+    for (const f of good) { try { b.items.push({ id: uid(), pic: await readPic(f), file: f.pasted ? 'Pasted picture' : f.name, name: f.pasted ? '' : nameFrom(f.name) }); } catch (e) { bad.push(f); } }
+    if (bad.length) cantOpen(bad);
+    if (B === b && here() === 'pictures') pictures(true);
+  }
+  function startBatch(to, files) { B = { to, items: [] }; go('pictures'); if (files) addBatch(files); }
+  function pictures(keep) {
+    if (!B) { go('edit'); return; }
+    const y = window.scrollY, sort = G.type === 'sort', gi = sort ? G.groups.findIndex((g) => g.id === B.to) : 0;
+    if (sort && gi < 0) { go('edit'); return; }
+    const where = sort ? G.groups[gi].name.trim() || 'group ' + (gi + 1) : 'your pairs', n = B.items.length;
+    const sides = sort ? [] : [G.sides[0].trim() || 'Left side', G.sides[1].trim() || 'Right side'];
+    page(btn('edit', 'Back to my game', 'back', 'btn-quiet'), `<main class="wrap t" style="padding-bottom: 0"><div class="head"><h1 class="s">Add pictures to ${esc(where)}</h1><p class="lede">${sort ? 'Each picture becomes an item.' : 'Each picture starts a new pair. You add its match after.'} Check the names, then add them.</p></div>
+      ${sort ? '' : `<label class="f" style="max-width: 320px">Put the pictures on this side<select class="in" data-batch-side><option value="l"${B.to === 'l' ? ' selected' : ''}>${esc(sides[0])}</option><option value="r"${B.to === 'r' ? ' selected' : ''}>${esc(sides[1])}</option></select></label>`}
+      <div class="drop" data-drop="batch"><span class="tile">${ic('img', 26)}</span><span class="g"><b>Drop ${n ? 'more ' : ''}pictures here</b><br><span class="soft">You can also copy a picture and paste it with Ctrl+V.</span></span>${btn('batch-pick', 'Choose pictures', 'open')}</div>
+      <ul class="pics">${B.items.map((p) => `<li data-bp="${p.id}"><img src="${p.pic}" alt="${esc(p.name || 'Picture with no name yet')}"><div class="b"><label class="f">Name<input class="in b${p.name.trim() ? '' : ' need'}" data-f="bname" value="${esc(p.name)}" placeholder="What is this?" maxlength="160" autocomplete="off"></label><div class="fr"><span class="${p.name.trim() ? '' : 'warn'}">${p.name.trim() ? 'From ' + esc(p.file) : esc(p.file) + ' needs a name'}</span><button type="button" class="ib" data-act="rm-bp" aria-label="Remove this picture">${ic('x')}</button></div></div></li>`).join('')}</ul>
+      <div class="row foot"><p class="g soft" style="font-size: 0.9375rem">${RIGHTS}</p>${btn('edit', 'Cancel', '', 'btn-big')}<button type="button" class="btn btn-big" data-act="batch-add"></button></div></main>`);
+    batchBtn(); if (keep) window.scrollTo(0, y);
+  }
+  function batchBtn() {
+    const b = $('[data-act="batch-add"]'), n = B.items.length, ok = n && B.items.every((p) => p.name.trim());
+    b.innerHTML = ic('plus') + (n ? 'Add ' + count(n, 'picture', 'pictures') : 'Add pictures'); b.className = 'btn btn-big ' + (ok ? 'btn-primary' : 'off');
+  }
+  /* k is an item id, or a pair id with .l or .r */
+  function slot(k) { const [id, s] = k.split('.'); if (s) { const p = G.pairs.find((x) => x.id === id); return p && p[s]; } for (const g of G.groups) { const t = g.items.find((x) => x.id === id); if (t) return t; } return null; }
+  async function setPic(k, f) {
+    const t = slot(k); if (!t) return;
+    try { t.pic = await readPic(f); } catch (e) { cantOpen([f]); return; }
+    if (!t.name.trim() && !f.pasted) t.name = nameFrom(f.name);
+    touch(); if (here() === 'edit') render();
+  }
+  async function picDialog(k) {
+    const t = slot(k); if (!t) return;
+    let paste_;
+    const r = await ask(t.name.trim() ? `Picture for ${t.name.trim()}` : 'Add a picture', `${t.pic ? `<img class="now" src="${esc(t.pic)}" alt="">` : ''}<div class="drop" data-drop="one"><span class="tile">${ic('img', 26)}</span><span class="g"><b>Drop a picture here</b><br><span class="soft">Or copy one and paste it with Ctrl+V.</span></span></div><p class="soft" style="margin-top: 12px; font-size: 0.9375rem">${RIGHTS}</p>`,
+      [['', 'Cancel'], ...(t.pic ? [['rm', 'Remove picture']] : []), ['pick', t.pic ? 'Choose another' : 'Choose a picture', 'btn-primary']], (d, end) => {
+        paste_ = (e) => { const f = pasted(e); if (f.length) { e.preventDefault(); e.stopImmediatePropagation(); end('x'); setPic(k, f[0]); } };
+        document.addEventListener('paste', paste_, true);
+        const z = $('[data-drop]', d); z.ondrop = (e) => { const f = [...e.dataTransfer.files].filter(isPic)[0]; if (f) { end('x'); setPic(k, f); } };
+      });
+    document.removeEventListener('paste', paste_, true);
+    if (r === 'pick') pick('image/*', false, (fs) => setPic(k, fs[0]));
+    if (r === 'rm') undoable('Picture removed.', () => { slot(k).pic = ''; });
+  }
+  const pasted = (e) => [...(e.clipboardData ? e.clipboardData.files : [])].filter(isPic).map((f) => { f.pasted = true; return f; });
+
+  /* ---------------- 7. PASTE A LIST ----------------
+     P is { text, fix }. fix remembers choices made in the table. */
+  let P = null;
+  function cells(line) {
+    let out = [];
+    if (line.includes('\t')) out = line.split('\t').map((c) => c.replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"'));
+    else { let c = '', q = false; for (let i = 0; i < line.length; i++) { const x = line[i]; if (q) { if (x === '"') { if (line[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += x; } else if (x === '"' && !c.trim()) { q = true; c = ''; } else if (x === ',') { out.push(c); c = ''; } else c += x; } out.push(c); }
+    out = out.map((c) => c.trim());
+    return [out[0] || '', out[1] || '', out.slice(2).filter(Boolean).join(', ')];
+  }
+  function readList() {
+    const rows = P.text.split(/\r?\n/).filter((l) => l.trim()).map(cells).map(([a, b, c]) => ({ a: a.slice(0, 160), b: b.slice(0, 160), c: c.slice(0, 300) })).filter((r) => r.a || r.b);
+    if (rows[0] && /^(item|word|name|term|left|question)s?$/i.test(rows[0].a) && /^(group|category|match|meaning|definition|right|answer)s?$/i.test(rows[0].b)) rows.shift();
+    rows.forEach((r) => { const f = P.fix[low(r.a)]; if (f) r.b = f; });
+    const names = [];
+    if (G.type === 'sort') {
+      G.groups.forEach((g) => { if (g.name.trim()) names.push(g.name.trim()); });
+      rows.forEach((r) => { if (r.b) { const at = names.findIndex((n) => low(n) === low(r.b)); if (at >= 0) r.b = names[at]; else if (names.length < MAX_GROUPS) names.push(r.b.slice(0, 60)); else { r.over = r.b; r.b = ''; } } r.ok = !!(r.a && r.b); });
+    } else rows.forEach((r) => { r.ok = !!(r.a && r.b); });
+    return { rows, names, bad: rows.filter((r) => !r.ok) };
+  }
+  function paste() {
+    if (!P) P = { text: '', fix: {} };
+    const sort = G.type === 'sort', eg = sort ? 'Ice, Solid, It keeps its own shape\nMilk, Liquid\nOxygen, Gas' : 'Tennessee, Nashville, Memphis isn’t the capital\nKentucky, Frankfort\nGeorgia, Atlanta';
+    page(btn('edit', 'Back to my game', 'back', 'btn-quiet'), `<main class="wrap w t"><div class="head"><h1 class="s">Paste a list</h1><p class="lede">Copy rows from a spreadsheet, or type one ${sort ? 'item' : 'pair'} on each line.</p></div>
+      <div class="two"><section class="panel stack"><h2><label for="ta">1. Your list</label></h2><p class="soft">${sort ? 'Item, group, why.' : 'Left side, right side, why.'} The why is optional.</p><textarea class="ta" id="ta" spellcheck="false" placeholder="${esc(eg)}">${esc(P.text)}</textarea></section><section class="panel stack"><h2>2. Check it</h2><div id="chk" class="stack"></div></section></div>
+      <div class="row" style="justify-content: flex-end"><span class="warn" id="pmsg" role="status"></span>${btn('edit', 'Cancel', '', 'btn-big')}<button type="button" class="btn btn-big" data-act="paste-add"></button></div></main>`, true);
+    check(); $('#ta').focus();
+  }
+  function check() {
+    const { rows, names, bad } = readList(), sort = G.type === 'sort', n = rows.length;
+    const cell = (r, i) => !sort ? (r.ok && !P.fix[low(r.a)] ? esc(r.b) : `<input class="in${r.b ? '' : ' need'}" data-fix="${i}" value="${esc(r.b)}" placeholder="Add a match" aria-label="Match for ${esc(r.a)}" maxlength="160">`)
+      : r.b && r.a ? `<span class="pill c${names.findIndex((x) => low(x) === low(r.b))}">${esc(r.b)}</span>` : r.a ? `<select data-fix="${i}" aria-label="Pick a group for ${esc(r.a)}"><option value="">Pick a group</option>${names.map((x) => `<option>${esc(x)}</option>`).join('')}</select>${r.over ? `<br><span class="warn" style="font-size: 0.875rem">${esc(r.over)} would be a sixth group</span>` : ''}` : '';
+    $('#chk').innerHTML = n ? `<p class="soft">${sort ? count(n, 'item', 'items') : count(n, 'pair', 'pairs')} found.${bad.length ? ` <span class="warn">${bad.length} ${bad.length === 1 ? 'needs' : 'need'} a ${sort ? 'group' : 'match'}.</span>` : ''}</p><div class="tw"><table><thead><tr><th>${sort ? 'Item' : esc(G.sides[0] || 'Left')}</th><th>${sort ? 'Group' : esc(G.sides[1] || 'Right')}</th><th>Why</th></tr></thead><tbody>${rows.map((r, i) => `<tr class="${r.ok ? '' : 'bad'}"><td>${r.a ? esc(r.a) : '<span class="warn">Missing</span>'}</td><td>${cell(r, i)}</td><td class="soft">${esc(r.c)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="soft">Your items show up here as you type, so you can check them before adding.</p>';
+    const b = $('[data-act="paste-add"]'), ok = n && !bad.length;
+    b.innerHTML = ic('plus') + (n ? 'Add ' + (sort ? count(n, 'item', 'items') : count(n, 'pair', 'pairs')) : 'Add them'); b.className = 'btn btn-big ' + (ok ? 'btn-primary' : 'off');
+    $('#pmsg').textContent = bad.length ? bad[0].a ? `${sort ? 'Pick a group' : 'Add a match'} for ${bad[0].a} first.` : 'One line is missing its first word.' : '';
+  }
+  function addList() {
+    const { rows, names, bad } = readList(); if (!rows.length || bad.length) return;
+    if (G.type === 'sort') {
+      names.forEach((n) => { if (!G.groups.some((g) => low(g.name) === low(n))) { const blank = G.groups.find((g) => !g.name.trim()); if (blank) blank.name = n; else if (G.groups.length < MAX_GROUPS) G.groups.push(group(n)); } });
+      rows.forEach((r) => G.groups.find((g) => low(g.name) === low(r.b)).items.push(item({ name: r.a, why: r.c })));
+    } else G.pairs = [...realPairs(), ...rows.map((r) => pair({ name: r.a }, { name: r.b }, r.c))];
+    P = null; touch(); go('edit'); toast(`Added ${G.type === 'sort' ? count(rows.length, 'item', 'items') : count(rows.length, 'pair', 'pairs')}.`);
+  }
+
+  /* ---------------- 8. CLICKS, TYPING, DROPPING ---------------- */
+  const groupEl = (el) => G && G.groups && G.groups.find((g) => g.id === (el.closest('[data-group]') || { dataset: {} }).dataset.group);
+  function addItem(input) {
+    const name = input.value.replace(/\s+/g, ' ').trim(), g = groupEl(input); if (!name || !g) return;
+    const t = item({ name }); g.items.push(t); input.value = '';
+    $('ul', input.closest('.col')).insertAdjacentHTML('beforeend', itemRow(t)); touch(); status();
+  }
+  const commit = () => $$('[data-f="new"]').forEach(addItem);     // words typed but not added yet
+  function addPair(after) { const p = pair(); G.pairs.push(p); touch(); render(); if (after) $(`[data-pair="${p.id}"] [data-f="l"]`).focus(); }
+
+  const ACT = {
+    home: () => leave(() => { location.hash = ''; }), edit: () => go('edit'),
+    'new-sort': () => start('sort'), 'new-pairs': () => start('pairs'), open: chooseGame,
+    draft: async (b) => { try { const d = await tx('readonly', (a) => a.get(b.dataset.id)); if (!d) throw 0; use(d.game); } catch (e) { toast('That draft couldn’t be opened.'); } },
+    undraft: async (b) => { const id = b.dataset.id; const d = await tx('readonly', (a) => a.get(id)), l = drafts.find((x) => x.id === id); await tx('readwrite', (a, c) => { a.delete(id); c.delete(id); }); if (G && G.id === id) { G = null; dirty = false; } home(); toast('Draft removed.', async () => { await tx('readwrite', (a, c) => { a.put(d); c.put(l); }); home(); }); },
+    alldrafts: () => { allDrafts = true; home(); },
+    's-play': (b) => preview(STARTERS[b.dataset.i], 'All games', ''), 's-edit': (b) => use(fromFile({ app: 'Match Make', version: 1, ...STARTERS[b.dataset.i] })),
+    save: saveGame, preview: async () => { const from = here(); if (!(await needsWork())) preview(toFile(G), 'Back to my game', from); },
+    share: async () => { if (!(await needsWork())) go('share'); },
+    student: () => { download(studentFile(), stem() + '.html', 'text/html'); toast(`${stem()}.html is in your downloads, ready to share.`); },
+    'add-group': () => { const g = group(); G.groups.push(g); touch(); render(); $(`[data-group="${g.id}"] [data-f="gname"]`).focus(); },
+    'rm-group': (b) => { const g = groupEl(b); undoable(`Removed ${g.name.trim() || 'that group'}${g.items.length ? ' and its ' + count(g.items.length, 'item', 'items') : ''}.`, () => { G.groups = G.groups.filter((x) => x.id !== g.id); }); },
+    'add-item': (b) => { const i = $('[data-f="new"]', b.closest('.col')); addItem(i); i.focus(); },
+    'rm-item': (b) => { const id = b.closest('[data-item]').dataset.item, t = slot(id); undoable(`Removed ${t.name.trim() || 'that item'}.`, () => { G.groups.forEach((g) => { g.items = g.items.filter((x) => x.id !== id); }); }); },
+    'add-pair': () => addPair(true), 'rm-pair': (b) => { const id = b.closest('[data-pair]').dataset.pair; undoable('Pair removed.', () => { G.pairs = G.pairs.filter((p) => p.id !== id); if (!G.pairs.length) G.pairs.push(pair()); }); },
+    swap: () => { G.sides.reverse(); G.pairs.forEach((p) => { [p.l, p.r] = [p.r, p.l]; }); touch(); render(); },
+    pic: (b) => picDialog(b.dataset.k), 'add-pics': (b) => startBatch(G.type === 'sort' ? groupEl(b).id : 'l'),
+    'batch-pick': () => pick('image/*', true, addBatch), 'rm-bp': (b) => { const id = b.closest('[data-bp]').dataset.bp; B.items = B.items.filter((p) => p.id !== id); pictures(true); },
+    'batch-add': () => {
+      if (!B.items.length) return; const miss = B.items.find((p) => !p.name.trim());
+      if (miss) { $(`[data-bp="${miss.id}"] input`).focus(); return; }
+      const n = B.items.length;
+      if (G.type === 'sort') G.groups.find((g) => g.id === B.to).items.push(...B.items.map((p) => item({ name: p.name.trim(), pic: p.pic })));
+      else G.pairs = [...realPairs(), ...B.items.map((p) => { const s = { name: p.name.trim(), pic: p.pic }; return B.to === 'l' ? pair(s) : pair({}, s); })];
+      B = null; touch(); go('edit'); toast(`Added ${count(n, 'picture', 'pictures')}.${G.type === 'pairs' ? ' Now type the match for each one.' : ''}`);
+    },
+    paste: () => { P = null; go('paste'); }, 'paste-add': addList
+  };
+  const start = (type) => leave(() => { use(newGame(type)); });
+  /* Buttons don't take focus from a text box, so a half-typed item is never lost mid-click. */
+  app.addEventListener('mousedown', (e) => { if (here() === 'edit' && e.target.closest('[data-act]')) e.preventDefault(); });
+  app.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act]) { if (b.dataset.act !== 'add-item') commit(); ACT[b.dataset.act](b); } });
+  app.addEventListener('input', (e) => {
+    const t = e.target, d = t.dataset; if (here() === 'play') return;
+    if (t.id === 'ta') { P.text = t.value; check(); return; }
+    if (d.opt) { G[d.opt] = t.checked; touch(); return; }
+    if ('round' in d) { G.round = +t.value || 0; touch(); return; }
+    if ('batchSide' in d) { B.to = t.value; return; }
+    if (d.g) { G[d.g] = t.value; touch(); return; }
+    if (d.side) { G.sides[d.side] = t.value; touch(); return; }
+    if (d.f === 'bname') { const p = B.items.find((x) => x.id === t.closest('[data-bp]').dataset.bp); p.name = t.value; const ok = !!t.value.trim(), s = $('.fr span', t.closest('li')); t.classList.toggle('need', !ok); s.className = ok ? '' : 'warn'; s.textContent = ok ? 'From ' + p.file : p.file + ' needs a name'; batchBtn(); return; }
+    if (d.f === 'gname') groupEl(t).name = t.value;
+    else if (d.f === 'name' || (d.f === 'why' && t.closest('[data-item]'))) slot(t.closest('[data-item]').dataset.item)[d.f] = t.value;
+    else if (d.f === 'l' || d.f === 'r' || d.f === 'why') { const p = G.pairs.find((x) => x.id === t.closest('[data-pair]').dataset.pair); if (d.f === 'why') p.why = t.value; else p[d.f].name = t.value; }
+    else return;
+    touch(); status();
+  });
+  app.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.dataset.fix) { const r = readList().rows[t.dataset.fix]; if (r) { P.fix[low(r.a)] = t.value.trim(); check(); } }
+    else if (t.dataset.f === 'new') addItem(t);
+    else if (t.dataset.opt && here() === 'share') $('.fl span span').innerHTML = `Just the game, ${mb(new Blob([studentFile()]).size)}. Students can’t edit it.`;
+  });
+  app.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || here() !== 'edit') return;
+    const t = e.target, f = t.dataset.f; if (!f) return;
+    e.preventDefault();
+    if (f === 'new') addItem(t);
+    else if (f === 'gname') $('[data-f="new"]', t.closest('.col')).focus();
+    else if (t.closest('[data-pair]')) {
+      const row = t.closest('[data-pair]');
+      if (f === 'l') $('[data-f="r"]', row).focus(); else if (row.nextElementSibling) $('[data-f="l"]', row.nextElementSibling).focus(); else addPair(true);
+    } else if (f === 'name') $('[data-f="why"]', t.closest('[data-item]')).focus();
+    else if (f === 'why') $('[data-f="new"]', t.closest('.col')).focus();
+  });
+  /* Dropping files: games open, pictures go where they land. */
+  let lit = null;
+  const target = (e) => e.target.closest && e.target.closest('.th,[data-drop],.col');
+  const light = (el) => { if (lit !== el) { if (lit) lit.classList.remove('over'); lit = el; if (el) el.classList.add('over'); } };
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); light(target(e)); });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) light(null); });
+  document.addEventListener('drop', async (e) => {
+    if (!hasFiles(e)) return; e.preventDefault(); light(null);
+    const fs = [...e.dataTransfer.files], el = target(e), s = here(); if (!fs.length || s === 'play' || e.target.closest('dialog')) return;
+    if (/\.json$/i.test(fs[0].name)) { openText(await fs[0].text(), fs[0].name); return; }
+    if (s === 'pictures') { addBatch(fs); return; }
+    if (s === 'edit' && G && fs.some(isPic)) {
+      commit();
+      if (el && el.classList.contains('th') && fs.length === 1) { setPic(el.dataset.k, fs[0]); return; }
+      if (G.type === 'pairs') { startBatch('l', fs); return; }
+      if (el && el.closest('.col')) { startBatch(groupEl(el).id, fs); return; }
+      toast('Drop pictures on the group they belong to.'); return;
+    }
+    toast(s ? 'That file can’t be used here.' : 'Drop a Match Make game file, which ends in .json.');
+  });
+  document.addEventListener('paste', (e) => { if (here() === 'pictures' && B && !$('#ask').open) { const f = pasted(e); if (f.length) { e.preventDefault(); addBatch(f); } } });
+  document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && low(e.key) === 's' && G && here() && here() !== 'play') { e.preventDefault(); commit(); saveGame(); } });
+
+  render();
+})();
+</script>
+</body>
+</html>
