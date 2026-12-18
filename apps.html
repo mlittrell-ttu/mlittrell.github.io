@@ -239,8 +239,8 @@ a:hover { color: var(--focus); }
 }
 .app-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 /* Each card sets --tint and --mark to its app's colours. */
-.app-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--tint); display: flex; align-items: center; justify-content: center; }
-.app-icon svg { stroke: var(--mark); }
+.app-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--tint); border: 3.5px solid color-mix(in srgb, var(--mark) 50%, var(--tint)); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.app-icon svg { stroke: var(--mark); width: 32px; height: 32px; stroke-width: 2.25; }
 .pill { padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; }
 .pill-new { background: var(--ink); color: #FFFFFF; }
 .pill-soon { background: var(--surface-2); color: var(--ink-2); }
@@ -361,8 +361,8 @@ a:hover { color: var(--focus); }
 .is-list .app-card:first-child { border-top: 0; }
 .is-list .app-card[hidden] { display: none; }
 .is-list .app-top, .is-list .app-card > div:not(.app-actions):not(.app-top) { display: contents; }
-.is-list .app-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; }
-.is-list .app-icon svg { width: 20px; height: 20px; }
+.is-list .app-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; border-width: 2.75px; }
+.is-list .app-icon svg { width: 24px; height: 24px; }
 .is-list .pill-new { grid-area: kind; justify-self: end; align-self: center; padding: 1px 8px; font-size: 0.6875rem; }
 .is-list .app-kind { grid-area: kind; font-size: 0.75rem; }
 .is-list .app-card h3 { grid-area: name; margin: 0; font-size: 1.0625rem; }

@@ -319,7 +319,8 @@ a:hover { color: var(--focus); }
 
 /* Feature columns under the hero */
 .feats ul { list-style: none; margin: 0; padding: 36px 0 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; border-top: 1px solid var(--rule); }
-.feat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.feat-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--tint); border: 3.5px solid color-mix(in srgb, var(--mark) 50%, var(--tint)); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.feat-icon svg { stroke: var(--mark); width: 28px; height: 28px; stroke-width: 2.25; }
 .feats h2 { margin-top: 14px; font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; }
 .feats p { margin-top: 4px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
 .lp-foot { margin-top: 40px; border-top: 1px solid var(--rule); }
@@ -401,10 +402,10 @@ a:hover { color: var(--focus); }
        ================================================================= -->
   <section class="wrap feats" aria-label="Why Teach Apps">
     <ul>
-      <li><span class="feat-icon" style="background:var(--timer-bg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg></span><h2>Works offline</h2><p>Download once and use it with no internet at all.</p></li>
-      <li><span class="feat-icon" style="background:var(--cards-bg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h2>Private by design</h2><p>Nothing is collected, tracked or sent anywhere.</p></li>
-      <li><span class="feat-icon" style="background:var(--spread-bg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><h2>One simple file</h2><p>Each app is a single file you can keep, share or open anywhere.</p></li>
-      <li><span class="feat-icon" style="background:var(--pct-bg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg></span><h2>Free and open source</h2><p>Released under the <a href="https://opensource.org/licenses/MIT">MIT License</a>. Use it, share it and adapt it.</p></li>
+      <li><span class="feat-icon" style="--tint:var(--timer-bg);--mark:var(--timer)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/></svg></span><h2>Works offline</h2><p>Download once and use it with no internet at all.</p></li>
+      <li><span class="feat-icon" style="--tint:var(--cards-bg);--mark:var(--cards)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h2>Private by design</h2><p>Nothing is collected, tracked or sent anywhere.</p></li>
+      <li><span class="feat-icon" style="--tint:var(--spread-bg);--mark:var(--spread)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><h2>One simple file</h2><p>Each app is a single file you can keep, share or open anywhere.</p></li>
+      <li><span class="feat-icon" style="--tint:var(--pct-bg);--mark:var(--pct)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2730" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg></span><h2>Free and open source</h2><p>Released under the <a href="https://opensource.org/licenses/MIT">MIT License</a>. Use it, share it and adapt it.</p></li>
     </ul>
   </section>
 
