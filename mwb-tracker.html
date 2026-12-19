@@ -24,6 +24,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- Offline lock: the browser refuses every network request from this file, even if a line of code tried. Only content inside the file itself can load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob:; connect-src blob: data:; frame-src blob: data:; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Well-Being Tracker · Teach Apps</title>
 <meta name="description" content="A quick daily check-in on each student. Look back over the weeks to spot patterns. Free, offline, and student data stays on your computer.">
