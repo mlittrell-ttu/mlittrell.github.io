@@ -1,6 +1,6 @@
 # Teach Apps
 
-> Free, open-source classroom apps built by educators. Each app is a single HTML file that runs in any web browser, including school Chromebooks and older computers. There is no account, no login, no ads and no subscription. Once downloaded, an app works with no internet connection. Nothing a teacher or student types is sent anywhere: data stays on the device and is saved only to files the teacher chooses. Led by Michael Littrell at Tennessee Tech University. MIT License.
+> Free, open-source classroom apps built by educators. Each app is a single HTML file that runs in any web browser, including school Chromebooks and older computers. There is no account, no login, no ads and no subscription. Once downloaded, an app works with no internet connection. Nothing a teacher or student types is sent anywhere: data stays on the device and is saved only to files the teacher chooses. Led by Michael Littrell at Tennessee Tech University. MIT License. Each app also carries a Content Security Policy that blocks the app itself from making any network request, so the promise that nothing is sent is enforced by the browser and can be checked in the source.
 
 Teach Apps is also a resource for teachers learning to build their own classroom apps, often with help from generative AI. Every file is meant to be read, copied and changed.
 
