@@ -754,7 +754,7 @@ const STARTERS = (() => {
   /* The student file: this page's player and its styles, plus the game. */
   function studentFile() {
     const end = '</scr' + 'ipt>', json = JSON.stringify(toFile(G)).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
-    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(title(G))}</title>\n<style>${$('#css-player').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If the game doesn’t start, open this file in a web browser like Chrome, Edge or Safari.</p></div>\n<script type="application/json" id="game">${json}${end}\n<script>${$('#js-player').textContent}\nMM.play(document.getElementById('app'), JSON.parse(document.getElementById('game').textContent));\n${end}\n</body>\n</html>\n`;
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n${(document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).outerHTML || ''}\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(title(G))}</title>\n<style>${$('#css-player').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If the game doesn’t start, open this file in a web browser like Chrome, Edge or Safari.</p></div>\n<script type="application/json" id="game">${json}${end}\n<script>${$('#js-player').textContent}\nMM.play(document.getElementById('app'), JSON.parse(document.getElementById('game').textContent));\n${end}\n</body>\n</html>\n`;
   }
   const mb = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
 
