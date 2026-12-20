@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Offline lock: the browser refuses every network request from this file, even if a line of code tried. Only content inside the file itself can load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob:; connect-src blob: data:; frame-src blob: data:; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure · Teach Apps</title>
+<meta name="description" content="Make a length measuring lesson for your class. Teach it, add practice questions, and let students explore. Students get one file that works offline.">
+<link rel="canonical" href="https://teachapps.org/measure.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teach Apps">
+<meta property="og:title" content="Measure">
+<meta property="og:description" content="Make a length measuring lesson for your class. Teach it, add practice questions, and let students explore. Students get one file that works offline.">
+<meta property="og:url" content="https://teachapps.org/measure.html">
+<meta property="og:image" content="https://teachapps.org/images/og-teach-apps.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teach Apps: small apps for your classroom. Free, offline, private.">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  MEASURE
+  One self-contained file. No outside fonts, scripts, images or
+  network requests. Lessons are saved as files on the teacher's own
+  computer, with a backup draft kept in this browser.
+
+  How this file is put together:
+    1. <style id="css-player">    the look of the lesson students open
+    2. <style id="css-editor">    the look of the teacher's screens
+    3. <script id="js-player">    plays a lesson: pictures, ruler, questions
+    4. <script id="js-starters">  teaching pages and ready-made lessons
+    5. <script id="js-editor">    makes a lesson
+
+  "Download student lesson" copies parts 1 and 3, adds the teacher's
+  lesson, and saves that as a new .html file.
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
+<style id="css-player">
+/* 1. DESIGN TOKENS: shared Teach Apps colours and this app's slate blue. */
+:root {
+  --paper: #F5F7F6; --surface: #FFFFFF; --surface-2: #EEF2F1;
+  --ink: #1C2730; --ink-2: #4A5862; --rule: #D3DBDA; --field-edge: #85918F;
+  --focus: #1D5FD1;
+  --app: #4A6580; --app-bg: #E4EBF1; --app-line: #AFC0D0; --app-dark: #34495E;
+  --good: #1B5A41; --good-bg: #E2F2E9; --miss: #6E4A10; --miss-bg: #FCF0DA;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.5; accent-color: var(--app); }
+#app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+h1 { font-size: clamp(1.5rem, 3.4vw, 2rem); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+h2 { font-size: 1.25rem; font-weight: 750; line-height: 1.25; }
+.soft { color: var(--ink-2); }
+.lede { font-size: 1.125rem; color: var(--ink-2); overflow-wrap: anywhere; white-space: pre-line; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--field-edge); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--ink-2); padding: 0 10px; }
+.btn-big { min-height: 60px; padding: 0 28px; font-size: 1.125rem; }
+.btn-dash { border-style: dashed; }
+.btn[aria-disabled="true"] { background: var(--surface-2); border-color: var(--rule); color: var(--ink-2); }
+.in { width: 100%; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--field-edge); border-radius: 12px; background: #FFFFFF; color: var(--ink); font-size: 1rem; }
+.in::placeholder, textarea::placeholder { color: #5B6872; opacity: 1; }
+
+/* 3. HEADER AND PROGRESS */
+.stripe { height: 4px; flex: none; background: var(--app); }
+.phead { flex: none; min-height: 60px; padding: 8px 28px; display: flex; align-items: center; gap: 16px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.phead .t { flex: 1; min-width: 0; font-size: 1.125rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog { display: flex; gap: 6px; } .prog i { width: clamp(8px, 3vw, 36px); height: 10px; border-radius: 5px; background: #E1E7EA; } .prog i.d { background: #93A9BF; } .prog i.n { background: var(--app); }
+
+/* 4. SCREENS */
+.pstart { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 32px 24px 56px; text-align: center; }
+.pstart h1 { font-size: clamp(2rem, 6vw, 3rem); } .pstart .lede { font-size: 1.25rem; max-width: 36ch; } .pstart .mat { flex: none; width: min(560px, 100%); border: 0; background: transparent; }
+.pstart label { display: flex; align-items: center; gap: 12px; font-size: 1.125rem; } .pstart label .in { height: 54px; width: 260px; font-size: 1.125rem; font-weight: 600; }
+.pmain { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px 28px 24px; display: flex; flex-direction: column; gap: 16px; }
+.ptop { display: flex; align-items: flex-start; gap: 16px; } .ptop > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mat { position: relative; flex: 1 0 auto; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); overflow: hidden; display: flex; align-items: center; }
+.mat svg { display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; font-family: var(--font); }
+.mat [data-d] { cursor: grab; touch-action: none; } .mat [data-d]:active { cursor: grabbing; } .mat [data-d^="h:"] { cursor: ew-resize; }
+.mat [data-d]:focus { outline: none; } .mat [data-d]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+.ans { flex: none; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.ans .sp { flex: 1; } .ans .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.125rem; }
+.whole { width: 92px; height: 60px; border: 1px solid var(--field-edge); border-radius: 14px; background: #FFFFFF; text-align: center; font-size: 1.75rem; font-weight: 700; } .whole.dec { width: 128px; }
+.fr { display: flex; flex-wrap: wrap; gap: 8px; } .fr button { width: 58px; height: 60px; padding: 0; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; font-size: 1.375rem; font-weight: 700; }
+.fr.many button { width: 46px; height: 50px; font-size: 1.1875rem; }
+.fr button[aria-pressed="true"] { border: 2px solid var(--app); background: var(--app-bg); }
+.msg { flex: 0 1 auto; max-width: 460px; padding: 10px 16px; border-radius: 14px; font-size: 1.0625rem; line-height: 1.4; } .msg:empty { display: none; }
+.msg.ok { background: var(--good-bg); color: var(--good); } .msg.no { background: var(--miss-bg); color: var(--miss); } .msg.tell { background: var(--app-bg); color: var(--app-dark); }
+
+/* Teaching pages */
+.tcols { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: stretch; } .tcols.one { grid-template-columns: minmax(0, 1fr); }
+.tmain { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .tmain p { font-size: 1.1875rem; white-space: pre-line; overflow-wrap: anywhere; }
+.tmain figure { margin: 0; flex: 1; border: 1px solid var(--rule); border-radius: 20px; background: #FFFFFF; padding: 16px; display: flex; align-items: center; justify-content: center; } .tmain figure img { max-width: 100%; max-height: 420px; object-fit: contain; }
+.how { border-radius: 20px; background: #E8EFF7; padding: 22px; display: flex; flex-direction: column; gap: 16px; } .how li { display: flex; gap: 12px; font-size: 1.125rem; overflow-wrap: anywhere; } .how li b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--app); color: #FFFFFF; font-size: 0.9375rem; display: flex; align-items: center; justify-content: center; }
+.nav { display: flex; justify-content: space-between; gap: 12px; }
+
+/* Free measuring */
+.xp { flex: 1; display: grid; grid-template-columns: 232px minmax(0, 1fr) 250px; gap: 16px; }
+.xp > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tray { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; } .tray button { min-height: 86px; padding: 6px 4px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; font-size: 0.875rem; line-height: 1.2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; overflow-wrap: anywhere; }
+.tray button[aria-pressed="true"] { border: 2px solid var(--app); background: var(--app-bg); }
+.mine { border: 1px solid var(--rule); border-radius: 20px; background: #FFFFFF; padding: 16px; } .mine h2 { font-size: 1.125rem; } .mine li { border-bottom: 1px solid var(--rule); } .mine li > * { width: 100%; min-height: 48px; padding: 4px 0; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; text-align: left; } .mine .n { flex: 1; min-width: 0; overflow-wrap: anywhere; } .mine p { margin-top: 12px; font-size: 0.9375rem; }
+.own { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; } .own > div { display: flex; flex-direction: column; gap: 16px; }
+.stage { position: relative; align-self: center; max-width: 100%; line-height: 0; border-radius: 12px; overflow: hidden; background: repeating-conic-gradient(#E9EDEE 0 25%, #FFFFFF 0 50%) 0 0 / 20px 20px; } .stage canvas { max-width: 100%; max-height: min(56vh, 460px); } .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+.stage [data-dot] { cursor: grab; } .stage [data-dot]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 50%; }
+.lab { display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; font-weight: 600; }
+
+/* Results */
+.res { width: 100%; max-width: 1080px; margin: 0 auto; padding: 32px 28px 48px; display: flex; flex-direction: column; gap: 20px; } .res h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); }
+.rcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; } .rcols section { display: flex; flex-direction: column; gap: 10px; }
+.rlist { border: 1px solid var(--rule); border-radius: 20px; background: #FFFFFF; padding: 4px 16px; } .rlist li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--rule); } .rlist li:last-child { border: 0; } .rlist .n { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rlist .a { font-weight: 700; white-space: nowrap; } .rlist .r { width: 104px; font-size: 0.9375rem; color: var(--ink-2); }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; } .acts .sp { flex: 1; }
+
+/* 5. SMALL SCREENS AND PRINT */
+@media (max-width: 1000px) { .xp { grid-template-columns: minmax(0, 1fr); } .xp .c1 { order: 2; } .xp .c2 { order: 1; } .xp .c3 { order: 3; } .tray { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } .tray button { min-height: 68px; } .own, .tcols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) {
+  .phead { padding: 8px 16px; } .prog { display: none; } .pmain { padding: 14px 16px 18px; gap: 12px; } .ans { padding: 12px; } .ans .sp { display: none; } .ans > .btn, .ans > .msg { width: 100%; max-width: none; } .whole { width: 72px; }
+  .ptop { flex-wrap: wrap; } .ptop > div { flex: 1 1 100%; } .rlist .r { width: 84px; } .pstart label { flex-direction: column; } .acts .btn { width: 100%; }
+}
+@media print { .noprint, .stripe, .phead { display: none !important; } body { background: #FFFFFF; } .res { padding: 0; } .rcols { grid-template-columns: 1fr 1fr; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+<style id="css-editor">
+/* Only the teacher's screens use these styles. */
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo i:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; } .logo i:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo i:nth-child(3) { background: #E2AB4C; border-radius: 3px; } .logo i:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar { flex: none; min-height: 66px; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.bar .vr { width: 1px; height: 24px; background: var(--rule); } .bar .tile { width: 32px; height: 32px; border-radius: 9px; background: var(--app-bg); color: var(--app); display: inline-flex; align-items: center; justify-content: center; }
+.bar .nm { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; background: none; border: 0; padding: 4px 2px; border-radius: 6px; } .bar .sl { color: var(--field-edge); } .bar .in { width: 250px; flex: 0 1 250px; font-weight: 700; font-size: 1.0625rem; } .bar .sp { flex: 1; }
+.priv { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); } .priv svg { color: var(--app); }
+.ib { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; } .ib:hover { background: rgba(28,39,48,.08); color: var(--ink); }
+.warn { color: #7A5514; font-weight: 600; }
+
+/* First screen */
+.wrap { width: 100%; max-width: 1060px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 22px; } .wrap h1 { font-size: clamp(2rem, 4.5vw, 2.75rem); letter-spacing: -0.025em; line-height: 1.1; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.big { padding: 22px 24px; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 4px; } .big b { font-size: 1.3125rem; } .big:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); } .big.p { background: var(--app); border-color: var(--app); color: #FFFFFF; } .big.p:hover { background: var(--app-dark); }
+.draft { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 20px; border-radius: 16px; background: var(--app-bg); } .draft > svg { color: var(--app); } .draft .g { flex: 1; min-width: 0; overflow-wrap: anywhere; } .drafts { display: flex; flex-direction: column; gap: 8px; }
+.ready { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; } .ready li { padding: 14px; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; } .ready .pic, .opt .pic { height: 92px; border-radius: 13px; background: var(--app-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; } .ready b { font-size: 1.0625rem; } .ready .row { margin-top: auto; padding-top: 6px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* The editor: lesson list, what students see, settings */
+.ed { flex: 1; display: grid; grid-template-columns: 220px minmax(0, 1fr) 296px; gap: 16px; padding: 16px 24px 24px; align-items: start; }
+.ls { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .ls .h, .side .h { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; } .ls .h span, .side .h span { font-size: 0.8125rem; font-weight: 400; color: var(--ink-2); }
+.ls ol { display: flex; flex-direction: column; gap: 8px; } .ls li button { width: 100%; min-height: 70px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 0.8125rem; line-height: 1.3; }
+.ls li button[aria-current="true"] { border: 2px solid var(--app); padding: 5px 7px; box-shadow: 0 0 0 3px var(--app-bg); } .ls li.drag { opacity: .4; } .ls li.over button { border-color: var(--app); border-style: dashed; }
+.ls .no { width: 18px; flex: none; text-align: center; font-weight: 700; font-size: 0.875rem; } .ls .pc { width: 58px; height: 46px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; overflow: hidden; } .ls .tx { min-width: 0; overflow-wrap: anywhere; } .ls .tx b { display: block; }
+.kt .pc, .tag.kt { background: #E1EAF7; } .kt .s, .tag.kt { color: #35589A; } .kp .pc, .tag.kp { background: #FBEFD5; } .kp .s, .tag.kp { color: #7A5514; } .kx .pc, .tag.kx { background: #DFF1E7; } .kx .s, .tag.kx { color: #1F6349; } .tag { justify-self: start; align-self: start; padding: 3px 12px; border-radius: 999px; font-size: 0.875rem; font-weight: 700; }
+.mid { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .f { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 700; min-width: 0; } .f .in { font-weight: 400; } .f .in.b { height: 50px; font-size: 1.0625rem; font-weight: 600; }
+textarea.in { height: auto; min-height: 64px; padding: 10px 14px; line-height: 1.5; resize: vertical; field-sizing: content; }
+.mid .mat { min-height: 360px; } .bl .mat { border: 0; border-radius: 10px; min-height: 0; }
+.side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; border: 1px solid var(--rule); border-radius: 20px; background: #FFFFFF; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pick { display: flex; align-items: center; gap: 4px; padding: 8px; border: 1px solid var(--rule); border-radius: 14px; font-weight: 600; font-size: 0.9375rem; } .pick .in { border-color: transparent; padding: 0 4px; height: 36px; font-weight: 600; font-size: 0.9375rem; } .pick .in:hover { border-color: var(--rule); }
+.st { display: flex; gap: 8px; } .st button { width: 44px; height: 44px; flex: none; border: 1px solid var(--field-edge); border-radius: 12px; background: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; } .st .in { text-align: center; font-weight: 700; font-size: 1.0625rem; }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #E6EBEA; } .seg button { flex: 1 1 0; min-height: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; } .seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--app-dark); box-shadow: 0 1px 3px rgba(28,39,48,.18); }
+.sel { height: 44px; padding: 0 12px; border: 1px solid var(--field-edge); border-radius: 12px; background: #FFFFFF; width: 100%; font-size: 0.9375rem; font-weight: 400; }
+.sw { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 14px; font-size: 0.9375rem; font-weight: 600; cursor: pointer; } .sw > span { flex: 1; } .sw small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--ink-2); }
+.sw input { appearance: none; -webkit-appearance: none; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 13px; background: #7F8D96; position: relative; cursor: pointer; } .sw input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; } .sw input:checked { background: var(--app); } .sw input:checked::after { left: 21px; }
+.foot { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 12px; border-top: 1px solid var(--rule); } .foot .btn { flex: 1 1 auto; padding: 0 8px; font-size: 0.8125rem; } .foot .ib { border: 1px solid var(--rule); }
+
+/* Teaching pages and free measuring in the editor */
+.bl { border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; } .bl.on { border: 2px solid var(--app); padding: 9px 11px; } .bl .lb { font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); } .bl .in { border-color: var(--rule); } .bl img { max-width: 100%; max-height: 260px; object-fit: contain; align-self: center; }
+.bl .sr { display: flex; align-items: center; gap: 10px; } .bl .sr b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--app); color: #FFFFFF; font-size: 0.8125rem; display: flex; align-items: center; justify-content: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; } .grid button { min-height: 104px; padding: 8px 4px; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 0.875rem; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; } .grid button:hover, .opt:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); } .grid button[aria-pressed="true"] { border: 2px solid var(--app); background: var(--app-bg); } .grid .dash { border-style: dashed; border-color: var(--field-edge); font-weight: 600; } .grid small { font-size: 0.8125rem; color: var(--ink-2); }
+.empty { border: 2px dashed var(--app-line); border-radius: 20px; padding: 56px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+/* Messages and dialogs */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(640px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-radius: 16px; background: #1C2730; color: #FFFFFF; font-weight: 600; box-shadow: 0 10px 30px rgba(28,39,48,.3); } .toast button { min-height: 36px; padding: 0 12px; border: 1px solid #8FA0AC; border-radius: 999px; background: transparent; font-weight: 700; white-space: nowrap; } .toast :focus-visible { outline-color: #9DBDF7; }
+dialog { width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px 28px; border: 0; border-radius: 24px; background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 64px rgba(28,39,48,.28); overflow: auto; } dialog.sm { width: min(480px, calc(100vw - 32px)); } dialog::backdrop { background: rgba(28,39,48,.42); }
+dialog h2 { font-size: 1.5rem; } .dh { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; } .dh > div { flex: 1; } .dacts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; } .dacts .g { flex: 1 1 260px; font-size: 0.875rem; color: var(--ink-2); }
+.opts3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; } .opt { padding: 12px; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column; gap: 5px; font-size: 0.9375rem; line-height: 1.4; } .opt b { font-size: 1.0625rem; } .opt.w { grid-column: span 2; }
+.up { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; } .up > div { display: flex; flex-direction: column; gap: 14px; min-width: 0; } .up .mat { min-height: 0; border-radius: 14px; }
+.set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; } .set .w { grid-column: 1 / -1; }
+.sh { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 24px; } .sh > div { display: flex; flex-direction: column; gap: 14px; } .sh .note { padding: 14px 16px; border-radius: 16px; background: var(--app-bg); font-size: 0.9375rem; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; } .sh ol { display: flex; flex-direction: column; gap: 12px; } .sh ol li { display: flex; gap: 12px; } .sh ol b { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--app); color: #FFFFFF; font-size: 0.875rem; display: flex; align-items: center; justify-content: center; }
+.why { padding-left: 20px; list-style: disc; } .why li { margin-top: 4px; }
+@media (max-width: 1080px) { .ed { grid-template-columns: 200px minmax(0, 1fr); } .side { grid-column: 2; position: static; max-height: none; } }
+@media (max-width: 760px) { .ed { grid-template-columns: minmax(0, 1fr); padding: 14px 16px 24px; } .side { grid-column: 1; } .ls ol { flex-direction: row; overflow-x: auto; padding: 4px; } .ls li { flex: none; width: 190px; } .opts3 { grid-template-columns: 1fr; } .opt.w { grid-column: auto; } .up, .sh, .set { grid-template-columns: minmax(0, 1fr); } .bar { padding: 10px 16px; } .bar .in { flex: 1 1 160px; } dialog { padding: 20px 18px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg" aria-labelledby="dlg-h"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script id="js-player">
+/* =================================================================
+   PLAYER: plays one lesson. The student file holds only this script,
+   its styles and the lesson itself.
+
+   1. Small helpers      4. Students' and teachers' own pictures
+   2. The drawings       5. Playing a lesson
+   3. The mat: things and a ruler you can move
+
+   A lesson is the same plain object that gets saved in the .json file:
+     units 'in' or 'cm', tries (0 means no limit), pages [...]
+     page types: teach, measure, compare, make, explore
+     a thing is { pic, name, len }. pic is the name of a built-in
+     drawing or a picture stored as text, with ratio (height / length).
+   ================================================================= */
+const MS = (() => {
+  'use strict';
+  /* ---------------- 1. SMALL HELPERS ---------------- */
+  const ICONS = {
+    app: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+    next: '<path d="M5 12h14M13 6l6 6-6 6"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+    lock: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', save: '<path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+    open: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', play: '<path d="M7 4.5v15l12-7.5z"/>',
+    img: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M4 17.5l5-5 4 4 2.5-2.5 4.5 4.5"/>', print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3"/><rect x="7" y="14" width="10" height="7"/>',
+    say: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
+  };
+  const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const near = (a, b) => Math.abs(a - b) < 0.001;
+  const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const EIGHTHS = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'];
+  const QUESTIONS = ['measure', 'compare', 'make'];
+  /* 4.5 is written 4½ in inches and 4.5 in centimeters. */
+  const fmt = (v, u) => { if (u === 'cm') return String(Math.round(v * 10) / 10); const w = Math.floor(v + 0.001), e = Math.round((v - w) * 8); return (w || !e ? w : '') + (EIGHTHS[e] || ''); };
+  const unit = (v, u) => u === 'cm' ? (near(v, 1) ? 'centimeter' : 'centimeters') : v > 1.001 || v < 0.001 ? 'inches' : 'inch';
+  const long = (v, u) => fmt(v, u) + ' ' + unit(v, u);
+  const short = (v, u) => fmt(v, u) + (u === 'cm' ? ' cm' : ' in');
+  const MAX = { in: 12, cm: 30 };
+  const round = (v, marks) => Math.round(v * marks) / marks;
+  const the = (t) => 'the ' + (t.name || 'object').trim().replace(/^the /i, '').replace(/^(\p{Lu})(?=\p{Ll}|$)/u, (c) => c.toLowerCase());
+  const bigger = (p) => p.a.len >= p.b.len ? [p.a, p.b] : [p.b, p.a];
+  /* The question in words, when the teacher hasn't written one. */
+  function askOf(p, u) {
+    if (p.ask) return p.ask;
+    if (p.type === 'measure') return `How long is ${the(p.thing)}?`;
+    if (p.type === 'make') return `Make the ribbon ${long(p.len, u)} long.`;
+    const [x, y] = bigger(p);
+    return p.q === 'sum' ? `How long are ${the(p.a)} and ${the(p.b)} together?` : p.q === 'shorter' ? `How much shorter is ${the(y)} than ${the(x)}?` : `How much longer is ${the(x)} than ${the(y)}?`;
+  }
+  const answerOf = (p) => p.type === 'measure' ? p.thing.len : p.type === 'make' ? p.len : p.q === 'sum' ? p.a.len + p.b.len : Math.abs(p.a.len - p.b.len);
+
+  /* ---------------- 2. THE DRAWINGS ----------------
+     Each one is drawn exactly n wide, centred on y = 0, so its two
+     ends are always where the ruler should read. */
+  const pt = (d, f, s, w = 2) => `<path d="${d}" fill="${f || 'none'}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const ln = (a, b, c, d, s, w = 1.5) => `<path d="M${a} ${b}L${c} ${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const rc = (x, y, w, h, r, f, s) => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${h}" rx="${r}" fill="${f}" stroke="${s}" stroke-width="1.75"/>`;
+  const ci = (x, y, r, f, s) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${s || f}" stroke-width="1.75"/>`;
+  const PICS = {
+    pencil: { name: 'Pencil', cat: 'School', h: 36, draw: (n, h) => { const t = Math.min(38, n * 0.22), e = Math.min(18, n * 0.1), f = Math.min(15, n * 0.08), b = e + f, E = '#8A6A22', H = h / 2; return pt(`M${e} ${-H}H6Q0 ${-H} 0 ${-H + 6}V${H - 6}Q0 ${H} 6 ${H}H${e}Z`, '#E9A9A4', '#A95A54') + rc(e, -H, f, h, 0, '#CDD6DC', '#6E7C86') + `<rect x="${b}" y="${-H}" width="${n - t - b}" height="${h / 3}" fill="#F6DA8E"/><rect x="${b}" y="${-H + h / 3}" width="${n - t - b}" height="${h / 3}" fill="#EFC862"/><rect x="${b}" y="${H - h / 3}" width="${n - t - b}" height="${h / 3}" fill="#DDB048"/>` + pt(`M${n - t} ${-H}L${n} 0L${n - t} ${H}Z`, '#F5E3C8', E) + pt(`M${n - t * 0.33} ${-H * 0.33}L${n} 0L${n - t * 0.33} ${H * 0.33}Z`, '#1C2730', '#1C2730', 1) + rc(b, -H, n - t - b, h, 0, 'none', E); } },
+    crayon: { name: 'Crayon', cat: 'School', h: 36, draw: (n, h) => { const t = Math.min(32, n * 0.2), H = h / 2, E = '#8E3A33', a = Math.min(20, n * 0.1); return pt(`M0 ${-H}H${n - t}V${-H + 5}L${n - 5} -6Q${n} 0 ${n - 5} 6L${n - t} ${H - 5}V${H}H0Z`, '#CF6F66', E) + rc(a, -H, n - t - 2 * a, h, 0, '#E8A29B', E) + ln(a + 8, -H + 2, a + 8, H - 2, '#B4554C', 3) + ln(n - t - a - 8, -H + 2, n - t - a - 8, H - 2, '#B4554C', 3); } },
+    glue: { name: 'Glue stick', cat: 'School', h: 34, draw: (n, h) => rc(n * 0.58, -h / 2 + 4, n * 0.42, h - 8, 5, '#F4F6F7', '#9A661A') + rc(0, -h / 2, n * 0.62, h, 5, '#F8D193', '#9A661A') },
+    clip: { name: 'Paper clip', cat: 'School', h: 26, draw: (n, h) => { const r = h / 2 - 1.5, q = r * 0.62, x = 1.5; return pt(`M${n * 0.3} ${-q}H${n - x - r * 0.9}a${q} ${q} 0 0 1 0 ${2 * q}H${x + r}a${r} ${r} 0 0 1 0 ${-2 * r}H${n - x - r}a${r} ${r} 0 0 1 0 ${2 * r}H${n * 0.25}`, '', '#5A6872', 3); } },
+    leaf: { name: 'Leaf', cat: 'Nature', h: 64, draw: (n, h) => { const g = '#2A7354'; return pt(`M0 0C${n * 0.25} ${-h * 0.72} ${n * 0.7} ${-h * 0.66} ${n} 0C${n * 0.7} ${h * 0.66} ${n * 0.25} ${h * 0.72} 0 0Z`, '#A5D6B7', g) + ln(0, 0, n - 4, 0, g, 2) + [0.2, 0.36, 0.52, 0.68].map((f) => ln(n * f, 0, n * f + n * 0.05, -h * 0.28, g) + ln(n * f, 0, n * f + n * 0.05, h * 0.28, g)).join(''); } },
+    feather: { name: 'Feather', cat: 'Nature', h: 50, draw: (n, h) => { const g = '#3A5FA8'; return pt(`M${n * 0.2} 0C${n * 0.3} ${-h * 0.7} ${n * 0.8} ${-h * 0.7} ${n} 0C${n * 0.8} ${h * 0.7} ${n * 0.3} ${h * 0.7} ${n * 0.2} 0Z`, '#BFD6F0', g) + ln(0, 0, n - 3, 0, g, 2.5) + [0.3, 0.4, 0.5, 0.6, 0.7, 0.8].map((f) => ln(n * f, 0, n * f + n * 0.04, -h * 0.33, g, 1.2) + ln(n * f, 0, n * f + n * 0.04, h * 0.33, g, 1.2)).join(''); } },
+    caterpillar: { name: 'Caterpillar', cat: 'Nature', h: 42, top: 14, draw: (n, h) => { h = Math.min(h, n * 0.6); const k = Math.max(3, Math.round(n / (h * 0.72))), s = (n - h) / (k - 1), g = '#587A2B'; let o = ''; for (let i = 0; i < k; i++) { const c = h / 2 + i * s; o += ln(c - 4, h * 0.42, c - 4, h * 0.6, g, 2) + ln(c + 5, h * 0.42, c + 5, h * 0.6, g, 2); } for (let i = 0; i < k; i++) o += ci(h / 2 + i * s, 0, h / 2 - 1, i % 2 ? '#B4D277' : '#D3E6A6', g); const c = n - h / 2; return o + ci(c + h * 0.18, -h * 0.08, h * 0.07, '#1C2730') + pt(`M${c - 2} ${-h / 2}Q${c} ${-h * 0.8} ${c + 7} ${-h * 0.8}`, '', g); } },
+    worm: { name: 'Worm', cat: 'Nature', h: 40, draw: (n, h) => { const t = Math.min(18, n * 0.14), k = Math.max(2, Math.round((n - t) / 70)) * 2, s = (n - t) / k, d = `M${t / 2} 0` + Array.from({ length: k }, (_, i) => `q${s / 2} ${i % 2 ? h * 0.42 : -h * 0.42} ${s} 0`).join(''); return pt(d, '', '#A0524E', t) + pt(d, '', '#EDB0AE', t - 3.5); } },
+    fish: { name: 'Fish', cat: 'Nature', h: 50, draw: (n, h) => pt(`M0 ${-h * 0.4}L${n * 0.24} 0L0 ${h * 0.4}Z`, '#F0B35C', '#9A661A') + pt(`M${n * 0.16} 0Q${n * 0.56} ${-h * 0.95} ${n} 0Q${n * 0.56} ${h * 0.95} ${n * 0.16} 0Z`, '#F8D193', '#9A661A') + ci(n * 0.84, -4, 2.5, '#1C2730') },
+    carrot: { name: 'Carrot', cat: 'Nature', h: 48, draw: (n, h) => ['-0.42', '0', '0.42'].map((f) => pt(`M${n * 0.22} 0Q${n * 0.1} ${h * f} 0 ${h * f * 0.7}`, '', '#2A7354', 3.5)).join('') + pt(`M${n * 0.22} ${-h / 2}Q${n * 0.16} 0 ${n * 0.22} ${h / 2}Q${n * 0.6} ${h * 0.42} ${n} 0Q${n * 0.6} ${-h * 0.42} ${n * 0.22} ${-h / 2}Z`, '#F2A65E', '#A35A17') + [0.36, 0.5, 0.64].map((f) => ln(n * f, -h * 0.28, n * f, -h * 0.06, '#A35A17')).join('') },
+    key: { name: 'Key', cat: 'Home', h: 40, draw: (n, h) => { h = Math.min(h, n * 0.42); const E = '#8A6A22', t = Math.min(9, n * 0.05), q = h * 0.13; return pt(`M${h - 3} ${-q}H${n}V${q}H${n - t}V${h * 0.36}H${n - 2 * t}V${q}H${n - 3 * t}V${h * 0.3}H${n - 4 * t}V${q}H${h - 3}Z`, '#E7C877', E) + ci(h / 2, 0, h / 2 - 1, '#E7C877', E) + ci(h / 2, 0, h * 0.16, '#FFFFFF', E); } },
+    spoon: { name: 'Spoon', cat: 'Home', h: 36, draw: (n, h) => pt(`M5 -5H${n * 0.64}V5H5Q0 5 0 0Q0 -5 5 -5Z`, '#DCE3E8', '#5A6872') + `<ellipse cx="${n * 0.8}" cy="0" rx="${n * 0.2 - 1}" ry="${h / 2}" fill="#C9D5DD" stroke="#5A6872" stroke-width="2"/>` },
+    toothbrush: { name: 'Toothbrush', cat: 'Home', h: 34, draw: (n, h) => rc(n * 0.72, -h / 2, n * 0.23, h * 0.62, 2, '#FFFFFF', '#2F727C') + rc(0, h * 0.08, n, h * 0.36, 6, '#BDE3E6', '#2F727C') },
+    ribbon: { name: 'Ribbon', cat: 'Home', h: 38, draw: (n, h) => pt(`M0 ${-h / 2}H${n}L${n - Math.min(13, n * 0.2)} 0L${n} ${h / 2}H0Z`, '#D5C6EC', '#73639F') },
+    truck: { name: 'Toy truck', cat: 'Toys', h: 58, draw: (n, h) => { const r = Math.min(h * 0.17, n * 0.09), b = h / 2 - r, E = '#8E3A33'; return pt(`M0 ${b}V${-h / 2}H${n * 0.62}V${b}Z`, '#E8A29B', E) + pt(`M${n * 0.62} ${b}V${-h * 0.28}H${n * 0.84}L${n} 0V${b}Z`, '#F2C1BC', E) + pt(`M${n * 0.69} ${-h * 0.04}V${-h * 0.2}H${n * 0.81}L${n * 0.89} ${-h * 0.04}Z`, '#E3EEF8', E, 1.5) + [0.2, 0.8].map((f) => ci(n * f, b, r, '#4A5862', '#1C2730') + ci(n * f, b, r * 0.4, '#FFFFFF')).join(''); } }
+  };
+  const own = (t) => !PICS[t.pic];
+  const heightOf = (t, n, k, cap) => Math.min(cap || 170 * k, own(t) ? n * (t.ratio || 0.3) : PICS[t.pic].h * k);
+  const drawThing = (t, n, h) => own(t) ? `<image href="${esc(t.pic)}" x="0" y="${-h / 2}" width="${n}" height="${h}" preserveAspectRatio="none"/>` : PICS[t.pic].draw(n, h);
+  const thumb = (t, w = 92, h = 44) => { const H = heightOf(t, 150, 1, 68); return `<svg width="${w}" height="${h}" viewBox="-6 -42 162 84" aria-hidden="true">${drawThing(t, 150, H)}</svg>`; };
+
+  /* ---------------- 3. THE MAT ----------------
+     Positions are kept in ruler units, so the mat can be redrawn at any
+     size. "zero" is where the ruler's 0 sits, even on a broken ruler.
+
+     o: { units, marks, things: [{ id, t, x, y, handle }], ruler: { zero, y, from, to, move },
+          span (units across), height(k), guides, tags, bracket, onMove, onLen, onPick, label } */
+  function Mat(host, o) {
+    let w = 0, k = 1, u = 1, drag = null, frozen = 0;
+    const pad = 30;
+    host.classList.add('mat');
+    const X = (v) => pad + v * u;
+    const rh = () => Math.round(84 * k), matH = () => Math.round(o.height(k));
+    const thingAt = (id) => o.things.find((q) => q.id === id);
+    const hOf = (q) => heightOf(q.t, q.t.len * u, k, o.cap ? o.cap * k : 0);
+    /* Where one end of a thing falls on the ruler. */
+    const reading = (q) => (q || o.things[0]).x - o.ruler.zero;
+    const lined = (q) => { const r = reading(q); return o.ruler && near(r, Math.round(r)) && r >= o.ruler.from - 0.001; };
+
+    function rulerSvg() {
+      const R = o.ruler, h = rh(), n = R.to - R.from, sub = o.marks, W = n * u, e = 18 * k + 4, broken = R.from > 0;
+      const left = -e, d = broken ? `M${left - 6} 0l9 ${h * 0.22}l-13 ${h * 0.24}l15 ${h * 0.26}l-10 ${h * 0.28}H${W + e}V0Z` : `M${left} 0H${W + e}V${h}H${left}Z`;
+      let s = `<path d="${d}" fill="#E6EFF7" stroke="#4A6580" stroke-width="2" stroke-linejoin="round"/>`;
+      for (let i = 0; i <= n * sub; i++) {
+        const x = (i / sub) * u, whole = i % sub === 0, half = sub % 2 === 0 && i % (sub / 2) === 0, q = sub >= 8 && i % (sub / 4) === 0;
+        s += `<path d="M${x} 1V${h * (whole ? 0.42 : half ? 0.31 : q ? 0.23 : sub === 4 ? 0.2 : 0.15)}" stroke="#34495E" stroke-width="${whole ? 2.5 : half ? 1.75 : 1.2}"/>`;
+        if (whole && (u >= 17 || (i / sub) % 2 === 0)) s += `<text x="${x}" y="${h * 0.71}" text-anchor="middle" font-size="${Math.min(21 * k + 1, u * 0.62)}" font-weight="700" fill="#1C2730">${R.from + i / sub}</text>`;
+      }
+      s += `<text x="${W + e - 8}" y="${h - 6}" text-anchor="end" font-size="${12 * Math.max(k, 0.95)}" fill="#4A5862">${o.units === 'cm' ? 'centimeters' : 'inches'}</text>`;
+      if (R.move) { const m = clamp(W / 2, 40, w / 2); s += `<rect x="${m - 34}" y="${h + 6}" width="68" height="30" rx="15" fill="#4A6580"/><path d="M${m - 12} ${h + 17}h24M${m - 12} ${h + 25}h24" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/><rect x="${m - 44}" y="${h}" width="88" height="44" fill="transparent"/>`; }
+      return s;
+    }
+    const handleSvg = (q) => { const n = q.t.len * u; return `<g data-d="h:${q.id}" tabindex="0" role="slider" aria-label="Length of ${esc(q.t.name)}. Use the arrow keys." aria-valuemin="0" aria-valuemax="${MAX[o.units]}" aria-valuenow="${q.t.len}" aria-valuetext="${esc(o.secret ? 'Drag to change' : long(q.t.len, o.units))}"><circle cx="${n}" cy="0" r="22" fill="transparent"/><circle cx="${n}" cy="0" r="14" fill="#FFFFFF" stroke="#4A6580" stroke-width="2.5"/><path d="M${n - 6} 0h12M${n - 3} -4l-4 4l4 4M${n + 3} -4l4 4l-4 4" fill="none" stroke="#1C2730" stroke-width="1.75"/></g>`; };
+    const thingSvg = (q) => { const n = q.t.len * u, h = hOf(q), dx = 0; return `<g transform="translate(${dx} 0)">${o.free ? `<rect x="-4" y="${-Math.max(44, h) / 2}" width="${n + 8}" height="${Math.max(44, h)}" fill="transparent"/>` : ''}${q.on ? `<rect x="-7" y="${-h / 2 - 7}" width="${n + 14}" height="${h + 14}" rx="10" fill="none" stroke="#AFC0D0" stroke-width="2" stroke-dasharray="5 5"/>` : ''}${drawThing(q.t, n, h)}</g>` + (q.handle ? handleSvg(q) + (o.secret ? '' : `<text x="${n + 24}" y="${-12}" font-size="${16}" font-weight="700" fill="#1C2730">${fmt(q.t.len, o.units)}</text>`) : ''); };
+    /* Dashed lines from a thing down to the ruler, labels, and the answer. */
+    function extras() {
+      let s = '';
+      const R = o.ruler, dash = (x, a, b, c) => b > a ? `<path d="M${x} ${a}V${b}" stroke="${c}" stroke-width="2" stroke-dasharray="6 5"/>` : '';
+      if (R) o.things.forEach((q) => {
+        if (o.guides === 'none' || R.y <= q.y || (o.free && !q.on)) return;
+        const h = hOf(q) / 2, x = X(q.x), e = X(q.x + q.t.len), from = own(q.t) || o.tags ? q.y - h : q.y;
+        if (lined(q)) s += dash(x, from, R.y, '#93A3B0');
+        if (o.guides === 'both' && lined(q)) s += dash(e, from, R.y, '#1C2730');
+      });
+      const q = o.things[0];
+      if (o.tags && q) { const y = q.y - hOf(q) / 2 - (own(q.t) ? 0 : PICS[q.t.pic].top || 0) * k - 8; [[q.x, o.tags[0]], [q.x + q.t.len, o.tags[1]]].forEach(([p, t]) => { if (t) s += `<path d="M${X(p)} ${y - 20}v18m-5 -6l5 6l5 -6" fill="none" stroke="#1C2730" stroke-width="2"/><text x="${clamp(X(p), 4 + t.length * 3.6, w - 4 - t.length * 3.6)}" y="${y - 27}" text-anchor="middle" font-size="15" font-weight="700" fill="#1C2730">${esc(t)}</text>`; }); }
+      (o.bracket || []).forEach((b) => { const a = X(b.x), e = X(b.x + b.len), y = b.y(k), tw = b.text.length * 10.5 * Math.max(k, 0.85) + 18, fits = e - a > tw + 24; s += `<path d="M${a} ${y}H${e}M${a} ${y - 9}v18M${e} ${y - 9}v18" stroke="${b.soft ? '#93A3B0' : '#4A6580'}" stroke-width="3" ${b.soft ? 'stroke-dasharray="8 6"' : ''} fill="none"/>` + (fits ? `<rect x="${(a + e - tw) / 2}" y="${y - 16}" width="${tw}" height="32" fill="#FFFFFF"/>` : '') + `<text x="${fits ? (a + e) / 2 : e + 12}" y="${y + 7}" text-anchor="${fits ? 'middle' : 'start'}" font-size="${20 * Math.max(k, 0.85)}" font-weight="700" fill="#1C2730">${esc(b.text)}</text>`; });
+      if (o.unitBar) { const y = matH() - 46 * k, t = o.units === 'cm' ? '1 cm' : '1 inch'; s += `<rect x="${X(o.things[0].x)}" y="${y - 24 * k}" width="${u}" height="${28 * k}" fill="#F8E9C9" stroke="#8A6A22" stroke-width="1.75"/><text x="${X(o.things[0].x) + u + 12}" y="${y - 4 * k}" font-size="${16 * Math.max(k, 0.9)}" font-weight="600" fill="#4A5862">${t}. Use this to help you guess.</text>`; }
+      return s;
+    }
+    const place = (n, x, y) => `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
+    function draw() {
+      const nw = host.clientWidth; if (!nw) return;
+      const f = document.activeElement && host.contains(document.activeElement) ? document.activeElement.getAttribute('data-d') : null;
+      w = nw; k = clamp(w / 820, 0.68, 1.12); u = (w - 2 * pad) / (frozen || o.span());
+      const H = matH();
+      host.innerHTML = `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="group" aria-label="${esc(o.label || 'Measuring mat')}"><g class="xt">${extras()}</g>${o.things.map((q) => `<g ${o.free ? `data-d="o:${q.id}" tabindex="0" role="button" aria-label="${esc(q.t.name)}. Use the arrow keys to move it."` : `role="img" aria-label="${esc(q.t.name)}"`} data-o="${q.id}" transform="${place(q, X(q.x), q.y)}">${thingSvg(q)}</g>`).join('')}${o.ruler ? `<g ${o.ruler.move ? 'data-d="r" tabindex="0" role="button" aria-label="Ruler. Use the arrow keys to move it."' : 'role="img" aria-label="Ruler"'} data-r transform="${place(o.ruler, X(o.ruler.zero + o.ruler.from), o.ruler.y)}">${rulerSvg()}</g>` : ''}</svg>`;
+      if (f) { const e = host.querySelector(`[data-d="${f}"]`); if (e) e.focus({ preventScroll: true }); }
+    }
+    const g = (q) => host.querySelector(q);
+    function shift() {                                            // after a move: only positions change
+      if (o.ruler) g('[data-r]').setAttribute('transform', place(0, X(o.ruler.zero + o.ruler.from), o.ruler.y));
+      o.things.forEach((q) => { const e = g(`[data-o="${q.id}"]`); if (e) e.setAttribute('transform', place(0, X(q.x), q.y)); });
+      g('.xt').innerHTML = extras();
+    }
+    /* Pull the ruler into place when it is almost lined up. */
+    function moveRuler(zero, y, snap) {
+      const R = o.ruler, S = o.span(), H = matH();
+      R.zero = clamp(zero, -0.2 - R.from, S - 1 - R.from); R.y = clamp(y, 4, H - rh() - (R.move ? 42 : 6));
+      if (!snap) return;
+      let best = 9 / u; o.things.forEach((q) => { const r = q.x - R.zero, n = clamp(Math.round(r), R.from, R.to); if (Math.abs(r - n) < best) { best = Math.abs(r - n); R.zero = q.x - n; } });
+      o.things.forEach((q) => { const b = q.y + hOf(q) / 2 + 5; if (Math.abs(R.y - b) < 12) R.y = b; });
+    }
+    function setLen(q, v) {
+      v = clamp(round(v, q.step || o.marks), q.step ? 1 / q.step : 1 / Math.min(o.marks, 2), frozen && o.ruler ? Math.max(q.t.len, o.ruler.to) : MAX[o.units]);
+      if (near(v, q.t.len)) return; q.t.len = v;
+      const e = g(`[data-o="${q.id}"]`); if (e) e.innerHTML = thingSvg(q); g('.xt').innerHTML = extras(); if (o.onLen) o.onLen(q, v);
+    }
+    host.onpointerdown = (e) => {
+      const el = e.target.closest('[data-d]'); if (!el || e.button) return;
+      const d = el.getAttribute('data-d'), id = d.slice(2), q = thingAt(id);
+      drag = { d, q, px: e.clientX, py: e.clientY, x: d === 'r' ? o.ruler.zero : q.x, y: d === 'r' ? o.ruler.y : q.y, len: q ? q.t.len : 0 };
+      if (d[0] === 'h') frozen = o.span(); else if (q && o.onPick) o.onPick(q);
+      try { host.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault();
+    };
+    host.onpointermove = (e) => {
+      if (!drag) return; const dx = (e.clientX - drag.px) / u, dy = e.clientY - drag.py;
+      if (drag.d === 'r') { moveRuler(drag.x + dx, drag.y + dy, true); shift(); if (o.onMove) o.onMove(); }
+      else if (drag.d[0] === 'h') setLen(drag.q, drag.len + dx);
+      else { const h = hOf(drag.q) / 2; drag.q.x = clamp(drag.x + dx, 0, Math.max(0, o.span() - drag.q.t.len)); drag.q.y = clamp(drag.y + dy, h + 4, matH() - h - 4); shift(); }
+    };
+    host.onpointerup = host.onpointercancel = () => { if (!drag) return; const was = drag; drag = null; if (was.d[0] === 'h') { frozen = 0; if (o.onLenEnd) o.onLenEnd(was.q); draw(); } };
+    host.onkeydown = (e) => {
+      const el = e.target.closest('[data-d]'); if (!el) return;
+      const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], d = el.getAttribute('data-d'), q = thingAt(d.slice(2));
+      if (!m) { if ((e.key === 'Enter' || e.key === ' ') && d[0] === 'o' && o.onPick) { e.preventDefault(); o.onPick(q); } return; }
+      e.preventDefault(); const st = o.units === 'cm' ? 0.25 : 0.125;
+      if (d === 'r') { moveRuler(o.ruler.zero + m[0] * st, o.ruler.y + m[1] * 8, false); shift(); if (o.onMove) o.onMove(); }
+      else if (d[0] === 'h') { setLen(q, q.t.len + (m[0] - m[1]) / (q.step || o.marks)); if (o.onLenEnd) o.onLenEnd(q); draw(); const h = g(`[data-d="${d}"]`); if (h) h.focus({ preventScroll: true }); }
+      else { q.x = clamp(q.x + m[0] * st, 0, Math.max(0, o.span() - q.t.len)); q.y = clamp(q.y + m[1] * 8, 20, matH() - 20); shift(); }
+    };
+    const ro = new ResizeObserver(() => { if (host.clientWidth !== w && !drag) { const was = k; const nk = clamp(host.clientWidth / 820, 0.68, 1.12); o.things.forEach((q) => { q.y *= nk / was; }); if (o.ruler) o.ruler.y *= nk / was; draw(); } });
+    k = clamp((host.clientWidth || 820) / 820, 0.68, 1.12);
+    if (o.lay) o.lay(k);
+    draw(); ro.observe(host);
+    return { o, draw, reading, stop: () => ro.disconnect(), lay: () => { if (o.lay) o.lay(k); draw(); }, k: () => k };
+  }
+  const rulerEnd = (L, u) => clamp(Math.ceil(L + 0.001) + (u === 'cm' ? 2 : 1), u === 'cm' ? 15 : 6, 60);
+
+  /* The mat for one measuring or comparing question.
+     setup: 'zero', 'past' (the thing starts at 2) or 'broken' (the ruler starts at 3). */
+  function questionMat(host, p, u, more) {
+    const ts = p.type === 'compare' ? [p.a, p.b] : [p.thing], L = Math.max(...ts.map((t) => t.len));
+    const past = p.setup === 'past' ? 2 : 0, from = p.setup === 'broken' ? 3 : 0, x0 = past ? past + 0.5 : u === 'cm' ? 1.5 : 0.75;
+    const move = more.move != null ? more.move : p.move !== false && !past;
+    const R = { zero: 0, y: 0, from, to: 0, move };
+    const span = () => { const l = Math.max(...ts.map((t) => t.len)); R.to = from + rulerEnd(l + past, u); return R.to - from + (u === 'cm' ? 2 : 1); };
+    span();
+    const o = { units: u, marks: p.marks, things: ts.map((t, i) => ({ id: 't' + i, t, x: x0, y: 0, handle: !!more.handles })), ruler: more.noRuler ? null : R, span, guides: more.guides || 'start', label: ts.map((t) => t.name).join(' and ') + (more.noRuler ? '' : ' with a ruler'), ...more };
+    const top = () => (more.tags ? 58 : more.room || 0);
+    const hs = (k) => { const sp = span(), uu = ((host.clientWidth || 820) - 60) / sp; return ts.map((t) => Math.max(heightOf(t, t.len * uu, k), 34 * k) + (own(t) ? 0 : (PICS[t.pic].top || 0) * k)); };
+    const gap = move && !more.lined ? 52 : 5;
+    o.lay = (k) => { let y = (24 + top()) * k; hs(k).forEach((h, i) => { y += h; o.things[i].y = y - Math.max(heightOf(ts[i], ts[i].len * (((host.clientWidth || 820) - 60) / span()), k), 34 * k) / 2; y += 14 * k; }); R.y = y - 14 * k + gap * k + (own(ts[ts.length - 1]) ? 0 : 3); R.zero = move && !more.lined ? (from ? -from : 0) : x0 - past - from; };
+    o.height = (k) => (24 + top()) * k + hs(k).reduce((a, b) => a + b, 0) + 14 * k * (ts.length - 1) + (more.noRuler ? 92 * k : (more.lined ? 12 : 52) * k + 84 * k + (move ? 60 : 22));
+    return Mat(host, o);
+  }
+  function makeMat(host, p, u, start, onLen) {
+    const t = { pic: 'ribbon', name: 'Ribbon', len: start }, R = { zero: 0.5, y: 0, from: 0, to: rulerEnd(p.len + 1, u), move: false };
+    return Mat(host, { units: u, marks: p.marks, secret: true, guides: 'both', things: [{ id: 't0', t, x: 0.5, y: 0, handle: true, step: p.marks }], ruler: R, span: () => R.to + 1, label: 'A ribbon above a ruler', onLen, lay(k) { this.things[0].y = 62 * k; R.y = 106 * k; }, height: (k) => 220 * k + 20 });
+  }
+
+  /* ---------------- 4. YOUR OWN PICTURES ----------------
+     The picture is made smaller and redrawn, which also drops hidden
+     details like where a photo was taken. Two dots mark the ends of
+     the thing, and flat() turns it so it lies along the ruler. */
+  function loadPicture(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onerror = () => { URL.revokeObjectURL(url); no(file); };
+      im.onload = () => { const W = im.naturalWidth || 800, H = im.naturalHeight || 600, s = Math.min(1, 900 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(W * s)); c.height = Math.max(2, Math.round(H * s)); c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c); };
+      im.src = url;
+    });
+  }
+  /* Finds a plain background by its edge colour and clears it from the edges in. */
+  function clearBackground(src) {
+    const W = src.width, H = src.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, W, H), d = im.data, edge = [];
+    for (let i = 0; i < W; i += 2) edge.push(i, (H - 1) * W + i); for (let i = 0; i < H; i += 2) edge.push(i * W, i * W + W - 1);
+    const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1], ref = [0, 1, 2, 3].map((j) => mid(edge.map((i) => d[i * 4 + j])));
+    const same = (i) => d[i * 4 + 3] < 20 || (ref[3] > 20 && Math.abs(d[i * 4] - ref[0]) + Math.abs(d[i * 4 + 1] - ref[1]) + Math.abs(d[i * 4 + 2] - ref[2]) < 84);
+    const plain = edge.filter(same).length / edge.length, seen = new Uint8Array(W * H), todo = edge.filter((i) => same(i) && !seen[i] && (seen[i] = 1));
+    while (todo.length) { const i = todo.pop(), a = i % W; d[i * 4 + 3] = 0; [a > 0 ? i - 1 : -1, a < W - 1 ? i + 1 : -1, i - W, i + W].forEach((j) => { if (j >= 0 && j < W * H && !seen[j] && same(j)) { seen[j] = 1; todo.push(j); } }); }
+    x.putImageData(im, 0, 0);
+    let l = null, r = null; for (let a = 0; a < W && !l; a++) for (let b = 0; b < H; b++) if (!seen[b * W + a]) { let n = 0; for (let m = 0; m < 4 && a + m < W; m++) n += !seen[b * W + a + m]; if (n > 3) { l = [a, b]; break; } }
+    for (let a = W - 1; a >= 0 && !r; a--) for (let b = 0; b < H; b++) if (!seen[b * W + a]) { let n = 0; for (let m = 0; m < 4 && a - m >= 0; m++) n += !seen[b * W + a - m]; if (n > 3) { r = [a, b]; break; } }
+    return { canvas: c, plain, ends: l && r && r[0] - l[0] > W * 0.1 ? [l, r] : null };
+  }
+  function pictureTool(stage, src, onChange) {
+    const clean = clearBackground(src), W = src.width, H = src.height;
+    const T = { clear: clean.plain > 0.85, plain: clean.plain > 0.85, p: clean.plain > 0.85 && clean.ends ? clean.ends : [[W * 0.12, H / 2], [W * 0.88, H / 2]] };
+    let drag = -1;
+    function draw() {
+      const f = stage.contains(document.activeElement) ? document.activeElement.getAttribute('data-dot') : null, r = Math.max(W, H) * 0.028, c = T.clear ? clean.canvas : src; c.setAttribute('aria-hidden', 'true');
+      if (stage.firstChild !== c) { stage.innerHTML = ''; stage.append(c); stage.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}"></svg>`); }
+      const [a, b] = T.p, fs = r * 1.05, lab = (q, t) => `<text x="${clamp(q[0], fs * 2.4, W - fs * 2.4)}" y="${q[1] + (q[1] > H - r * 4 ? -r * 1.7 : r * 2.6)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#1C2730" stroke="#FFFFFF" stroke-width="${fs * 0.3}" paint-order="stroke" font-family="system-ui, sans-serif">${t}</text>`;
+      stage.querySelector('svg').innerHTML = `<path d="M${a}L${b}" stroke="#FFFFFF" stroke-width="${r * 0.36}"/><path d="M${a}L${b}" stroke="#1C2730" stroke-width="${r * 0.16}" stroke-dasharray="${r * 0.5} ${r * 0.4}"/>${T.p.map((q, i) => `<g data-dot="${i}" tabindex="0" role="button" aria-label="${i ? 'Other end' : 'One end'}. Use the arrow keys to move it."><circle cx="${q[0]}" cy="${q[1]}" r="${r * 1.9}" fill="transparent"/><circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#FFFFFF" fill-opacity="0.75" stroke="#B4554C" stroke-width="${r * 0.28}"/><circle cx="${q[0]}" cy="${q[1]}" r="${r * 0.2}" fill="#B4554C"/></g>`).join('')}${lab(a, 'one end')}${lab(b, 'other end')}`;
+      if (f) stage.querySelector(`[data-dot="${f}"]`).focus({ preventScroll: true });
+    }
+    const set = (i, x, y) => { T.p[i] = [clamp(x, 0, W), clamp(y, 0, H)]; draw(); };
+    stage.onpointerdown = (e) => { const d = e.target.closest('[data-dot]'); if (!d) return; drag = +d.dataset.dot; stage.setPointerCapture(e.pointerId); e.preventDefault(); };
+    stage.onpointermove = (e) => { if (drag < 0) return; const b = stage.getBoundingClientRect(); set(drag, (e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H); };
+    stage.onpointerup = stage.onpointercancel = () => { if (drag >= 0) { drag = -1; onChange(); } };
+    stage.onkeydown = (e) => { const d = e.target.closest('[data-dot]'), m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || !m) return; e.preventDefault(); const i = +d.dataset.dot, s = e.shiftKey ? 1 : Math.max(W, H) / 120; set(i, T.p[i][0] + m[0] * s, T.p[i][1] + m[1] * s); onChange(); };
+    T.setClear = (v) => { T.clear = v; draw(); onChange(); };
+    T.flat = () => {
+      const [a, b] = T.p, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 12) return null;
+      const s = Math.min(1, 640 / L), n = Math.round(L * s), h = Math.max(8, Math.round(n * 0.8)), c = document.createElement('canvas'); c.width = n; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.translate(0, h / 2); x.rotate(-Math.atan2(b[1] - a[1], b[0] - a[0])); x.scale(s, s); x.drawImage(T.clear ? clean.canvas : src, -a[0], -a[1]);
+      const d = x.getImageData(0, 0, n, h).data; let t = h, m = -1; for (let j = 0; j < h; j++) for (let i = 0; i < n; i++) if (d[(j * n + i) * 4 + 3] > 24) { if (j < t) t = j; m = j; break; }
+      if (m < 0) return null; const z = document.createElement('canvas'); z.width = n; z.height = Math.max(4, m - t + 1); z.getContext('2d').drawImage(c, 0, -t);
+      return { pic: z.toDataURL('image/webp', 0.85), ratio: Math.round(z.height / n * 1000) / 1000 };
+    };
+    draw(); return T;
+  }
+  /* whale.jpg becomes "Whale". Camera names like IMG_4021 come back blank. */
+  function nameFrom(file) {
+    const s = file.replace(/\.[a-z0-9]+$/i, '').replace(/[_\-+]+/g, ' ').replace(/\s*\(\d+\)\s*$/, '').replace(/\s+/g, ' ').trim();
+    if (/^(img|image|dsc[nf]?|pxl|mvimg|photo|picture|screen ?shot|unnamed|untitled|download|images?|file)?[\s\d.:]*( at [\s\d.:apm]*)?$/i.test(s) || /\d{6,}/.test(s)) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1, 40);
+  }
+  function pickFile(then) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = () => { if (i.files[0]) then(i.files[0]); }; i.click(); }
+
+  /* ---------------- 5. PLAYING A LESSON ----------------
+     exit, if given, is { label, go, at } for the way back to the editor. */
+  function play(root, G, exit) {
+    const u = G.units, tries = G.tries, name = { v: '' }, results = new Map(), list = [];
+    let mats = [], order = [], at = 0, practice = false;
+    const $ = (q) => root.querySelector(q);
+    /* Read aloud only with a voice that lives on this device, so nothing is sent out. */
+    const synth = window.speechSynthesis, voice = () => { const v = synth ? synth.getVoices().filter((x) => x.localService) : []; return v.find((x) => /^en[-_]US/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null; };
+    const speak = (t) => { const v = voice(); if (!v) return; synth.cancel(); const s = new SpeechSynthesisUtterance(t.replace(/(\d)½/g, '$1 and a half').replace(/½/g, 'one half').replace(/(\d)¼/g, '$1 and one fourth').replace(/(\d)¾/g, '$1 and three fourths')); s.voice = v; s.rate = 0.9; synth.speak(s); };
+    const readBtn = (t) => G.readAloud && synth ? `<button class="btn noprint" data-do="say" data-t="${esc(t)}" ${voice() ? '' : 'hidden'}>${ic('say')}Read it to me</button>` : '';
+    const voices = () => { if (voice()) root.querySelectorAll('[data-do="say"]').forEach((b) => { b.hidden = false; }); };
+    if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', voices);
+
+    function draw(html, n) {
+      mats.forEach((m) => m.stop()); mats = []; if (synth) synth.cancel();
+      const N = order.length;
+      root.className = ''; root.innerHTML = `<div class="stripe"></div><header class="phead"><span class="t">${esc(G.name)}</span>${n != null ? `<span class="prog" aria-hidden="true">${N <= 16 ? order.map((_, i) => `<i class="${i < n ? 'd' : i === n ? 'n' : ''}"></i>`).join('') : ''}</span><span>${n + 1} of ${N}</span>` : ''}${exit ? `<button class="btn" data-do="exit">${ic('back')}${esc(exit.label)}</button>` : ''}</header>${html}<div class="sr-only" role="status" id="say"></div>`;
+      window.scrollTo(0, 0);
+    }
+    const tell = (t) => setTimeout(() => { const e = $('#say'); if (e) e.textContent = t; }, 60);
+    const isQ = (p) => QUESTIONS.includes(p.type);
+
+    function start() {
+      results.clear(); list.length = 0; practice = false;
+      /* Mixing up the order only trades questions that sit next to each other, so a teaching page still comes first. */
+      order = []; let run = []; const flush = () => { order.push(...(G.shuffle ? shuffle(run) : run)); run = []; };
+      G.pages.forEach((p) => { if (isQ(p)) run.push(p); else { flush(); order.push(p); } }); flush();
+      at = 0;
+      const first = G.pages.map((p) => p.thing || p.a || (p.things || [])[0] || ((p.blocks || []).find((b) => b.kind === 'ruler') || {}).thing).find(Boolean);
+      draw(`<main class="pstart"><div id="m"></div><h1 tabindex="-1">${esc(G.name)}</h1>${G.directions ? `<p class="lede">${esc(G.directions)}</p>` : ''}${G.askName ? `<label>Your name<input class="in" id="nm" maxlength="40" autocomplete="off" value="${esc(name.v)}"></label>` : ''}<button class="btn btn-primary btn-big" data-do="begin" style="min-width: 200px">Start</button></main>`);
+      if (first) mats.push(questionMat($('#m'), { type: 'measure', thing: first, marks: 2, setup: 'zero' }, u, { move: false, lined: true, guides: 'none' })); else $('#m').remove();
+    }
+    function show() {
+      const p = order[at]; if (!p) return finish();
+      if (p.type === 'teach') teach(p); else if (p.type === 'explore') explore(p); else question(p);
+      const h = $('h1'); if (h) h.focus({ preventScroll: true });
+    }
+    const go = (n) => { at = n; show(); };
+    const nav = () => `<div class="nav">${at > 0 || !practice ? `<button class="btn btn-big" data-do="${at > 0 ? 'prev' : 'restart'}">Back</button>` : '<span></span>'}<button class="btn btn-primary btn-big" data-do="next">${at === order.length - 1 ? 'Finish' : 'Next'}</button></div>`;
+
+    /* ---- Teaching pages ---- */
+    function teach(p) {
+      const blocks = p.blocks.slice(), lede = blocks[0] && blocks[0].kind === 'words' ? blocks.shift().text : '', steps = blocks.filter((b) => b.kind === 'steps'), main = blocks.filter((b) => b.kind !== 'steps');
+      const items = steps.flatMap((s) => s.items).filter((s) => s.trim()), mv = main.some((b) => b.kind === 'ruler' && b.move !== false), side = items.length > 0;
+      const all = [p.title, ...p.blocks.map((b) => b.kind === 'words' ? b.text : b.kind === 'steps' ? b.items.map((s, i) => `Step ${i + 1}. ${s}`).join(' ') : '')].join('. ');
+      const body = main.map((b, i) => b.kind === 'words' ? `<p>${esc(b.text)}</p>` : b.kind === 'picture' ? `<figure><img src="${esc(b.src)}" alt="${esc(b.alt)}"></figure>` : `<div data-m="${i}"></div>`).join('');
+      draw(`<main class="pmain"><div class="ptop"><div><h1 tabindex="-1">${esc(p.title)}</h1>${lede ? `<p class="lede">${esc(lede)}</p>` : ''}</div>${readBtn(all)}</div>
+        <div class="tcols${side && main.length ? '' : ' one'}">${main.length ? `<div class="tmain">${body}</div>` : ''}${side ? `<section class="how"><h2>How to do it</h2><ol style="display: flex; flex-direction: column; gap: 14px">${items.map((s, i) => `<li><b>${i + 1}</b><span>${esc(s)}</span></li>`).join('')}</ol>${mv ? '<p style="font-size: 1.0625rem"><b>Try it.</b> Move the ruler away, then line it up again.</p>' : ''}</section>` : ''}</div>${nav()}</main>`, at);
+      main.forEach((b, i) => { if (b.kind === 'ruler') mats.push(questionMat($(`[data-m="${i}"]`), { type: 'measure', thing: b.thing, marks: b.marks, setup: b.setup }, u, { move: b.move !== false && b.setup !== 'past', lined: true, guides: 'both', tags: [b.start, b.end] })); });
+    }
+
+    /* ---- The answer box: a whole number and a fraction, or a decimal in centimeters ---- */
+    const fracs = (m) => Array.from({ length: m }, (_, i) => i / m);
+    const answerBox = (m, v) => u === 'cm' || m === 1
+      ? `<div class="row"><input class="whole${u === 'cm' ? ' dec' : ''}" id="wh" inputmode="${u === 'cm' && m > 1 ? 'decimal' : 'numeric'}" maxlength="5" autocomplete="off" aria-label="${u === 'cm' ? 'Centimeters' : 'Inches'}" value="${v || ''}"><span>${u === 'cm' ? 'centimeters' : 'inches'}</span></div>`
+      : `<div class="row"><input class="whole" id="wh" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Whole inches"><span>and</span><div class="fr${m === 8 ? ' many' : ''}" role="group" aria-label="Part of an inch">${fracs(m).map((f) => `<button type="button" data-do="frac" data-f="${f}" aria-pressed="false">${f ? fmt(f, u) : '0'}</button>`).join('')}</div><span>inches</span></div>`;
+    function readAnswer() {
+      const t = $('#wh').value.trim().replace(',', '.'), b = $('.fr [aria-pressed="true"]');
+      if (!t && !(b && +b.dataset.f)) return null; if (t && !/^\d*\.?\d*$/.test(t)) return NaN;
+      const v = parseFloat(t || '0') + (b ? +b.dataset.f : 0); return isNaN(v) ? NaN : v;
+    }
+    const say = (cls, html) => { const m = $('#msg'); m.className = 'msg ' + cls; m.innerHTML = html; tell(m.textContent); };
+    const button = (label, act) => { const b = $('#go'); b.textContent = label; b.dataset.do = act; };
+
+    /* ---- Questions ---- */
+    function question(p) {
+      const ans = answerOf(p), ask = askOf(p, u), S = { miss: 0, guess: null, over: false }, est = p.type === 'measure' && p.estimate, rec = results.get(p) || { p, tries: 0, shown: false, done: false, prac: false };
+      let M = null, made = 1;
+      const sub = () => p.type === 'make' ? 'Drag the end of the ribbon.' : est && S.guess == null ? 'Make a guess first. The ruler comes out after that.' : p.setup === 'broken' ? 'The end of this ruler broke off. It can still measure.' : p.type === 'measure' && p.setup === 'past' ? 'Look at where it starts and where it ends.' : M && M.o.ruler && M.o.ruler.move ? 'Drag the ruler to line it up.' : 'Read the ruler.';
+      draw(`<main class="pmain"><div class="ptop"><div><h1 tabindex="-1">${esc(ask)}</h1><p class="lede" id="sub"></p></div>${readBtn(ask)}</div><div id="m"></div><form class="ans" id="form"><div id="box">${p.type === 'make' ? '<span style="font-size: 1.125rem">When it looks right, press Check.</span>' : answerBox(p.marks)}</div><div class="msg" id="msg"></div><span class="sp"></span><button type="button" class="btn btn-primary btn-big" id="go" data-do="check">Check</button></form></main>`, at);
+      const host = $('#m');
+      const mount = (more) => { if (M) { M.stop(); mats = mats.filter((x) => x !== M); } M = p.type === 'make' ? makeMat(host, p, u, made, (q, v) => { made = v; }) : questionMat(host, p, u, more || {}); mats.push(M); $('#sub').textContent = sub(); };
+      if (est) { mount({ noRuler: true, unitBar: true, guides: 'none' }); button('Measure it', 'check'); } else mount();
+      const onlyNext = () => { S.over = true; root.querySelectorAll('#box input, #box button').forEach((e) => { e.disabled = true; }); button(at === order.length - 1 ? 'Finish' : 'Next', 'next'); $('#go').focus(); };
+      function reveal() {
+        if (p.type === 'make') { if (!near(made, p.len)) { made = p.len; mount(); } M.o.things[0].handle = false; M.draw(); return; }
+        const R = M.o.ruler, room = S.guess != null ? 76 : 40, keepMove = R.move; M.stop(); mats = mats.filter((x) => x !== M);
+        const br = []; if (p.type === 'measure') { const t = { len: p.thing.len }; br.push({ x: 0, len: t.len, text: long(ans, u), y: (k) => (S.guess != null ? 66 : 30) * k }); if (S.guess != null) br.push({ x: 0, len: Math.min(S.guess, 60), text: 'Guess: ' + short(S.guess, u), soft: true, y: (k) => 26 * k }); }
+        M = questionMat(host, p, u, { move: keepMove, lined: true, guides: 'both', room: p.type === 'measure' ? room : 0, bracket: br });
+        br.forEach((b) => { b.x = M.o.things[0].x; const most = M.o.span() - b.x - 0.1; b.len = Math.min(b.len, most); }); M.draw(); mats.push(M); $('#sub').textContent = '';
+      }
+      S.check = () => {
+        if (S.over) return;
+        if (est && S.guess == null) {
+          const g = readAnswer(); if (g == null || isNaN(g)) { say('tell', 'Type your guess first.'); $('#wh').focus(); return; }
+          S.guess = g; mount(); $('#box').innerHTML = answerBox(p.marks); say('tell', `Your guess: <b>${long(g, u)}</b>. Now measure it.`); button('Check', 'check'); return;
+        }
+        const v = p.type === 'make' ? made : readAnswer();
+        if (v == null) { say('tell', 'Type your answer first.'); $('#wh').focus(); return; }
+        if (isNaN(v)) { say('tell', 'Use numbers for your answer.'); $('#wh').focus(); return; }
+        if (near(v, ans)) {
+          if (practice) rec.prac = true; else { rec.tries = S.miss + 1; rec.done = true; } results.set(p, rec); reveal(); onlyNext();
+          const off = S.guess == null ? null : Math.abs(S.guess - ans);
+          say('ok', `<b>Yes!</b> ${esc(rightText(p))}${off == null ? '' : off < 0.001 ? ' Your guess was exactly right.' : ` Your guess was ${long(off, u)} too ${S.guess > ans ? 'long' : 'short'}.`}`); return;
+        }
+        S.miss++;
+        if (tries && S.miss >= tries) { if (!practice) { rec.tries = S.miss; rec.shown = rec.done = true; } results.set(p, rec); reveal(); onlyNext(); say('no', `<b>Not quite.</b> ${esc(rightText(p))}`); return; }
+        if (p.type !== 'make') { M.o.guides = 'both'; M.draw(); }
+        say('no', `<b>Not quite.</b> ${G.hints ? esc(hint(p, v, M)) : 'Try again.'}`); button('Try again', 'check'); if ($('#wh')) { $('#wh').focus(); $('#wh').select(); }
+      };
+      S.skip = null; current = S;
+    }
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    function rightText(p) {
+      if (p.type === 'measure') return `${cap(the(p.thing))} is ${long(p.thing.len, u)} long.`;
+      if (p.type === 'make') return `The ribbon is ${long(p.len, u)} long.`;
+      const [x, y] = bigger(p); return p.q === 'sum' ? `${fmt(p.a.len, u)} + ${fmt(p.b.len, u)} = ${long(answerOf(p), u)}.` : `${fmt(x.len, u)} − ${fmt(y.len, u)} = ${long(answerOf(p), u)}.`;
+    }
+    /* A hint that fits the answer the student gave. */
+    function hint(p, v, M) {
+      if (p.type === 'make') return `Your ribbon is too ${v > p.len ? 'long' : 'short'}. Find ${fmt(p.len, u)} on the ruler.`;
+      if (p.type === 'compare') {
+        const [x, y] = bigger(p);
+        if (near(v, x.len) || near(v, y.len)) return `That’s how long ${the(near(v, x.len) ? x : y)} is. Measure both, then ${p.q === 'sum' ? 'add' : 'subtract'}.`;
+        if (p.q !== 'sum' && near(v, p.a.len + p.b.len)) return 'That’s both of them added together. Find the difference.';
+        return `Measure ${the(p.a)}, then ${the(p.b)}. Then ${p.q === 'sum' ? 'add the two lengths' : 'subtract the smaller length from the bigger one'}.`;
+      }
+      const L = p.thing.len, s = M.reading();
+      return endHint(L, v, s, M.o.ruler.from, p.setup !== 'zero' && p.setup);
+    }
+    function endHint(L, v, s, from, odd) {
+      if (s > 0.01 && near(v, round(L + s, 8)) || (odd && near(v, L + (odd === 'past' ? 2 : 3)))) return from || odd === 'past' ? `That’s the mark where it ends. It starts at ${fmt(Math.max(0, s), u)}, so count the spaces in between.` : 'Check where it starts. Line up the 0 with one end.';
+      if (!odd && Math.abs(s) > 0.02) return 'First, line up the 0 on the ruler with one end.';
+      if (odd) return 'Count the spaces between where it starts and where it ends.';
+      const lo = Math.floor(L + 0.001), whole = near(L, lo);
+      if (whole) return Math.abs(v - L) < 1.01 ? 'You’re close. Look at which number the end lines up with.' : 'Follow the end straight down to the ruler and read that number.';
+      if (Math.floor(v + 0.001) === lo && !near(v, lo)) return `The ${lo} is right. Look closely at the small marks after ${lo}.`;
+      return `It goes past ${lo} but stops before ${lo + 1}. Look at the small marks in between.`;
+    }
+    let current = null;
+
+    /* ---- Free measuring ---- */
+    function explore(p) {
+      const X = p.state || (p.state = { things: p.things.map((t) => ({ id: uid(), t: { ...t } })), on: [], sel: null });
+      const need = p.need || 0;
+      draw(`<main class="pmain"><div class="ptop"><div><h1 tabindex="-1">${esc(p.title || 'Free measuring')}</h1><p class="lede">${esc(p.directions)}</p></div>${readBtn([p.title, p.directions].join('. '))}<button class="btn btn-primary btn-big" data-do="xdone" id="xd">I’m done</button></div>
+        <div class="xp"><div class="c1"><h2 style="font-size: 1rem">Pick something</h2><div class="tray" id="tray"></div>${p.own ? `<button class="btn btn-dash btn-big" data-do="xown" style="font-size: 1rem">${ic('plus')}Add a picture</button>` : ''}</div>
+        <div class="c2"><div id="m"></div><form class="ans" id="form"><b id="xn" style="font-size: 1.0625rem"></b><div id="box">${answerBox(p.marks)}</div><div class="msg" id="msg"></div><span class="sp"></span><button type="button" class="btn btn-primary btn-big" data-do="xadd" style="font-size: 1rem">Add to my list</button></form></div>
+        <div class="c3"><section class="mine"><h2>My list</h2><ul id="mine"></ul><p class="soft" id="mh"></p></section></div></div></main>`, at);
+      const top = Math.max(1, ...X.things.map((q) => q.t.len)), R = X.R || (X.R = { zero: 0.25, y: 0, from: 0, to: rulerEnd(top, u), move: true });
+      const M = Mat($('#m'), { units: u, marks: p.marks, free: true, secret: true, cap: 62, things: X.on, ruler: R, span: () => R.to + (u === 'cm' ? 2 : 1), label: 'Measuring mat', height: (k) => 420 * Math.max(k, 0.86), onPick: (q) => choose(q), lay: (k) => { R.y = 420 * Math.max(k, 0.86) - 84 * k - 52; X.on.forEach((q, i) => { q.y = (48 + i * 68) * k; }); } });
+      mats.push(M);
+      const mineOf = () => list.filter((r) => r.page === p);
+      function side() {
+        $('#tray').innerHTML = X.things.map((q) => `<button type="button" data-do="xpick" data-id="${q.id}" aria-pressed="${X.on.includes(q)}">${thumb(q.t)}${esc(q.t.name)}</button>`).join('');
+        $('#mine').innerHTML = mineOf().map((r) => `<li><button type="button" data-do="xpick" data-keep="1" data-id="${r.q.id}" aria-label="${esc(r.name)}, ${long(r.v, u)}. Measure it again.">${thumb(r.q.t, 62, 32)}<span class="n">${esc(r.name)}</span><b>${short(r.v, u)}</b></button></li>`).join('');
+        const n = mineOf().length; $('#mh').textContent = n ? 'Tap one to measure it again.' : 'The things you measure show up here.';
+        const left = need - n, d = $('#xd'); d.textContent = left > 0 ? `Measure ${left} more` : 'I’m done'; d.setAttribute('aria-disabled', left > 0);
+        $('#xn').textContent = X.sel ? X.sel.t.name : ''; $('#form').style.opacity = X.sel ? 1 : 0.55;
+      }
+      function choose(q) { if (X.sel !== q) { $('#wh').value = ''; root.querySelectorAll('.fr button').forEach((b) => b.setAttribute('aria-pressed', 'false')); $('#msg').innerHTML = ''; $('#msg').className = 'msg'; } X.sel = q; X.on.forEach((z) => { z.on = z === q; z.handle = !!p.stretch && z === q; z.step = p.marks; }); M.draw(); side(); }
+      function put(q) {
+        if (!X.on.includes(q)) { if (X.on.length >= 4) X.on.shift(); const k = M.k(), taken = X.on.map((z) => z.y), row = [0, 1, 2, 3].find((i) => !taken.some((y) => Math.abs(y - (48 + i * 68) * k) < 40 * k)); q.y = (48 + (row == null ? 3 : row) * 68) * k; q.x = clamp((u === 'cm' ? 2 : 0.75) + (row || 0) * 0.25, 0, R.to + 1 - q.t.len); X.on.push(q); }
+        choose(q);
+      }
+      current = {
+        pick: (id, keep) => { const q = X.things.find((z) => z.id === id); if (!q) return; if (X.on.includes(q) && X.sel === q && !keep) { X.on.splice(X.on.indexOf(q), 1); X.sel = null; const z = X.on[X.on.length - 1]; if (z) choose(z); else { M.draw(); side(); } } else put(q); },
+        add: () => {
+          const q = X.sel; if (!q) { say('tell', 'Pick something to measure first.'); return; }
+          const v = readAnswer(); if (v == null || isNaN(v)) { say('tell', v == null ? 'Type how long it is first.' : 'Use numbers for your answer.'); $('#wh').focus(); return; }
+          if (p.check !== false && !near(v, q.t.len)) { say('no', `<b>Not quite.</b> ${G.hints ? esc(endHint(q.t.len, v, M.reading(q), 0, false)) : 'Measure it again.'}`); return; }
+          const was = list.find((r) => r.page === p && r.q === q); if (was) was.v = v; else list.push({ page: p, q, name: q.t.name, v });
+          $('#wh').value = ''; root.querySelectorAll('.fr button').forEach((b) => b.setAttribute('aria-pressed', 'false')); side(); say('ok', `<b>${p.check !== false ? 'Yes!' : 'Added.'}</b> ${esc(cap(the(q.t)))} is on your list: ${long(v, u)}.`);
+        },
+        own: () => pickFile((f) => ownPicture(p, f)),
+        done: () => { if (mineOf().length >= need) go(at + 1); else say('tell', `Measure ${count(need - mineOf().length, 'more thing', 'more things')} to finish.`); },
+        addThing: (t) => { const q = { id: uid(), t }; X.things.push(q); R.to = Math.max(R.to, rulerEnd(t.len, u)); put(q); }
+      };
+      if (X.sel) choose(X.sel); else if (!X.on.length && X.things[0]) put(X.things[0]); else side();
+    }
+    async function ownPicture(p, file) {
+      let c; try { c = await loadPicture(file); } catch (e) { say('tell', 'That picture couldn’t be opened. Try a JPG or PNG.'); return; }
+      draw(`<main class="pmain"><div class="ptop"><div><h1 tabindex="-1">Add your own picture</h1><p class="lede">Drag the two dots to the ends of the thing you want to measure.</p></div></div><div class="own"><div class="mat" style="padding: 16px; justify-content: center; flex-direction: row"><div class="stage" id="st"></div></div><div><label class="lab">What is it?<input class="in" id="on" style="height: 54px; font-size: 1.125rem" maxlength="40" autocomplete="off" value="${esc(nameFrom(file.name))}"></label><label class="lab" style="flex-direction: row; align-items: center; gap: 12px; font-size: 1rem"><input type="checkbox" id="oc" style="width: 22px; height: 22px">Remove a plain background</label><p style="font-size: 1.0625rem">The app picks how long it will be on the ruler. Your job is to find out.</p><p class="soft">Your picture stays on this device.</p><div class="msg" id="msg"></div><div class="acts"><button class="btn btn-big" data-do="ocancel">Cancel</button><button class="btn btn-primary btn-big" data-do="ook">Measure it</button></div></div></div></main>`, at);
+      const T = pictureTool($('#st'), c, () => {}); $('#oc').checked = T.clear; $('#oc').onchange = (e) => T.setClear(e.target.checked);
+      current = { ocancel: () => explore(p), ook: () => {
+        const f = T.flat(); if (!f) { say('tell', 'Put the two dots on the ends of the thing.'); return; }
+        const n = $('#on').value.trim() || 'My picture', lo = u === 'cm' ? 5 : 2, hi = u === 'cm' ? 14 : 5.5, len = round(lo + Math.random() * (hi - lo), p.marks); explore(p); current.addThing({ ...f, name: n, len });
+      } };
+    }
+
+    /* ---- Results ---- */
+    function finish() {
+      const qs = G.pages.filter(isQ), rs = qs.map((p) => results.get(p) || { p, tries: 0 }), first = rs.filter((r) => r.done && r.tries === 1 && !r.shown).length, missed = rs.filter((r) => !(r.done && r.tries === 1 && !r.shown) && !r.prac).map((r) => r.p), ex = G.pages.find((p) => p.type === 'explore'), any = qs.length || list.length;
+      const how = (r) => r.prac ? 'Practiced' : !r.done ? 'Skipped' : r.shown ? 'Answer shown' : r.tries === 1 ? 'First try' : r.tries === 2 ? 'Second try' : r.tries + ' tries';
+      const pic = (p) => p.type === 'compare' ? `<svg width="80" height="40" viewBox="-6 -42 162 84" aria-hidden="true"><g transform="translate(0 -20)">${drawThing(p.a, 150 * p.a.len / Math.max(p.a.len, p.b.len), heightOf(p.a, 150, 1, 36))}</g><g transform="translate(0 22)">${drawThing(p.b, 150 * p.b.len / Math.max(p.a.len, p.b.len), heightOf(p.b, 150, 1, 36))}</g></svg>` : thumb(p.type === 'make' ? { pic: 'ribbon' } : p.thing, 80, 40);
+      const line = [qs.length ? `You got ${first} of ${qs.length} on the first try` : '', list.length ? `${qs.length ? 'measured' : 'You measured'} ${count(list.length, 'thing', 'things')} on your own` : ''].filter(Boolean).join(', and ');
+      practice = false;
+      draw(`<main class="res"><div><h1 tabindex="-1">${any ? 'Nice measuring' : 'All done'}${name.v ? ', ' + esc(name.v) : ''}.</h1>${line ? `<p class="lede" style="font-size: 1.25rem">${line}.</p>` : ''}<p class="soft" style="margin-top: 4px">${esc(G.name)}, ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</p></div>
+        <div class="rcols">${qs.length ? `<section><h2>Questions</h2><ul class="rlist">${rs.map((r) => `<li>${pic(r.p)}<span class="n">${esc(askOf(r.p, u))}</span><span class="a">${short(answerOf(r.p), u)}</span><span class="r">${how(r)}</span></li>`).join('')}</ul></section>` : ''}${list.length ? `<section><h2>My list</h2><ul class="rlist">${list.map((r) => `<li>${thumb(r.q.t, 80, 40)}<span class="n">${esc(r.name)}</span><span class="a">${short(r.v, u)}</span></li>`).join('')}</ul></section>` : ''}</div>
+        <div class="acts noprint">${missed.length ? `<button class="btn btn-primary btn-big" data-do="practice">Practice the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : ''}${ex ? '<button class="btn btn-big" data-do="more">Keep measuring</button>' : ''}<button class="btn btn-big" data-do="restart">Start over</button><span class="sp"></span>${any ? `<button class="btn btn-big" data-do="print">${ic('print')}Print or save my results</button>` : ''}</div></main>`);
+      current = { missed, ex }; const h = $('h1'); if (h) h.focus({ preventScroll: true }); tell(line);
+    }
+
+    root.onclick = (e) => {
+      const b = e.target.closest('[data-do]'); if (!b || !root.contains(b)) return; const d = b.dataset.do, C = current;
+      if (d === 'exit') exit.go(); else if (d === 'say') speak(b.dataset.t);
+      else if (d === 'begin') { if ($('#nm')) name.v = $('#nm').value.trim(); go(0); }
+      else if (d === 'next') go(at + 1); else if (d === 'prev') go(at - 1); else if (d === 'restart') { G.pages.forEach((p) => { delete p.state; }); start(); }
+      else if (d === 'frac') { const on = b.getAttribute('aria-pressed') === 'true'; root.querySelectorAll('.fr button').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', String(!on)); }
+      else if (d === 'check') C.check(); else if (d === 'xpick') C.pick(b.dataset.id, b.dataset.keep); else if (d === 'xadd') C.add(); else if (d === 'xown') C.own(); else if (d === 'xdone') C.done(); else if (d === 'ocancel') C.ocancel(); else if (d === 'ook') C.ook();
+      else if (d === 'practice') { practice = true; order = C.missed; go(0); } else if (d === 'more') { order = [C.ex]; go(0); } else if (d === 'print') window.print();
+    };
+    root.onsubmit = (e) => { e.preventDefault(); const b = $('#form [data-do="check"], #form [data-do="next"], #form [data-do="xadd"]'); if (b) b.click(); };
+    root.onkeydown = (e) => { if (e.key === 'Enter' && e.target.id === 'nm') { e.preventDefault(); $('[data-do="begin"]').click(); } };
+    G.pages.forEach((p) => { delete p.state; });
+    if (exit && exit.at) { start(); order = [exit.at]; show(); } else start();
+    return () => { mats.forEach((m) => m.stop()); if (synth) { synth.cancel(); if (synth.removeEventListener) synth.removeEventListener('voiceschanged', voices); } root.onclick = root.onsubmit = root.onkeydown = null; G.pages.forEach((p) => { delete p.state; }); };
+  }
+  return { play, ic, esc, clamp, near, count, uid, fmt, unit, long, short, round, the, bigger, askOf, answerOf, PICS, own, thumb, drawThing, heightOf, questionMat, makeMat, loadPicture, pictureTool, nameFrom, pickFile, MAX, QUESTIONS };
+})();
+</script>
+<script id="js-starters">
+/* =================================================================
+   STARTERS: teaching pages to begin from, and ready-made lessons.
+   They are written in the same shape as a saved lesson file.
+   ================================================================= */
+const TEACH = [
+  { key: 'blank', name: 'Blank page', about: 'Write your own from scratch.', title: '', blocks: [{ kind: 'words', text: '' }] },
+  { key: 'inch', name: 'What is an inch?', about: 'One unit, and how inches line up end to end.', title: 'What is an inch?', blocks: [
+    { kind: 'words', text: 'An inch is a unit we use to measure length. Inches are all the same size, and they sit end to end with no gaps.' },
+    { kind: 'ruler', thing: { pic: 'ribbon', name: 'Ribbon', len: 1 }, marks: 1, start: '0', end: '1 inch', move: false },
+    { kind: 'steps', items: ['The space from 0 to 1 is one inch.', 'The space from 1 to 2 is one more inch.', 'Count the spaces to find how long something is.'] }] },
+  { key: 'zero', name: 'Line up at zero', about: 'Where to put the ruler, and where to read it.', title: 'Line up at zero', blocks: [
+    { kind: 'words', text: 'A ruler tells how long something is. The numbers count inches, starting at 0.' },
+    { kind: 'ruler', thing: { pic: 'caterpillar', name: 'Caterpillar', len: 3 }, marks: 1, start: 'Start at 0', end: 'Read here', move: true },
+    { kind: 'steps', items: ['Put 0 at one end.', 'Keep the ruler straight.', 'Read the number at the other end.'] }] },
+  { key: 'half', name: 'Half inches', about: 'What the mark in the middle means.', title: 'Half inches', blocks: [
+    { kind: 'words', text: 'Sometimes the end falls between two numbers. The mark in the middle is one half inch.' },
+    { kind: 'ruler', thing: { pic: 'fish', name: 'Fish', len: 3.5 }, marks: 2, start: 'Start at 0', end: '3½ inches', move: true },
+    { kind: 'steps', items: ['Find the number the end goes past.', 'Look for the mark in the middle.', 'Say the number, then “and a half.”'] }] },
+  { key: 'past', name: 'Start past zero', about: 'Count the spaces when it does not start at 0.', title: 'What if it starts past zero?', blocks: [
+    { kind: 'words', text: 'You can still measure something that does not start at 0. Count the spaces it covers.' },
+    { kind: 'ruler', thing: { pic: 'crayon', name: 'Crayon', len: 4 }, marks: 1, setup: 'past', start: 'Starts at 2', end: 'Ends at 6', move: false },
+    { kind: 'steps', items: ['Find where it starts.', 'Count each space until the end.', 'From 2 to 6 is 4 spaces, so it is 4 inches long.'] }] },
+  { key: 'compare', name: 'Longer and shorter', about: 'Find how much longer one thing is.', title: 'How much longer?', blocks: [
+    { kind: 'words', text: 'To compare two things, measure both. Then subtract the shorter length from the longer one.' },
+    { kind: 'ruler', thing: { pic: 'pencil', name: 'Pencil', len: 5 }, marks: 1, start: 'Start at 0', end: '5 inches', move: true },
+    { kind: 'steps', items: ['Measure the longer one.', 'Measure the shorter one.', 'Subtract to find how much longer it is.'] }] }
+];
+const LESSONS = (() => {
+  const t = (pic, len, name) => ({ pic, name: name || MS.PICS[pic].name, len }), page = (k) => { const { title, blocks } = structuredClone(TEACH.find((x) => x.key === k)); return { type: 'teach', title, blocks }; };
+  const m = (pic, len, marks, o) => ({ type: 'measure', ask: '', thing: t(pic, len), marks, setup: 'zero', move: true, estimate: false, ...o });
+  const c = (a, x, b, y, marks, q) => ({ type: 'compare', ask: '', a: t(a, x), b: t(b, y), marks, q: q || 'longer', move: true });
+  const x = (title, directions, things, marks, o) => ({ type: 'explore', title, directions, things, marks, check: true, own: true, stretch: false, need: 0, ...o });
+  const base = { app: 'Measure', version: 1, units: 'in', tries: 2, hints: true, shuffle: false, askName: true, readAloud: true };
+  return [
+    { ...base, name: 'School supplies', directions: 'Line up the ruler with one end. Read the number at the other end.', pages: [page('inch'), page('zero'), m('crayon', 3, 1), m('pencil', 6, 1), m('glue', 4, 1), m('clip', 2, 1), { type: 'make', ask: '', len: 5, marks: 1 }, x('Measure your supplies', 'Measure at least 3 things. Which one is longest?', [t('pencil', 7), t('crayon', 4), t('glue', 3), t('clip', 1), t('ribbon', 5)], 1, { need: 3 })] },
+    { ...base, name: 'In the garden', directions: 'Line up the ruler with one end. Read the mark at the other end.', pages: [page('zero'), m('caterpillar', 3, 2), page('half'), m('leaf', 4.5, 2), c('leaf', 4.5, 'caterpillar', 3, 2), { type: 'make', ask: '', len: 2.5, marks: 2 }, x('Measure the garden', 'Find something longer than 4 inches and something shorter than 3.', [t('caterpillar', 3), t('leaf', 4.5), t('worm', 5), t('feather', 5.5), t('carrot', 6), t('fish', 3.5), t('ribbon', 2), t('key', 2.5)], 2)] },
+    { ...base, name: 'The broken ruler', directions: 'You can still measure when the ruler does not start at 0. Count the spaces.', pages: [page('past'), m('crayon', 4, 1, { setup: 'past', move: false }), m('key', 3, 1, { setup: 'past', move: false }), m('pencil', 5, 1, { setup: 'broken' }), m('carrot', 4, 1, { setup: 'broken' }), m('toothbrush', 6, 1, { setup: 'broken' })] },
+    { ...base, name: 'Which is longer?', directions: 'Measure both things, then compare them.', pages: [page('compare'), c('pencil', 5, 'crayon', 3, 1), c('spoon', 6, 'key', 2, 1), c('feather', 5.5, 'leaf', 4, 2), c('truck', 4.5, 'glue', 3, 2, 'shorter'), c('ribbon', 3, 'worm', 2.5, 2, 'sum'), m('toothbrush', 6.5, 2, { estimate: true })] }
+  ];
+})();
+</script>
+<script id="js-editor">
+/* =================================================================
+   EDITOR: the teacher's side of Measure.
+
+   1. The lesson being edited   5. Screens
+   2. Files in and out          6. Dialogs
+   3. Drafts in the browser     7. Clicks, typing, dragging
+   4. Messages
+   ================================================================= */
+(() => {
+  'use strict';
+  const { ic, esc, clamp, near, count, uid, fmt, unit, long, round, askOf, answerOf, PICS, own, thumb, MAX, QUESTIONS } = MS;
+  const app = document.getElementById('app'), dlg = document.getElementById('dlg');
+  const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => [...(r || document).querySelectorAll(q)];
+
+  /* ---------------- 1. THE LESSON BEING EDITED ---------------- */
+  let G = null, sel = null, part = null, dirty = false, handle = null, stopPlay = null, mats = [];
+  const FINE = { in: [1, 2, 4, 8], cm: [1, 2, 10] }, MARKS = { in: { 1: '1', 2: '½', 4: '¼', 8: '⅛' }, cm: { 1: '1 cm', 2: '½ cm', 10: 'mm' } };
+  const thing = (pic, len) => ({ pic, name: PICS[pic].name, len });
+  const newLesson = () => ({ app: 'Measure', version: 1, id: uid() + uid(), name: '', directions: 'Line up the ruler with one end. Read the mark at the other end.', units: 'in', tries: 2, hints: true, shuffle: false, askName: true, readAloud: false, pages: [] });
+  const withIds = (g) => { g.id = g.id || uid() + uid(); g.pages.forEach((p) => { p.id = uid(); (p.blocks || []).concat(p.things || []).forEach((b) => { b.id = uid(); }); }); return g; };
+  const title = (g) => g.name.trim() || 'My measuring lesson';
+  const page = () => G.pages.find((p) => p.id === sel);
+  const summary = (g) => { const n = (f) => g.pages.filter(f).length, t = n((p) => p.type === 'teach'), q = n((p) => QUESTIONS.includes(p.type)), x = n((p) => p.type === 'explore'); return [t && count(t, 'teaching page', 'teaching pages'), q && count(q, 'question', 'questions'), x && 'free measuring'].filter(Boolean).join(', ') || 'Nothing in it yet'; };
+  const allThings = (p) => [p.thing, p.a, p.b, ...(p.things || []), ...(p.blocks || []).map((b) => b.thing)].filter(Boolean);
+  /* What still needs fixing before students can start. */
+  function problems() {
+    const out = []; if (!G.pages.length) out.push('Add at least one page.');
+    G.pages.forEach((p, i) => {
+      const at = `Page ${i + 1}`;
+      if (p.type === 'teach' && !p.title.trim()) out.push(`${at} needs a title.`);
+      if (p.type === 'compare' && p.q !== 'sum' && near(p.a.len, p.b.len)) out.push(`${at} compares two things that are the same length. Change one.`);
+      if (p.type === 'explore' && !p.things.length && !p.own) out.push(`${at} has nothing for students to pick.`);
+      if (p.type === 'explore' && !p.own && p.need > p.things.length) out.push(`${at} asks for ${p.need} things, but there are only ${p.things.length}.`);
+      if (allThings(p).some((t) => !t.name.trim())) out.push(`${at} has a picture with no name.`);
+    });
+    return out;
+  }
+
+  /* ---------------- 2. FILES IN AND OUT ---------------- */
+  const strip = (o) => { const c = structuredClone(o); delete c.id; delete c.state; return c; };
+  function toFile(g) {
+    const o = strip(g); o.name = title(g); o.directions = g.directions.trim();
+    o.pages = g.pages.map((p) => { const q = strip(p); if (q.blocks) q.blocks = q.blocks.map(strip); if (q.things) q.things = q.things.map(strip); return q; });
+    return o;
+  }
+  const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').slice(0, n);
+  const okPic = (v) => typeof v === 'string' && /^data:image\/(jpeg|png|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+  /* Gives back a lesson, or a sentence saying what is wrong. Everything is checked, so a damaged file can't break the app. */
+  function fromFile(d) {
+    const no = 'That file isn’t a Measure lesson. Look for the .json file you saved from this app.';
+    if (!d || typeof d !== 'object' || d.app !== 'Measure' || !Array.isArray(d.pages)) return no;
+    if (d.version > 1) return 'This lesson was made with a newer version of Measure. Download the newest version to open it.';
+    const g = newLesson(), u = g.units = d.units === 'cm' ? 'cm' : 'in';
+    g.name = str(d.name, 80); g.directions = str(d.directions, 300); g.tries = [0, 1, 2, 3].includes(d.tries) ? d.tries : 2;
+    g.hints = d.hints !== false; g.askName = d.askName !== false; g.shuffle = d.shuffle === true; g.readAloud = d.readAloud === true;
+    const mk = (m) => FINE[u].includes(m) ? m : 1, len = (v, m) => { v = Number(v); return clamp(round(Number.isFinite(v) ? v : 3, m), 1 / Math.min(m, 2), MAX[u]); };
+    const th = (t, m) => { t = t && typeof t === 'object' ? t : {}; const b = Object.prototype.hasOwnProperty.call(PICS, t.pic), p = b ? t.pic : okPic(t.pic); const o = { pic: p || 'pencil', name: str(t.name, 40) || (b ? PICS[t.pic].name : ''), len: len(t.len, m) }; if (p && !b) o.ratio = clamp(Number(t.ratio) || 0.3, 0.01, 1.5); return o; };
+    const set = (v) => ['past', 'broken'].includes(v) ? v : 'zero';
+    d.pages.slice(0, 200).forEach((p) => {
+      if (!p || typeof p !== 'object') return; const m = mk(p.marks), ask = str(p.ask, 200);
+      if (p.type === 'teach') g.pages.push({ type: 'teach', title: str(p.title, 100), blocks: (Array.isArray(p.blocks) ? p.blocks : []).slice(0, 40).map((b) => {
+        if (!b || typeof b !== 'object') return null;
+        if (b.kind === 'words') return { kind: 'words', text: str(b.text, 2000) };
+        if (b.kind === 'steps') return { kind: 'steps', items: (Array.isArray(b.items) ? b.items : []).slice(0, 20).map((s) => str(s, 300)) };
+        if (b.kind === 'picture' && okPic(b.src)) return { kind: 'picture', src: okPic(b.src), alt: str(b.alt, 200) };
+        if (b.kind === 'ruler') return { kind: 'ruler', thing: th(b.thing, mk(b.marks)), marks: mk(b.marks), setup: set(b.setup), start: str(b.start, 24), end: str(b.end, 24), move: b.move !== false };
+        return null;
+      }).filter(Boolean) });
+      else if (p.type === 'measure') g.pages.push({ type: 'measure', ask, thing: th(p.thing, m), marks: m, setup: set(p.setup), move: p.move !== false, estimate: p.estimate === true });
+      else if (p.type === 'compare') g.pages.push({ type: 'compare', ask, a: th(p.a, m), b: th(p.b, m), marks: m, q: ['shorter', 'sum'].includes(p.q) ? p.q : 'longer', move: p.move !== false });
+      else if (p.type === 'make') g.pages.push({ type: 'make', ask, len: len(p.len, m), marks: m });
+      else if (p.type === 'explore') g.pages.push({ type: 'explore', title: str(p.title, 100), directions: str(p.directions, 300), things: (Array.isArray(p.things) ? p.things : []).slice(0, 40).map((t) => th(t, m)), marks: m, check: p.check !== false, own: p.own !== false, stretch: p.stretch === true, need: [3, 5].includes(p.need) ? p.need : 0 });
+    });
+    return withIds(g);
+  }
+  const stem = () => title(G).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'my-lesson';
+  function download(text, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  async function saveLesson() {
+    const data = JSON.stringify(toFile(G), null, 2), types = [{ description: 'Measure lesson', accept: { 'application/json': ['.json'] } }];
+    if (window.showSaveFilePicker) {
+      try { const h = handle || await window.showSaveFilePicker({ suggestedName: stem() + '.json', types }); const w = await h.createWritable(); await w.write(data); await w.close(); handle = h; dirty = false; toast(`Saved to ${h.name}.`); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; handle = null; /* not allowed here: download instead */ }
+    }
+    download(data, stem() + '.json', 'application/json'); dirty = false; toast(`${stem()}.json is in your downloads. Open it here to keep editing.`);
+  }
+  /* The student file: this page's player and its styles, plus the lesson. */
+  function studentFile() {
+    const end = '</scr' + 'ipt>', json = JSON.stringify(toFile(G)).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n${(document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).outerHTML || ''}\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(title(G))}</title>\n<style>${$('#css-player').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If the lesson doesn’t start, open this file in a web browser like Chrome, Edge or Safari.</p></div>\n<script type="application/json" id="lesson">${json}${end}\n<script>${$('#js-player').textContent}\nMS.play(document.getElementById('app'), JSON.parse(document.getElementById('lesson').textContent));\n${end}\n</body>\n</html>\n`;
+  }
+  const mb = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(1) + ' MB';
+  function openText(text, name, h) {
+    let d = null; try { d = JSON.parse(text.replace(/^\uFEFF/, '')); } catch (e) { /* not a lesson */ }
+    const g = fromFile(d); if (typeof g === 'string') { toast(g); return; }
+    leave(() => { use(g, h); toast(`Opened ${name}.`); });
+  }
+  async function chooseLesson() {
+    if (window.showOpenFilePicker) {
+      try { const h = (await window.showOpenFilePicker({ types: [{ description: 'Measure lesson', accept: { 'application/json': ['.json'] } }] }))[0], f = await h.getFile(); openText(await f.text(), f.name, h); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { if (i.files[0]) openText(await i.files[0].text(), i.files[0].name); }; i.click();
+  }
+
+  /* ---------------- 3. DRAFTS IN THE BROWSER ----------------
+     Every change is kept in this browser (IndexedDB), so closing the
+     tab by accident loses nothing. Nothing is sent anywhere. */
+  let dbp = null, draftsWork = true, timer = 0, drafts = [], allDrafts = false;
+  const db = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('teachapps-measure', 1); r.onupgradeneeded = () => { r.result.createObjectStore('drafts', { keyPath: 'id' }); r.result.createObjectStore('list', { keyPath: 'id' }); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(['drafts', 'list'], mode), r = fn(t.objectStore('drafts'), t.objectStore('list')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
+  async function flush() {
+    if (!timer) return; clearTimeout(timer); timer = 0; const g = G; if (!g) return;
+    try { await tx('readwrite', (a, b) => { a.put({ id: g.id, lesson: structuredClone(g) }); b.put({ id: g.id, name: title(g), about: summary(g), at: Date.now() }); }); draftsWork = true; }
+    catch (e) { if (draftsWork) toast('This browser can’t keep a draft. Use Save lesson file to keep your work.'); draftsWork = false; }
+  }
+  const touch = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 500); };
+  async function loadDrafts() { try { drafts = ((await tx('readonly', (a, b) => b.getAll())) || []).sort((a, b) => b.at - a.at); } catch (e) { draftsWork = false; drafts = []; } }
+  window.addEventListener('beforeunload', (e) => { if (dirty && (!draftsWork || timer)) { flush(); e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  async function leave(then) {
+    await flush();
+    if (G && dirty && !draftsWork) { const r = await ask(`Leave ${title(G)}?`, '<p>It has changes that aren’t saved, and this browser can’t keep a draft.</p>', [['', 'Keep editing'], ['go', 'Leave without saving']]); if (r !== 'go') return; }
+    then();
+  }
+  function use(g, h) { G = g; handle = h || null; dirty = false; sel = g.pages[0] ? g.pages[0].id : null; part = null; $('#toast').hidden = true; go('edit'); }
+
+  /* ---------------- 4. MESSAGES ---------------- */
+  let toastT = 0;
+  function toast(text, undo) {
+    const t = $('#toast'); clearTimeout(toastT); t.hidden = false; t.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}`;
+    if (undo) $('button', t).onclick = () => { t.hidden = true; undo(); }; toastT = setTimeout(() => { t.hidden = true; }, undo ? 9000 : 6000);
+  }
+  let dEnd = null;
+  /* Opens a dialog. Buttons with data-v close it and hand that value back. */
+  function open(html, small, setup) {
+    if (dEnd) dEnd(''); dlg.className = small ? 'sm' : ''; dlg.innerHTML = html;
+    return new Promise((ok) => {
+      let done = false; const end = (v) => { if (done) return; done = true; dEnd = null; dlg.onclick = dlg.onclose = null; dlg.close(); ok(v); }; dEnd = end;
+      dlg.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) end(b.dataset.v); else if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) end(''); } };
+      dlg.onclose = () => { if (!dlg.open) end(''); };  /* a window opened right after another gets the first one's close event */ if (!dlg.open) dlg.showModal(); if (setup) setup(end); const f = $('[autofocus]', dlg); if (f) f.focus();
+    });
+  }
+  const dhead = (t, p) => `<div class="dh"><div><h2 id="dlg-h">${esc(t)}</h2>${p ? `<p class="soft">${esc(p)}</p>` : ''}</div><button type="button" class="btn" data-v="">Close</button></div>`;
+  const ask = (head, body, buttons) => open(`<h2 id="dlg-h" style="margin-bottom: 8px">${esc(head)}</h2>${body}<div class="dacts">${buttons.map(([v, l, c]) => `<button type="button" class="btn ${c || ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`, true);
+  const undoable = (text, change) => { const was = structuredClone(G), s = sel; change(); touch(); render(); toast(text, () => { G = was; sel = s; touch(); render(); }); };
+
+  /* ---------------- 5. SCREENS ----------------
+     The address ends in #edit or #play, so the browser's Back button works. */
+  const here = () => location.hash.slice(1);
+  function go(s) { if (here() === s) render(); else location.hash = s; }
+  window.addEventListener('hashchange', async () => { if (dEnd) dEnd(''); await flush(); render(); window.scrollTo(0, 0); });
+  let adding = false;                                            // a new lesson opens with the Add window
+  let playing = null;                                            // { lesson, back, label, at }
+  function render() {
+    if (stopPlay) { stopPlay(); stopPlay = null; } mats.forEach((m) => m.stop()); mats = []; document.title = 'Measure · Teach Apps';
+    if (here() === 'play' && playing) { $('#toast').hidden = true; document.title = playing.lesson.name; stopPlay = MS.play(app, playing.lesson, { label: playing.label, go: () => go(playing.back), at: playing.at }); } else if (here() === 'edit' && G) { edit(); if (adding) { adding = false; addPage(); } } else home();
+  }
+  function preview(g, back, at) { playing = { lesson: toFile(g), back, label: back === 'edit' ? 'Back to editing' : 'Back' }; if (at != null) playing.at = playing.lesson.pages[at]; go('play'); }
+  const LOGO = '<a class="home-link" href="apps.html" aria-label="Back to Teach Apps"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a>';
+  const btn = (act, label, icon, cls, x) => `<button type="button" class="btn ${cls || ''}" data-act="${act}" ${x || ''}>${icon ? ic(icon) : ''}${label}</button>`;
+  const shell = (mid, right, body) => { app.innerHTML = `<div class="stripe"></div><header class="bar">${LOGO}<span class="vr"></span><span class="tile">${ic('app')}</span>${mid}<span class="sp"></span>${right}</header>${body}`; };
+
+  const pair = (a, b, w = 150, h = 84) => `<svg width="${w}" height="${h}" viewBox="-6 -46 172 92" aria-hidden="true"><g transform="translate(0 -24)">${MS.drawThing(a, 160, MS.heightOf(a, 160, 1, 36))}</g><g transform="translate(0 28)">${MS.drawThing(b, 108, MS.heightOf(b, 108, 1, 26))}</g></svg>`;
+  const rulerArt = (from, n, sub, x, y, w) => { const u = w / n; let s = `<path d="${from ? `M${x - 12} ${y}l6 9l-9 10l10 11l-6 10` : `M${x - 8} ${y}v40`}H${x + w + 8}V${y}Z" fill="#E6EFF7" stroke="#4A6580" stroke-width="1.75"/>`; for (let i = 0; i <= n * sub; i++) s += `<path d="M${x + i * u / sub} ${y}v${i % sub ? 9 : 15}" stroke="#34495E" stroke-width="1.75"/>` + (i % sub ? '' : `<text x="${x + i * u / sub}" y="${y + 32}" text-anchor="middle" font-size="13" font-weight="700" fill="#1C2730">${from + i / sub}</text>`); return s; };
+  const art = (inner) => `<span class="pic"><svg width="100%" height="84" viewBox="0 0 220 84" aria-hidden="true">${inner}</svg></span>`;
+  const on = (pic, x, y, n, h) => `<g transform="translate(${x} ${y})">${PICS[pic].draw(n, h)}</g>`;
+  const ARTS = [art(on('pencil', 35, 42, 150, 34)), art(on('leaf', 35, 42, 150, 58)), art(rulerArt(3, 4, 1, 35, 22, 150)), art(on('leaf', 35, 26, 150, 44) + on('caterpillar', 35, 64, 96, 26))];
+  async function home() {
+    await loadDrafts(); if ((here() === 'edit' && G) || (here() === 'play' && playing)) return;
+    const shown = allDrafts ? drafts : drafts.slice(0, 3);
+    const dr = shown.map((d, i) => `<div class="draft">${ic('pen', 20)}<span class="g"><b>${i ? '' : 'Pick up where you left off: '}${esc(d.name)}</b>. ${esc(d.about)}</span>${btn('draft', 'Keep editing', '', '', `data-id="${d.id}" aria-label="Keep editing ${esc(d.name)}"`)}<button type="button" class="ib" data-act="undraft" data-id="${d.id}" aria-label="Remove the draft of ${esc(d.name)}">${ic('x')}</button></div>`).join('');
+    shell('<span class="nm">Measure</span>', `<span class="priv">${ic('lock', 16)}Your work stays on this computer</span>`, `<main class="wrap"><div style="display: flex; flex-direction: column; gap: 10px"><h1>Make a measuring lesson for your class.</h1><p class="lede">Teach it, let students practice, then let them explore. Students get a lesson that works without the internet.</p></div>
+      ${dr ? `<div class="drafts">${dr}${drafts.length > shown.length ? `<div>${btn('alldrafts', `Show all ${drafts.length} drafts`, '', 'btn-quiet')}</div>` : ''}</div>` : ''}
+      <div class="two"><button type="button" class="big p" data-act="new"><b>New lesson</b><span>Start blank. Add teaching pages, questions and free measuring.</span></button><button type="button" class="big" data-act="open"><b>Open a lesson file</b><span class="soft">Keep working on one you saved, or one a teacher sent you.</span></button></div>
+      <h2 style="margin-top: 12px; font-size: 1.375rem">Or start from a ready-made lesson</h2>
+      <ul class="ready">${LESSONS.map((s, i) => `<li>${ARTS[i]}<b>${esc(s.name)}</b><span class="soft" style="font-size: 0.875rem">${esc(summary(s).replace(/^./, (c) => c.toUpperCase()))}</span><div class="row">${btn('s-play', 'Try it', '', '', `data-i="${i}" aria-label="Try ${esc(s.name)}"`)}${btn('s-edit', 'Edit a copy', '', '', `data-i="${i}" aria-label="Edit a copy of ${esc(s.name)}"`)}</div></li>`).join('')}</ul></main>`);
+  }
+
+  /* ---- The editor ---- */
+  const KIND = { teach: ['kt', 'Teaching page'], measure: ['kp', 'Measure it'], compare: ['kp', 'Compare two'], make: ['kp', 'Make a length'], explore: ['kx', 'Free measuring'] };
+  const label = (p) => p.type === 'teach' || p.type === 'explore' ? p.title.trim() || 'Untitled page' : p.type === 'measure' ? p.thing.name || 'No name yet' : p.type === 'compare' ? `${p.a.name} and ${p.b.name.toLowerCase()}` : 'Make a length';
+  const under = (p) => p.type === 'measure' ? long(p.thing.len, G.units) : p.type === 'make' ? long(p.len, G.units) : p.type === 'compare' ? 'Compare' : KIND[p.type][1];
+  const mini = (p) => p.type === 'teach' ? `<svg width="44" height="32" viewBox="0 0 44 32" aria-hidden="true"><rect x="2" y="1.5" width="40" height="29" rx="4" fill="#FFFFFF" stroke="#35589A" stroke-width="1.5"/><path d="M8 9h17" stroke="#35589A" stroke-width="3"/><path d="M8 16h28M8 20.5h28M8 25h18" stroke="#A9BCDD" stroke-width="1.5"/></svg>` : p.type === 'compare' ? pair(p.a, p.b, 52, 30) : thumb(p.type === 'make' ? { pic: 'ribbon' } : p.type === 'explore' ? p.things[0] || { pic: 'leaf' } : p.thing, 52, 30);
+  const row = (p, i) => `<li class="${KIND[p.type][0]}" draggable="true" data-id="${p.id}"><button type="button" data-act="go" data-id="${p.id}" aria-current="${p.id === sel}"><span class="no">${i + 1}</span><span class="pc">${mini(p)}</span><span class="tx"><b>${esc(label(p))}</b><span class="s">${esc(under(p))}</span></span></button></li>`;
+  const sw = (key, text, on, sub) => `<label class="sw"><span>${text}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" role="switch" data-k="${key}"${on ? ' checked' : ''}></label>`;
+  const seg = (key, opts, v, name) => `<div class="seg" role="group" aria-label="${name}">${opts.map(([a, b]) => `<button type="button" data-seg="${key}" data-val="${a}" aria-pressed="${String(a) === String(v)}">${b}</button>`).join('')}</div>`;
+  const select = (key, opts, v, name) => `<label class="f">${name}<select class="sel" data-k="${key}">${opts.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? ' selected' : ''}>${b}</option>`).join('')}</select></label>`;
+  const stepper = (key, v) => `<div class="st"><button type="button" data-step="${key}" data-by="-1" aria-label="Shorter">${ic('minus')}</button><input class="in" data-len="${key}" value="${fmt(v, G.units)}" aria-label="Length in ${G.units === 'cm' ? 'centimeters' : 'inches'}" autocomplete="off"><button type="button" data-step="${key}" data-by="1" aria-label="Longer">${ic('plus')}</button></div>`;
+  const lenField = (key, v) => `<div class="f">Length in ${G.units === 'cm' ? 'centimeters' : 'inches'}${stepper(key, v)}</div>`;
+  const picField = (key, t, name) => `<div class="f">${name}<div class="pick">${thumb(t, 50, 30)}<input class="in" data-name="${key}" value="${esc(t.name)}" placeholder="Name it" aria-label="Name" maxlength="40" autocomplete="off">${btn('pics', 'Change', '', '', `data-for="${key}" style="padding: 0 14px"`)}</div></div>`;
+  const marksField = (v) => `<div class="f"><span>Ruler marks</span>${seg('marks', FINE[G.units].map((m) => [m, MARKS[G.units][m]]), v, 'Ruler marks')}</div>`;
+  const foot = () => `<div class="foot"><button type="button" class="ib" data-act="up" aria-label="Move this page earlier">${ic('up')}</button><button type="button" class="ib" data-act="down" aria-label="Move this page later">${ic('down')}</button>${btn('dup', 'Duplicate')}${btn('del', 'Delete')}</div>`;
+  const SETUPS = [['zero', 'Starts at zero'], ['past', 'Thing starts past zero'], ['broken', 'Broken ruler']];
+  const get = (key) => { const p = page(); return key === 'thing' ? p.thing : key === 'a' ? p.a : key === 'b' ? p.b : key === 'block' ? p.blocks.find((b) => b.id === part).thing : key === 'one' ? p.things.find((t) => t.id === part) : null; };
+
+  function edit() {
+    const p = page() || (G.pages[0] ? (sel = G.pages[0].id, G.pages[0]) : null), ok = !problems().length, y = window.scrollY;
+    const right = btn('settings', 'Lesson settings', 'gear') + btn('preview', 'Preview', 'play') + btn('save', 'Save lesson file', 'save') + btn('share', 'Get student lesson', '', ok ? 'btn-primary' : '', 'id="share"');
+    let mid = '', side = '';
+    if (!p) mid = `<div class="empty"><h2>This lesson is empty.</h2><p class="soft">Add a teaching page, a question or free measuring.</p>${btn('add', 'Add to the lesson', 'plus', 'btn-primary btn-big')}</div>`;
+    else if (p.type === 'teach') [mid, side] = teachEd(p); else if (p.type === 'explore') [mid, side] = exploreEd(p);
+    else {
+      mid = `<label class="f">What students are asked<input class="in b" data-k="ask" value="${esc(p.ask)}" placeholder="${esc(askOf({ ...p, ask: '' }, G.units))}" maxlength="200" autocomplete="off"></label><div id="m"></div><p class="soft" id="foot" style="font-size: 0.875rem"></p>`;
+      if (p.type === 'measure') side = picField('thing', p.thing, 'Picture') + lenField('thing', p.thing.len) + marksField(p.marks) + select('setup', SETUPS, p.setup, 'Ruler') + (p.setup === 'past' ? '' : sw('move', 'Students move the ruler', p.move, 'Off means it is already lined up')) + sw('estimate', 'Estimate first', p.estimate, 'Students guess before the ruler comes out');
+      if (p.type === 'compare') side = picField('a', p.a, 'First picture') + lenField('a', p.a.len) + picField('b', p.b, 'Second picture') + lenField('b', p.b.len) + marksField(p.marks) + select('q', [['longer', 'How much longer?'], ['shorter', 'How much shorter?'], ['sum', 'How long together?']], p.q, 'Ask students') + sw('move', 'Students move the ruler', p.move, 'Off means it is already lined up');
+      if (p.type === 'make') side = `<p class="soft" style="font-size: 0.9375rem">Students stretch a ribbon until it is this long.</p>` + lenField('make', p.len) + marksField(p.marks);
+    }
+    shell(`<button type="button" class="nm" data-act="home" aria-label="Measure, all lessons">Measure</button><span class="sl">/</span><input class="in" data-g="name" value="${esc(G.name)}" placeholder="Name your lesson" aria-label="Lesson name" maxlength="80" autocomplete="off">`, right,
+      `<main class="ed"><nav class="ls" aria-label="Lesson pages"><div class="h">Lesson<span>${G.pages.length > 1 ? 'drag to reorder' : ''}</span></div><ol id="list">${G.pages.map(row).join('')}</ol>${btn('add', 'Add to the lesson', 'plus', 'btn-dash')}</nav><section class="mid">${mid}</section>${p ? `<aside class="side" aria-label="Settings for this page">${side}${foot()}</aside>` : ''}</main>`);
+    mount(); window.scrollTo(0, y);
+  }
+  function mount() {
+    mats.forEach((m) => m.stop()); mats = []; const p = page(), h = $('#m'); if (!p) return;
+    const after = () => { touch(); soft(); };
+    if (h && p.type === 'make') { mats.push(MS.questionMat(h, { type: 'measure', thing: { pic: 'ribbon', name: 'Ribbon', get len() { return p.len; }, set len(v) { p.len = v; } }, marks: p.marks, setup: 'zero' }, G.units, { move: false, lined: true, handles: true, guides: 'both', onLen: after, onLenEnd: () => setTimeout(edit) })); $('#foot').textContent = 'This is the finished length. Students start with a short ribbon and stretch it.'; }
+    else if (h) { mats.push(MS.questionMat(h, p, G.units, { move: false, lined: true, handles: true, guides: 'both', onLen: after, onLenEnd: () => setTimeout(edit) })); $('#foot').textContent = p.type === 'compare' ? `The answer is worked out for you: ${long(answerOf(p), G.units)}.` : 'Drag the round handle or type a length. Students don’t see the length.'; }
+    $$('[data-rb]').forEach((e) => { const b = p.blocks.find((x) => x.id === e.dataset.rb); mats.push(MS.questionMat(e, { type: 'measure', thing: b.thing, marks: b.marks, setup: b.setup }, G.units, { move: false, lined: true, guides: 'both', tags: [b.start, b.end] })); });
+  }
+  /* Keeps the list, the boxes and the share button right while typing or dragging, without redrawing the screen. */
+  function soft() {
+    const l = $('#list'), p = page(); if (!l) return; l.innerHTML = G.pages.map(row).join(''); $('#share').classList.toggle('btn-primary', !problems().length);
+    if (!p) return; const q = $('[data-k="ask"]'); if (q) q.placeholder = askOf({ ...p, ask: '' }, G.units);
+    $$('[data-len]').forEach((e) => { if (e !== document.activeElement) e.value = fmt(e.dataset.len === 'make' ? p.len : get(e.dataset.len).len, G.units); });
+    if (p.type === 'compare' && $('#foot')) $('#foot').textContent = `The answer is worked out for you: ${long(answerOf(p), G.units)}.`;
+  }
+  function teachEd(p) {
+    if (!p.blocks.some((b) => b.id === part)) part = (p.blocks.find((b) => b.kind === 'ruler') || p.blocks[0] || {}).id;
+    const NAMES = { words: 'Words', steps: 'Steps', ruler: 'Ruler with a picture', picture: 'Picture' }, b = p.blocks.find((x) => x.id === part);
+    const mid = `<label class="f">Page title<input class="in b" data-k="title" value="${esc(p.title)}" placeholder="What is this page about?" maxlength="100" autocomplete="off"></label>` + p.blocks.map((x) => `<section class="bl${x.id === part ? ' on' : ''}" data-block="${x.id}" aria-label="${NAMES[x.kind]}">${x.kind === 'ruler' || x.kind === 'picture' ? `<button type="button" class="lb" data-act="block" data-id="${x.id}" style="align-self: flex-start; border: 0; background: none; padding: 2px 0">${NAMES[x.kind]}${x.id === part ? '' : ' (edit)'}</button>` : `<span class="lb">${NAMES[x.kind]}</span>`}${
+      x.kind === 'words' ? `<textarea class="in" data-words="${x.id}" placeholder="Explain it in your own words." aria-label="Words" maxlength="2000" rows="2">${esc(x.text)}</textarea>` : x.kind === 'picture' ? `<img src="${esc(x.src)}" alt="${esc(x.alt)}">` : x.kind === 'ruler' ? `<div data-rb="${x.id}"></div>`
+      : `${x.items.map((s, i) => `<div class="sr"><b>${i + 1}</b><input class="in" data-stepx="${x.id}" data-i="${i}" value="${esc(s)}" aria-label="Step ${i + 1}" maxlength="300" autocomplete="off"><button type="button" class="ib" data-act="rmstep" data-id="${x.id}" data-i="${i}" aria-label="Remove step ${i + 1}">${ic('x')}</button></div>`).join('')}<div>${btn('addstep', 'Add a step', 'plus', 'btn-quiet', `data-id="${x.id}"`)}</div>`}</section>`).join('') + btn('addblock', 'Add to this page', 'plus', 'btn-dash');
+    let side = '<p class="soft">Add words, steps, a ruler or a picture.</p>';
+    if (b) side = `<div class="h">${NAMES[b.kind]}</div>` + (b.kind === 'ruler' ? picField('block', b.thing, 'Picture') + lenField('block', b.thing.len) + marksField(b.marks) + select('b.setup', SETUPS, b.setup || 'zero', 'Ruler') + `<div class="f">Labels<input class="in" data-k="b.start" value="${esc(b.start)}" placeholder="Over the start" aria-label="Label over the start" maxlength="24"><input class="in" data-k="b.end" value="${esc(b.end)}" placeholder="Over the end" aria-label="Label over the end" maxlength="24"></div>` + (b.setup === 'past' ? '' : sw('b.move', 'Students can move the ruler', b.move !== false, 'So they can try it on the page'))
+      : b.kind === 'picture' ? `<label class="f">Describe the picture<textarea class="in" data-k="b.alt" maxlength="200" placeholder="For students who use a screen reader.">${esc(b.alt)}</textarea></label>${btn('blockpic', 'Change picture', 'img')}` : b.kind === 'steps' ? '<p class="soft" style="font-size: 0.9375rem">Steps show in a box beside the ruler.</p>' : '<p class="soft" style="font-size: 0.9375rem">Type right on the page. The first words show under the title.</p>')
+      + `<div class="row"><button type="button" class="ib" data-act="bup" aria-label="Move this part up" style="border: 1px solid var(--rule)">${ic('up')}</button><button type="button" class="ib" data-act="bdown" aria-label="Move this part down" style="border: 1px solid var(--rule)">${ic('down')}</button>${btn('brm', 'Remove from page')}</div><div class="h" style="margin-top: 4px">Whole page</div>`;
+    return [mid, side];
+  }
+  function exploreEd(p) {
+    const t = p.things.find((x) => x.id === part); if (!t) part = null;
+    const mid = `<label class="f">Page title<input class="in b" data-k="title" value="${esc(p.title)}" placeholder="Free measuring" maxlength="100" autocomplete="off"></label><label class="f">Directions for students<textarea class="in" data-k="directions" maxlength="300" rows="2" placeholder="Such as: find something longer than 4 inches.">${esc(p.directions)}</textarea></label><div class="f" style="flex-direction: row; justify-content: space-between; align-items: baseline; margin-top: 4px"><span style="font-size: 1rem">Things students can pick</span><span class="soft" style="font-weight: 400">Tap one to change it</span></div><div class="grid">${p.things.map((x) => `<button type="button" data-act="one" data-id="${x.id}" aria-pressed="${x.id === part}">${thumb(x, 96, 44)}<b>${esc(x.name || 'No name yet')}</b><small>${long(x.len, G.units)}</small></button>`).join('')}<button type="button" class="dash" data-act="pics" data-for="new">${ic('plus')}Add pictures</button></div><p class="soft" style="font-size: 0.875rem">Students see the pictures without the lengths.</p>`;
+    const side = (t ? picField('one', t, 'Picture') + lenField('one', t.len) + `<div class="row">${btn('rmone', 'Remove it')}${btn('one', 'Done', '', '', 'data-id=""')}</div><div style="border-top: 1px solid var(--rule)"></div>` : '') + marksField(p.marks) + sw('check', 'Check their measurements', p.check, 'Off lets them write any length') + sw('own', 'Students add their own pictures', p.own, 'Pictures stay on their device') + sw('stretch', 'Students stretch things', p.stretch, 'They can make things longer or shorter') + select('need', [[0, 'Any number of things'], [3, 'At least 3 things'], [5, 'At least 5 things']], p.need, 'Finish after');
+    return [mid, side];
+  }
+
+  /* ---------------- 6. DIALOGS ---------------- */
+  const insert = (p) => { p.id = uid(); const i = G.pages.findIndex((x) => x.id === sel); G.pages.splice(i < 0 ? G.pages.length : i + 1, 0, p); sel = p.id; part = null; touch(); render(); const e = $(`#list [data-id="${p.id}"]`); if (e) e.scrollIntoView({ block: 'nearest' }); };
+  const last = () => { const q = G.pages.filter((p) => p.marks); return q.length ? q[q.length - 1].marks : G.units === 'cm' ? 1 : 2; };
+  const deflen = () => G.units === 'cm' ? 8 : 4;
+  async function addPage() {
+    const r4 = rulerArt(0, 5, 1, 35, 42, 150), o = (v, t, p, a, c) => `<button type="button" class="opt ${c || ''}" data-v="${v}">${a}<b>${t}</b><span class="soft">${p}</span></button>`;
+    const v = await open(dhead('Add to the lesson', 'Use as many of each as you like, in any order.') + `<div class="opts3"><span class="tag kt" style="grid-column: span 2">Teach</span><span class="tag kx">Explore</span>${o('teach', 'Teaching page', 'Explain anything you want about measuring, with words, steps, pictures and rulers.', art('<path d="M16 18h66" stroke="#35589A" stroke-width="7"/><path d="M16 36h74M16 48h74M16 60h50" stroke="#A9BCDD" stroke-width="3"/>' + on('leaf', 112, 22, 78, 32) + rulerArt(0, 3, 1, 112, 40, 78)), 'w')}${o('explore', 'Free measuring', 'Students pick things, measure them and keep a list.', art(on('leaf', 12, 24, 90, 34) + on('caterpillar', 118, 26, 88, 24) + on('ribbon', 18, 62, 74, 18) + on('key', 120, 62, 84, 26)))}<span class="tag kp" style="grid-column: 1 / -1; margin-top: 6px">Practice</span>${o('measure', 'Measure it', 'Students read how long one thing is.', art(on('leaf', 35, 24, 120, 34) + r4))}${o('compare', 'Compare two', 'Students find how much longer one thing is.', art(on('leaf', 35, 26, 150, 42) + on('caterpillar', 35, 64, 96, 26)))}${o('make', 'Make a length', 'Students stretch a ribbon to the length you name.', art(on('ribbon', 35, 24, 90, 24) + '<circle cx="125" cy="24" r="10" fill="#FFFFFF" stroke="#4A6580" stroke-width="2"/><path d="M120 24h10" stroke="#1C2730" stroke-width="1.75"/>' + r4))}</div>`);
+    const m = last(), n = deflen();
+    if (v === 'teach') teachPick(); else if (v === 'explore') insert({ type: 'explore', title: 'Free measuring', directions: 'Pick something and measure it. Add each one to your list.', things: ['leaf', 'caterpillar', 'feather', 'ribbon', 'key', 'pencil'].map((k, i) => ({ id: uid(), ...thing(k, round(n + [0.5, -1, 1.5, -2, -1.5, 2][i] * (G.units === 'cm' ? 2 : 1), m)) })), marks: m, check: true, own: true, stretch: false, need: 0 });
+    else if (v === 'measure') { const t = await pics(); if (t) insert({ type: 'measure', ask: '', thing: { ...t, len: t.len || n }, marks: m, setup: 'zero', move: true, estimate: false }); }
+    else if (v === 'compare') insert({ type: 'compare', ask: '', a: thing('leaf', n + 1), b: thing('caterpillar', n - 1), marks: m, q: 'longer', move: true });
+    else if (v === 'make') insert({ type: 'make', ask: '', len: n - 1, marks: m });
+  }
+  async function teachPick() {
+    const a = { blank: '<rect x="62" y="8" width="96" height="68" rx="8" fill="#FFFFFF" stroke="#85918F" stroke-width="1.75" stroke-dasharray="6 5"/><path d="M110 30v24M98 42h24" stroke="#1C2730" stroke-width="2.5"/>', inch: [0, 1, 2, 3].map((i) => `<rect x="${26 + i * 42}" y="28" width="42" height="28" fill="${i % 2 ? '#D8E6F3' : '#D2EDE0'}" stroke="#34495E" stroke-width="1.75"/><text x="${47 + i * 42}" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#1C2730">${i + 1}</text>`).join(''), zero: on('caterpillar', 35, 24, 90, 24) + rulerArt(0, 5, 1, 35, 42, 150), half: rulerArt(0, 2, 2, 40, 22, 140), past: on('crayon', 95, 24, 90, 24) + rulerArt(0, 5, 1, 35, 42, 150), compare: on('pencil', 35, 26, 150, 26) + on('crayon', 35, 60, 96, 24) };
+    const v = await open(dhead('Start a teaching page', 'Pick one to begin with. You can change every word and picture.') + `<div class="opts3">${TEACH.map((t) => `<button type="button" class="opt" data-v="${t.key}">${art(a[t.key])}<b>${t.name}</b><span class="soft">${t.about}</span></button>`).join('')}</div>`);
+    if (!v) return; const t = structuredClone(TEACH.find((x) => x.key === v)); t.blocks.forEach((b) => { b.id = uid(); }); insert({ type: 'teach', title: t.title, blocks: t.blocks });
+    if (G.units === 'cm' && v !== 'blank') toast('This page talks about inches. Change the words to fit centimeters.');
+  }
+  /* Gives back { pic, name, ratio? } for a drawing or the teacher's own picture. */
+  let cat = 'All';
+  async function pics(now) {
+    const view = () => `${dhead('Pick something to measure', 'These come with the app. You can stretch any of them to the length you want.')}<div class="row" style="justify-content: space-between; margin-bottom: 14px"><div class="seg" role="group" aria-label="Kind of picture">${['All', 'School', 'Nature', 'Home', 'Toys'].map((c) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${c}</button>`).join('')}</div><button type="button" class="btn btn-primary" data-v="+" style="min-height: 48px">${ic('img')}Add your own picture</button></div><div class="grid">${Object.entries(PICS).filter(([, p]) => cat === 'All' || p.cat === cat).map(([k, p]) => `<button type="button" data-v="${k}" aria-pressed="${k === now}">${thumb({ pic: k }, 110, 50)}${p.name}</button>`).join('')}</div><p class="soft" style="margin-top: 14px; font-size: 0.9375rem">You can also drop a picture here or paste one.</p>`;
+    let file = null;
+    const v = await open(view(), false, (end) => {
+      const c = dlg.onclick; dlg.onclick = (e) => { const b = e.target.closest('[data-cat]'); if (b) { cat = b.dataset.cat; dlg.innerHTML = view(); $(`[data-cat="${cat}"]`, dlg).focus(); } else c(e); };
+      takeFile = (f) => { file = f; end('file'); };
+    });
+    takeFile = null;
+    if (v === 'file') return upload(file); if (v === '+') return new Promise((ok) => MS.pickFile(async (f) => ok(await upload(f))));
+    return v ? { pic: v, name: PICS[v].name } : null;
+  }
+  let takeFile = null;
+  const RIGHTS = 'Pictures are stored inside your lesson, so anyone with the file can see them. Use ones you’re allowed to share, and leave out photos of students.';
+  async function upload(file) {
+    let src; try { src = await MS.loadPicture(file); } catch (e) { toast(`${file.name} couldn’t be opened. Save it as JPG or PNG and try again.`); return null; }
+    const m = last(); let T, M = null, out = null, len = round(deflen() + 1, m); const nm = MS.nameFrom(file.name);
+    const v = await open(dhead('Show us what to measure', 'Drag the two dots to the ends of the thing in your picture.') + `<div class="up"><div style="align-items: center"><div class="stage" id="st"></div></div><div><label class="f">Name<input class="in" id="un" value="${esc(nm)}" placeholder="What is it?" maxlength="40" autocomplete="off"></label><div class="f">How long should it be, in ${G.units === 'cm' ? 'centimeters' : 'inches'}?<div class="st"><button type="button" data-by="-1" aria-label="Shorter">${ic('minus')}</button><input class="in" id="ul" value="${fmt(len, G.units)}" aria-label="Length" autocomplete="off"><button type="button" data-by="1" aria-label="Longer">${ic('plus')}</button></div><span class="soft" style="font-weight: 400">It can be any length. It does not have to match real life.</span></div><label class="sw"><span>Remove a plain background<small id="uh"></small></span><input type="checkbox" role="switch" id="uc"></label><div class="f">How it will look<div id="um"></div></div></div></div><div class="dacts"><span class="g">${RIGHTS}</span><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" id="uok">Use this picture</button></div>`, false, (end) => {
+      const show = () => { out = T.flat(); if (M) M.stop(); $('#um').innerHTML = ''; if (out) M = MS.questionMat($('#um'), { type: 'measure', thing: { ...out, name: 'Your picture', len }, marks: m, setup: 'zero' }, G.units, { move: false, lined: true, guides: 'none' }); };
+      const setLen = (v2) => { len = clamp(round(v2, m), 1 / Math.min(m, 2), MAX[G.units]); $('#ul').value = fmt(len, G.units); show(); };
+      T = MS.pictureTool($('#st'), src, show); $('#uc').checked = T.clear; $('#uh').textContent = T.plain ? '' : 'This background looks busy, so it may not come off cleanly.'; $('#uc').onchange = (e) => T.setClear(e.target.checked);
+      $$('[data-by]', dlg).forEach((b) => { b.onclick = () => setLen(len + b.dataset.by / m); }); $('#ul').onchange = (e) => { const n = parse(e.target.value); setLen(n == null ? len : n); };
+      $('#uok').onclick = () => { if (!$('#un').value.trim()) { $('#un').focus(); $('#un').placeholder = 'Give it a name first'; return; } if (out) { out.name = $('#un').value.trim(); end('ok'); } }; show();
+    });
+    if (M) M.stop(); return v === 'ok' ? { ...out, len } : null;
+  }
+  /* Reads 4½, 4 1/2, 4.5 or 4,5. */
+  function parse(s) {
+    const F = { '⅛': 0.125, '¼': 0.25, '⅜': 0.375, '½': 0.5, '⅝': 0.625, '¾': 0.75, '⅞': 0.875 }; s = String(s).replace(/(in|inches|inch|cm|")\s*$/i, '').trim().replace(',', '.'); let m;
+    if ((m = s.match(/^(\d*)\s*([⅛¼⅜½⅝¾⅞])$/))) return (+m[1] || 0) + F[m[2]]; if ((m = s.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/)) && +m[3]) return (+m[1] || 0) + m[2] / m[3]; return /^\d*\.?\d+$|^\d+\.$/.test(s) ? parseFloat(s) : null;
+  }
+  async function settings() {
+    const body = () => `${dhead('Lesson settings', 'These apply to the whole lesson.')}<div class="set"><div class="f">Units${seg('g.units', [['in', 'Inches'], ['cm', 'Centimeters']], G.units, 'Units')}</div><div class="f">Tries before the answer shows${seg('g.tries', [[1, '1'], [2, '2'], [3, '3'], [0, 'No limit']], G.tries, 'Tries')}</div><label class="f w">Directions on the first screen<textarea class="in" data-g="directions" maxlength="300">${esc(G.directions)}</textarea></label>${sw('g.hints', 'Show hints after a miss', G.hints, 'Such as: count the spaces, starting from 2')}${sw('g.shuffle', 'Mix up the question order', G.shuffle, 'Teaching pages stay where they are')}${sw('g.askName', 'Ask for a name', G.askName, 'Only for the results page they print')}${sw('g.readAloud', 'Read questions aloud', G.readAloud, 'Adds a button that uses the voice on the student’s device')}</div><div class="dacts"><button type="button" class="btn btn-primary" data-v="ok">Done</button></div>`;
+    await open(body(), false, () => {
+      const c = dlg.onclick; dlg.onclick = (e) => { const b = e.target.closest('[data-seg]'); if (!b) return c(e); const k = b.dataset.seg; if (k === 'g.tries') G.tries = +b.dataset.val; else if (b.dataset.val !== G.units) units(b.dataset.val); touch(); dlg.innerHTML = body(); $(`[data-seg="${k}"][aria-pressed="true"]`, dlg).focus(); };
+    }); render();
+  }
+  /* Switching units keeps every picture about as long as it was. */
+  function units(to) {
+    const f = to === 'cm' ? 2.5 : 0.4; G.units = to;
+    G.pages.forEach((p) => { const conv = (o) => { o.marks = to === 'cm' ? (o.marks === 1 ? 1 : 2) : (o.marks === 10 ? 4 : o.marks); }; if (p.marks) conv(p); (p.blocks || []).forEach((b) => { if (b.kind === 'ruler') { conv(b); b.thing.len = clamp(round(b.thing.len * f, b.marks), 1 / Math.min(b.marks, 2), MAX[to]); } }); [p.thing, p.a, p.b, ...(p.things || [])].filter(Boolean).forEach((t) => { t.len = clamp(round(t.len * f, p.marks), 1 / Math.min(p.marks, 2), MAX[to]); }); if (p.type === 'make') p.len = clamp(round(p.len * f, p.marks), 1 / Math.min(p.marks, 2), MAX[to]); });
+    const old = to === 'cm' ? /\binch(es)?\b/i : /\bcentimeters?\b|\bcm\b/i;
+    if (old.test([G.directions, ...G.pages.map((p) => [p.title, p.ask, p.directions, ...(p.blocks || []).map((b) => [b.text, b.start, b.end, ...(b.items || [])].join(' '))].join(' '))].join(' '))) toast(`Lengths are in ${to === 'cm' ? 'centimeters' : 'inches'} now. Some of your words still say ${to === 'cm' ? 'inches' : 'centimeters'}, so check those pages.`);
+  }
+  async function share() {
+    const bad = problems(); if (bad.length) { ask('Almost ready', `<p>Fix ${bad.length === 1 ? 'this' : 'these'} first:</p><ul class="why">${bad.slice(0, 6).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`, [['', 'Keep editing', 'btn-primary']]); return; }
+    const html = studentFile(), v = await open(dhead(`${title(G)} is ready`, `${summary(G).replace(/^./, (c) => c.toUpperCase())}. The file works without the internet.`) + `<div class="sh"><div><label class="f">File name<input class="in b" id="fn" value="${esc(title(G).replace(/[\\/:*?"<>|]+/g, ' ').trim())}" maxlength="80" autocomplete="off"></label><button type="button" class="btn btn-primary btn-big" id="dl">${ic('save')}Download student lesson (${mb(new Blob([html]).size)})</button><button type="button" class="btn btn-big" data-v="try">Try it first</button><div class="note"><span><b>Want to change it later?</b> Save the lesson file too. The student file can’t be edited.</span><button type="button" class="btn" id="sv">${ic('save')}Save lesson file</button></div></div><div><b style="font-size: 1.0625rem">Give it to students</b><ol><li><b>1</b><span>Download the student lesson.</span></li><li><b>2</b><span>Share the file the way you share other files with your class.</span></li><li><b>3</b><span>Students open it in a web browser and start measuring.</span></li></ol><p class="soft" style="border-top: 1px solid var(--rule); padding-top: 14px; font-size: 0.9375rem">Answers stay on the student’s device. Students can print or save a results page to turn in.</p></div></div>`, false, () => {
+      $('#dl').onclick = () => { const n = ($('#fn').value.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\.html?$/i, '').trim() || 'Measuring lesson') + '.html'; download(html, n, 'text/html'); toast(`${n} is in your downloads.`); }; $('#sv').onclick = saveLesson;
+    });
+    if (v === 'try') preview(G, 'edit');
+  }
+  async function blockPic(b) { return new Promise((ok) => MS.pickFile(async (f) => { try { const c = await MS.loadPicture(f), z = document.createElement('canvas'); z.width = c.width; z.height = c.height; const x = z.getContext('2d'); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, z.width, z.height); x.drawImage(c, 0, 0); ok({ src: z.toDataURL('image/jpeg', 0.82), alt: (b && b.alt) || MS.nameFrom(f.name) }); } catch (e) { toast(`${f.name} couldn’t be opened. Save it as JPG or PNG and try again.`); ok(null); } })); }
+  async function addBlock() {
+    const p = page(), o = (v, t, d) => `<button type="button" class="opt" data-v="${v}"><b>${t}</b><span class="soft">${d}</span></button>`;
+    const v = await open(dhead('Add to this page') + `<div class="two">${o('words', 'Words', 'A sentence or a paragraph.')}${o('steps', 'Steps', 'A numbered list of what to do.')}${o('ruler', 'Ruler with a picture', 'Something on a ruler, with labels.')}${o('picture', 'Picture', 'A photo or drawing of your own.')}</div>`); if (!v) return;
+    let b = { words: { kind: 'words', text: '' }, steps: { kind: 'steps', items: ['', ''] }, ruler: { kind: 'ruler', thing: thing('leaf', deflen()), marks: last(), setup: 'zero', start: 'Start at 0', end: 'Read here', move: true } }[v];
+    if (v === 'picture') { const q = await blockPic(); if (!q) return; b = { kind: 'picture', ...q }; }
+    b.id = uid(); p.blocks.push(b); part = b.id; touch(); render(); const e = $(`[data-block="${b.id}"] .in`); if (e) e.focus();
+  }
+
+  /* ---------------- 7. CLICKS, TYPING, DRAGGING ---------------- */
+  const move = (a, i, j) => { if (j < 0 || j >= a.length) return; a.splice(j, 0, a.splice(i, 1)[0]); touch(); render(); };
+  const ACT = {
+    home: () => leave(() => go('')), new: () => leave(() => { adding = true; use(newLesson()); }), open: chooseLesson, alldrafts: () => { allDrafts = true; home(); },
+    draft: (b) => leave(async () => { try { const d = await tx('readonly', (a) => a.get(b.dataset.id)); if (d) { use(d.lesson); dirty = true; } } catch (e) { toast('That draft couldn’t be opened.'); } }),
+    undraft: async (b) => { const d = drafts.find((x) => x.id === b.dataset.id), full = await tx('readonly', (a) => a.get(d.id)); await tx('readwrite', (a, l) => { a.delete(d.id); l.delete(d.id); }); if (G && G.id === d.id) { G = null; dirty = false; } home(); toast(`Removed the draft of ${d.name}.`, async () => { await tx('readwrite', (a, l) => { a.put(full); l.put(d); }); home(); }); },
+    's-play': (b) => { playing = { lesson: structuredClone(LESSONS[b.dataset.i]), back: '', label: 'Back' }; go('play'); }, 's-edit': (b) => leave(() => { use(fromFile(structuredClone(LESSONS[b.dataset.i]))); touch(); }),
+    settings, save: saveLesson, share, add: addPage, preview: () => { if (!G.pages.length) toast('Add a page first.'); else preview(G, 'edit', G.pages.findIndex((p) => p.id === sel)); },
+    go: (b) => { sel = b.dataset.id; part = null; render(); const e = $(`#list [data-id="${sel}"] button`); if (e) e.focus(); },
+    up: () => { const i = G.pages.indexOf(page()); move(G.pages, i, i - 1); refocus('up'); }, down: () => { const i = G.pages.indexOf(page()); move(G.pages, i, i + 1); refocus('down'); },
+    dup: () => { const c = structuredClone(page()); (c.blocks || []).concat(c.things || []).forEach((x) => { x.id = uid(); }); insert(c); }, del: () => undoable('Page deleted.', () => { const i = G.pages.indexOf(page()); G.pages.splice(i, 1); sel = (G.pages[i] || G.pages[i - 1] || {}).id || null; }),
+    pics: async (b) => {
+      const k = b.dataset.for, p = page(); let t = null;
+      if (k === 'new') { t = await pics(); if (t) { const n = { ...t, id: uid(), len: t.len || round(deflen(), p.marks) }; p.things.push(n); part = n.id; } } else { const o = get(k); t = await pics(o.pic); if (t) { delete o.ratio; const l = t.len || o.len; Object.assign(o, t); o.len = round(l, p.marks || p.blocks.find((x) => x.id === part).marks) || 1; } }
+      if (t) { touch(); render(); }
+    },
+    one: (b) => { part = b.dataset.id || null; render(); }, rmone: () => undoable('Picture removed.', () => { const p = page(); p.things = p.things.filter((t) => t.id !== part); part = null; }),
+    block: (b) => { part = b.dataset.id; render(); }, addblock: addBlock, blockpic: async () => { const b = page().blocks.find((x) => x.id === part), q = await blockPic(b); if (q) { Object.assign(b, q); touch(); render(); } },
+    addstep: (b) => { const x = page().blocks.find((y) => y.id === b.dataset.id); part = x.id; x.items.push(''); touch(); render(); const e = $$(`[data-stepx="${x.id}"]`); e[e.length - 1].focus(); }, rmstep: (b) => undoable('Step removed.', () => { page().blocks.find((y) => y.id === b.dataset.id).items.splice(+b.dataset.i, 1); }),
+    bup: () => { const a = page().blocks, i = a.findIndex((x) => x.id === part); move(a, i, i - 1); refocus('bup'); }, bdown: () => { const a = page().blocks, i = a.findIndex((x) => x.id === part); move(a, i, i + 1); refocus('bdown'); }, brm: () => undoable('Removed from the page.', () => { const p = page(); p.blocks = p.blocks.filter((x) => x.id !== part); part = null; })
+  };
+  const refocus = (a) => { const e = $(`[data-act="${a}"]`); if (e) e.focus(); };
+  const playOn = () => here() === 'play' && playing;
+  function setLen(key, v) { const p = page(), bl = key === 'block' ? p.blocks.find((b) => b.id === part) : p, o = key === 'make' ? p : get(key); o.len = clamp(round(v, bl.marks), 1 / Math.min(bl.marks, 2), MAX[G.units]); touch(); }
+  function change(key, v) {
+    const p = page(); if (key.startsWith('g.')) { G[key.slice(2)] = v; touch(); return; }
+    const o = key.startsWith('b.') ? p.blocks.find((b) => b.id === part) : p, k = key.replace('b.', ''); o[k] = k === 'need' ? +v : v; touch();
+  }
+  app.addEventListener('click', (e) => {
+    if (playOn()) return; const s = e.target.closest('[data-step]'), g = e.target.closest('[data-seg]'), b = e.target.closest('[data-act]');
+    if (s) { const k = s.dataset.step, p = page(), bl = k === 'block' ? p.blocks.find((x) => x.id === part) : p; setLen(k, (k === 'make' ? p.len : get(k).len) + s.dataset.by / bl.marks); render(); const f = $(`[data-step="${k}"][data-by="${s.dataset.by}"]`); if (f) f.focus(); return; }
+    if (g) { const p = page(), bl = p.type === 'teach' ? p.blocks.find((x) => x.id === part) : p, m = +g.dataset.val; bl.marks = m; (bl === p ? allThings(p) : [bl.thing]).forEach((t) => { t.len = Math.max(round(t.len, m), 1 / Math.min(m, 2)); }); if (p.type === 'make') p.len = Math.max(round(p.len, m), 1 / Math.min(m, 2)); touch(); render(); const f = $('[data-seg="marks"][aria-pressed="true"]'); if (f) f.focus(); return; }
+    if (b) { ACT[b.dataset.act](b); return; }
+  });
+  app.addEventListener('focusin', (e) => { if (playOn()) return; const b = e.target.closest('[data-block]'); if (b && b.dataset.block !== part && e.target.matches('.in')) { part = b.dataset.block; const q = e.target, at = q.selectionStart, id = q.dataset.words ? `[data-words="${q.dataset.words}"]` : `[data-stepx="${q.dataset.stepx}"][data-i="${q.dataset.i}"]`; render(); const n = $(id); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(at, at); } catch (x) { /* fine */ } } } });
+  function typed(e) {
+    const t = e.target, d = t.dataset; if (playOn() || !G) return;
+    if (d.g) { G[d.g] = t.value; touch(); return; }
+    if (t.type === 'checkbox' && d.k) return; if (t.tagName === 'SELECT') return;
+    if (d.k) { change(d.k, t.value); if (d.k.startsWith('b.') && d.k !== 'b.alt') mount(); soft(); } else if (d.words) { page().blocks.find((b) => b.id === d.words).text = t.value; touch(); } else if (d.stepx) { page().blocks.find((b) => b.id === d.stepx).items[+d.i] = t.value; touch(); } else if (d.name) { get(d.name).name = t.value; touch(); soft(); }
+  }
+  function changed(e) {
+    const t = e.target, d = t.dataset; if (playOn() || !G) return;
+    if (d.len) { const n = parse(t.value); if (n != null) setLen(d.len, n); else toast('Type a length like 4, 4½ or 4.5.'); render(); } else if (d.k && (t.type === 'checkbox' || t.tagName === 'SELECT')) { change(d.k, t.type === 'checkbox' ? t.checked : t.value); if (!d.k.startsWith('g.')) { render(); const f = $(`[data-k="${d.k}"]`); if (f) f.focus(); } }
+  }
+  app.addEventListener('input', typed); app.addEventListener('change', changed); dlg.addEventListener('input', typed); dlg.addEventListener('change', changed);
+  app.addEventListener('keydown', (e) => { if (playOn() || e.key !== 'Enter') return; const d = e.target.dataset; if (d.stepx) { e.preventDefault(); const x = page().blocks.find((b) => b.id === d.stepx); x.items.splice(+d.i + 1, 0, ''); touch(); render(); $(`[data-stepx="${d.stepx}"][data-i="${+d.i + 1}"]`).focus(); } else if (d.len) e.target.blur(); });
+  /* Drag pages in the list to reorder them. */
+  let dragId = null;
+  app.addEventListener('dragstart', (e) => { const l = e.target.closest && e.target.closest('#list li'); if (!l) return; dragId = l.dataset.id; l.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+  app.addEventListener('dragover', (e) => { const l = e.target.closest('#list li'); if (!dragId || !l) return; e.preventDefault(); $$('#list li').forEach((x) => x.classList.toggle('over', x === l && l.dataset.id !== dragId)); });
+  app.addEventListener('drop', (e) => { const l = e.target.closest('#list li'); if (!dragId || !l) return; e.preventDefault(); const i = G.pages.findIndex((p) => p.id === dragId), j = G.pages.findIndex((p) => p.id === l.dataset.id); dragId = null; if (i !== j) move(G.pages, i, j); else render(); });
+  app.addEventListener('dragend', () => { dragId = null; $$('#list li').forEach((x) => x.classList.remove('drag', 'over')); });
+  /* Dropped or pasted files: lessons open, and pictures go to the picture window when it is open. */
+  const take = async (f) => { if (!f || playOn()) return; if (/\.json$/i.test(f.name)) openText(await f.text(), f.name); else if (/^image\//.test(f.type)) { if (takeFile) takeFile(f); else toast('Open “Add to the lesson” or “Change” first, then drop your picture there.'); } };
+  document.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  document.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) { e.preventDefault(); take(e.dataTransfer.files[0]); } });
+  document.addEventListener('paste', (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].find((x) => /^image\//.test(x.type)); if (f && takeFile) { e.preventDefault(); take(f); } });
+  render();
+})();
+</script>
+</body>
+</html>
