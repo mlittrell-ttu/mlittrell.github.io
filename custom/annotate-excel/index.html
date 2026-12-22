@@ -872,6 +872,77 @@ body { min-height: 0; font-size: 14.5px; }
     }).then(function () { return appendRecords([settings]); }).then(function () { return settings; });
   }
 
+  /* The Start here sheet: what people see if they open the workbook without
+     the add-in. Plain cells only, since no code runs for them. Also tells
+     Excel to open Annotate by itself for people who have the add-in.
+     Both run for the teacher only, and never block opening the reading. */
+  var START_SHEET = 'Start here';
+  function addInPageUrl() { return new URL('get.html', location.href.split('?')[0].split('#')[0]).href; }
+  function setupWorkbook() {
+    setAutoOpen();
+    return Excel.run(function (ctx) {
+      var wb = ctx.workbook;
+      var have = wb.worksheets.getItemOrNullObject(START_SHEET);
+      var all = wb.worksheets; all.load('items/name,items/visibility');
+      return ctx.sync().then(function () {
+        if (!have.isNullObject) return null;
+        var others = all.items.filter(function (w) { return w.visibility === 'Visible' && w.name !== START_SHEET; })
+          .map(function (w) { return { ws: w, used: w.getUsedRangeOrNullObject(true) }; });
+        var ws = wb.worksheets.add(START_SHEET);
+        ws.position = 0;
+        ws.tabColor = '#A3477A';
+        if (Office.context.requirements.isSetSupported('ExcelApi', '1.8')) ws.showGridlines = false;
+        ws.getRange('A:A').format.columnWidth = 14;
+        ws.getRange('B:B').format.columnWidth = 26;
+        ws.getRange('C:C').format.columnWidth = 430;
+        function cell(addr, value, o) {
+          var r = ws.getRange(addr);
+          if (value != null) r.values = [[value]];
+          o = o || {};
+          if (o.fill) ws.getRange(o.span ? addr + ':C' + addr.slice(1) : addr).format.fill.color = o.fill;
+          if (o.size) r.format.font.size = o.size;
+          if (o.bold) r.format.font.bold = true;
+          if (o.color) r.format.font.color = o.color;
+          if (o.height) r.format.rowHeight = o.height;
+          r.format.verticalAlignment = 'Center';
+          return r;
+        }
+        cell('B2', null, { fill: '#A3477A', span: true, height: 6 });
+        cell('B3', 'This is an Annotate reading', { fill: '#F6E4EE', span: true, size: 20, bold: true, color: '#6E2C52', height: 36 });
+        cell('B4', data.settings.name, { fill: '#F6E4EE', span: true, size: 12, color: '#4A5862', height: 24 });
+        [['6', 'Get the Annotate add-in file'],
+         ['7', 'In Excel, choose Home → Add-ins → Upload My Add-in.'],
+         ['8', 'Pick the file you downloaded. Annotate opens this reading.']].forEach(function (row, i) {
+          cell('B' + row[0], (i + 1) + '.', { size: 13, bold: true, color: '#A3477A', height: 26 });
+          cell('C' + row[0], i ? row[1] : null, { size: 12 });
+        });
+        ws.getRange('C6').hyperlink = { address: addInPageUrl(), textToDisplay: 'Get the Annotate add-in file', screenTip: 'Opens the Annotate add-in page' };
+        cell('B10', 'Already added it? Choose Home → Annotate.', { fill: '#ECEFEE', span: true, size: 12, height: 26 });
+        cell('B12', "Use a laptop or desktop. The add-in doesn't run in the Excel phone app.", { size: 10, color: '#4A5862' });
+        ws.activate();
+        return ctx.sync().then(function () {
+          /* A new workbook's empty Sheet1 would only confuse people */
+          others.forEach(function (o) { if (o.used.isNullObject) o.ws.delete(); });
+          return ctx.sync();
+        });
+      });
+    }).catch(function () { /* a nice-to-have: the reading still works without it */ });
+  }
+  function renameStartSheet(name) {
+    Excel.run(function (ctx) {
+      var ws = ctx.workbook.worksheets.getItemOrNullObject(START_SHEET);
+      return ctx.sync().then(function () { if (!ws.isNullObject) { ws.getRange('B4').values = [[name]]; return ctx.sync(); } });
+    }).catch(function () { /* ignore */ });
+  }
+  function setAutoOpen() {
+    try {
+      var st = Office.context.document && Office.context.document.settings;
+      if (!st || st.get('Office.AutoShowTaskpaneWithDocument')) return;
+      st.set('Office.AutoShowTaskpaneWithDocument', true);
+      st.saveAsync(function () {});
+    } catch (e) { /* not supported here */ }
+  }
+
   /* Live updates: when anyone changes the log, read the new rows */
   var reloadTimer = null, watching = false;
   function watch() {
@@ -1011,7 +1082,7 @@ body { min-height: 0; font-size: 14.5px; }
   }
 
   function studentSteps() {
-    return 'First time only:\n1. Download the Annotate add-in file.\n2. Open the reading link.\n3. In Excel, choose Home → Add-ins → Upload My Add-in, then pick the file.\nUse a laptop or desktop. The add-in doesn\'t run in the Excel phone app.';
+    return 'First time only:\n1. Get the Annotate add-in file from ' + addInPageUrl() + '\n2. Open the reading link.\n3. In Excel, choose Home → Add-ins → Upload My Add-in, then pick the file.\nAfter that, the reading opens Annotate by itself.\nUse a laptop or desktop. The add-in doesn\'t run in the Excel phone app.';
   }
 
   /* =================================================================
@@ -1034,6 +1105,7 @@ body { min-height: 0; font-size: 14.5px; }
       loadSeen();
       document.title = data.settings.name + ' · Annotate';
       watch();
+      if (isTeacher && !readOnly) setupWorkbook();
       if (justMade) { $('student-steps').textContent = studentSteps(); showView('share'); }
       else { showView('reading'); popOut(); }  /* open full size right away */
     }).catch(function (err) {
@@ -1516,7 +1588,7 @@ body { min-height: 0; font-size: 14.5px; }
   $('rail').addEventListener('click', function (e) { var b = e.target.closest('[data-pin]'); if (b) selectThread(b.dataset.pin, true); });
   $('create-form').addEventListener('submit', submitCreate);
   $('pdf-input').addEventListener('change', function () { pickPdfFile(this.files[0]); this.value = ''; });
-  $('set-name').addEventListener('change', function () { var v = cleanName(this.value); if (v && v !== data.settings.name) changeSetting({ name: v }, 'Name changed'); else this.value = data.settings.name; });
+  $('set-name').addEventListener('change', function () { var v = cleanName(this.value); if (v && v !== data.settings.name) { changeSetting({ name: v }, 'Name changed'); renameStartSheet(v); } else this.value = data.settings.name; });
   $('set-closed').addEventListener('change', function () { changeSetting({ closed: this.checked }, this.checked ? 'Closed for new comments' : 'Open for comments'); });
   $('mod-who').addEventListener('change', function () { modWho = this.value; renderTeacher(); });
   $('mod-sort').addEventListener('change', function () { renderTeacher(); });
@@ -1678,7 +1750,7 @@ body { min-height: 0; font-size: 14.5px; }
     if (started) return; started = true;
     if (POPUP && window.Office && Office.context && Office.context.ui && Office.context.ui.messageParent) { startWindow(); return; }
     if (!info || info.host !== Office.HostType.Excel) {
-      showState('Open this from Excel', 'Annotate runs inside Excel for the web. Open your class reading link, then choose Home → Add-ins.');
+      showState('Open this from Excel', 'Annotate runs inside Excel for the web. Open your class reading link, then choose Home → Annotate.');
       return;
     }
     if (!Office.context.requirements.isSetSupported('ExcelApi', '1.7')) {
