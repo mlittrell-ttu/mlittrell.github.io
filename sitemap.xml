@@ -2,7 +2,7 @@
 <!-- Every page search engines should know about. Add a line here when a new app goes live. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://teachapps.org/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://teachapps.org/apps.html</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>https://teachapps.org/apps.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://teachapps.org/contact.html</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://teachapps.org/about.html</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://teachapps.org/timer.html</loc><lastmod>2026-11-20</lastmod></url>
@@ -15,4 +15,5 @@
   <url><loc>https://teachapps.org/annotate.html</loc><lastmod>2026-12-12</lastmod></url>
   <url><loc>https://teachapps.org/workbook.html</loc><lastmod>2026-12-16</lastmod></url>
   <url><loc>https://teachapps.org/match-make.html</loc><lastmod>2026-12-18</lastmod></url>
+  <url><loc>https://teachapps.org/measure.html</loc><lastmod>2026-12-22</lastmod></url>
 </urlset>

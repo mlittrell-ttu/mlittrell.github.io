@@ -25,6 +25,7 @@ Teach Apps is also a resource for teachers learning to build their own classroom
 - [Noun Match](https://teachapps.org/noun-matching-game.html): Students sort nouns into person, place and thing. Every incorrect answer gets a short explanation. Built-in easy, medium and hard word lists, custom word lists, and a whole-class projector mode.
 - [Well-Being Tracker](https://teachapps.org/mwb-tracker.html): A quick daily check-in on each student using a 3- or 5-point scale the teacher defines. Look back over weeks to spot patterns. Names are hidden by default and all data stays on the teacher's computer.
 - [Base-Ten Blocks](https://teachapps.org/base-ten-blocks.html): Virtual base-ten blocks for place value. Add, subtract, multiply and divide, stepping through each regrouping trade one press at a time.
+- [Measure](https://teachapps.org/measure.html): Make a lesson on measuring length with a ruler, in inches or centimeters. Teachers write teaching pages, add questions (measure it, compare two, make a length) and free measuring, using built-in pictures or their own. Students get hints matched to their mistake. Teachers download one student file that works offline. Nothing is uploaded.
 
 ## Using the apps
 
