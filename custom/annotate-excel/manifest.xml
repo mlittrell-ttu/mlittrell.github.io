@@ -5,13 +5,12 @@
   It tells Excel where the app lives, adds an Annotate button to the Home tab,
   and lets a reading open Annotate by itself. Updating the app needs no new file.
   Keep the Id the same and raise the Version whenever this file changes.
-  TEST VERSION: points at the annotate-excel branch through raw.githack.com.
-  Before merging, change every raw.githack.com address to https://teachapps.org/custom/annotate-excel/
+  For a test copy, point every https://teachapps.org/custom/annotate-excel/ address
+  at a branch through raw.githack.com, and add raw.githack.com to AppDomains.
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
   xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
-  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
   xsi:type="TaskPaneApp">
   <Id>824f2116-ac7a-46f5-b4a3-5745ce90e56e</Id>
   <Version>1.1.0.0</Version>
@@ -19,11 +18,10 @@
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Annotate"/>
   <Description DefaultValue="Read a PDF together in this workbook. Pin comments to the page and reply to each other."/>
-  <IconUrl DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/icon-64.png"/>
+  <IconUrl DefaultValue="https://teachapps.org/custom/annotate-excel/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://teachapps.org/custom/annotate-excel/icon-64.png"/>
   <SupportUrl DefaultValue="https://teachapps.org/contact.html"/>
   <AppDomains>
-    <AppDomain>https://raw.githack.com</AppDomain>
     <AppDomain>https://teachapps.org</AppDomain>
   </AppDomains>
   <Hosts>
@@ -35,7 +33,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/index.html"/>
+    <SourceLocation DefaultValue="https://teachapps.org/custom/annotate-excel/index.html"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
 
@@ -84,14 +82,14 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/icon-16.png"/>
-        <bt:Image id="Icon.32" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/icon-32.png"/>
-        <bt:Image id="Icon.80" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/icon-80.png"/>
+        <bt:Image id="Icon.16" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/index.html"/>
-        <bt:Url id="Commands.Url" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/commands.html"/>
-        <bt:Url id="GetStarted.Url" DefaultValue="https://raw.githack.com/mlittrell-ttu/mlittrell.github.io/annotate-excel/custom/annotate-excel/get.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/index.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/commands.html"/>
+        <bt:Url id="GetStarted.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/get.html"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="GetStarted.Title" DefaultValue="Annotate is ready"/>
