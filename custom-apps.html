@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<!--
+  TEACH APPS: CUSTOMIZED APPS (unlisted)
+  =================================================================
+  Apps built for a specific setup, such as Microsoft 365 or Canvas.
+  These break the main Teach Apps rule (one offline file), so they
+  live here instead of on apps.html. Not linked from the site, not
+  in the sitemap, and marked noindex. Styles are copied from
+  apps.html so the cards match.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customized apps · Teach Apps</title>
+<meta name="description" content="Teach Apps tools built for a specific setup, such as Microsoft 365 or Canvas.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<style>
+/* =================================================================
+   1. DESIGN TOKENS
+   Shared with every Teach Apps tool. Change a value here and it
+   changes across the whole page.
+   ================================================================= */
+:root {
+  --paper:      #F5F7F6;  /* page background, a cool whiteboard white */
+  --surface:    #FFFFFF;  /* cards */
+  --surface-2:  #EEF2F1;  /* subtle fills */
+  --ink:        #1C2730;  /* main text: dark slate */
+  --ink-2:      #4A5862;  /* secondary text (about 7:1 contrast) */
+  --rule:       #D3DBDA;  /* light dividing lines */
+  --field-edge: #85918F;  /* outline buttons */
+  --focus:      #1D5FD1;  /* keyboard focus ring */
+
+  /* Each app has a colour: a soft tint ("bg") and a stronger mark. */
+  --timer-bg:   #D7E5FA; --timer:   #3A6BCB;
+  --cards-bg:   #CDEBDD; --cards:   #2A8462;
+  --pct-bg:     #ECE7F5; --pct:     #73639F;
+  --spread-bg:  #F8E9C9; --spread:  #A57A2E;
+  --noun-bg:    #F5D3D0; --noun:    #BE4A43;
+  --mwb-bg:     #D8ECEE; --mwb:     #3F848C;
+  --annot-bg:   #F6E4EE; --annot:   #A3477A;
+  --blocks-bg:  #F5E8E0; --blocks:  #B5581F;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* =================================================================
+   2. BASICS
+   ================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: var(--ink); }
+a:hover { color: var(--focus); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+/* Pill-shaped buttons (they are links styled as buttons). */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px;
+  border-radius: 999px; border: 1px solid var(--field-edge);
+  background: var(--surface); color: var(--ink);
+  font-weight: 600; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); color: var(--ink); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.btn-primary:hover { background: #2C3A45; color: #FFFFFF; }
+.btn-big { min-height: 52px; padding: 0 26px; font-size: 1.0625rem; }
+
+/* The Teach Apps logo: four tiles on a slate square. */
+.logo-mark {
+  width: 40px; height: 40px; padding: 8px; border-radius: 11px;
+  background: var(--ink);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+  flex: none;
+}
+.logo-mark span:nth-child(1) { background: #7FA6F0; border-radius: 4px 4px 4px 2px; }
+.logo-mark span:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo-mark span:nth-child(3) { background: #E2AB4C; border-radius: 4px; }
+.logo-mark span:nth-child(4) { background: #EEF2F1; border-radius: 4px 2px 4px 4px; }
+
+/* =================================================================
+   3. HEADER
+   ================================================================= */
+.site-header { border-bottom: 1px solid var(--rule); }
+.site-header .wrap {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px 24px; padding-top: 18px; padding-bottom: 18px;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.brand-name { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.02em; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.site-nav a {
+  padding: 10px 14px; border-radius: 999px;
+  color: var(--ink-2); font-weight: 500; text-decoration: none;
+}
+.site-nav a:hover { background: var(--surface-2); color: var(--ink); }
+
+/* =================================================================
+   4. HERO: headline, buttons and a picture of the timer in action
+   ================================================================= */
+.hero { padding-top: 88px; padding-bottom: 72px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 20px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--rule);
+  font-size: 0.875rem; font-weight: 600; color: var(--ink-2);
+}
+.badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--cards); }
+.hero h1 {
+  font-size: clamp(2.5rem, 5.5vw, 4rem); line-height: 1.05;
+  font-weight: 750; letter-spacing: -0.03em; max-width: 16ch;
+}
+.hero .lede { margin-top: 24px; font-size: 1.25rem; line-height: 1.55; color: var(--ink-2); max-width: 40ch; }
+.hero-actions { margin-top: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+/* The browser-window picture. It is decoration only (aria-hidden),
+   built from plain boxes so it stays sharp and needs no image file. */
+.shot { margin: 64px 0 0; width: 100%; max-width: 980px; text-align: left; }
+.shot-window {
+  border-radius: 20px; background: var(--ink); padding: 10px;
+  box-shadow: 0 2px 4px rgba(28,39,48,0.08), 0 48px 96px -40px rgba(28,39,48,0.55);
+}
+.shot-bar { display: flex; align-items: center; gap: 14px; padding: 6px 8px 14px; }
+.shot-dots { display: flex; gap: 7px; }
+.shot-dots span { width: 11px; height: 11px; border-radius: 50%; }
+.shot-url {
+  flex: 1; max-width: 360px; margin: 0 auto; padding: 5px 14px; border-radius: 8px;
+  background: #232D34; color: #B6C1C4; font-size: 0.8125rem; text-align: center;
+}
+.shot-screen { border-radius: 12px; background: var(--paper); padding: clamp(16px, 3vw, 32px); display: flex; flex-direction: column; gap: 16px; }
+.shot-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.shot-title { font-size: clamp(1.125rem, 2.2vw, 1.5rem); font-weight: 700; }
+.shot-total { color: var(--ink-2); }
+.shot-total strong { color: var(--ink); font-size: 1.5rem; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.shot-timeline { display: flex; gap: 4px; height: 10px; }
+.shot-timeline span { flex: 1; border-radius: 999px; }
+.shot-body { display: flex; flex-wrap: wrap; gap: 20px; }
+.shot-now {
+  flex: 999 1 420px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 16px;
+  padding: clamp(18px, 3vw, 32px);
+}
+.shot-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); font-size: 0.9375rem; }
+.shot-state { display: inline-flex; align-items: center; gap: 7px; padding: 4px 13px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-weight: 700; }
+.shot-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--timer); }
+.shot-seg { margin-top: 18px; font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 750; letter-spacing: -0.015em; line-height: 1.05; }
+.shot-desc { margin-top: 8px; font-size: clamp(1rem, 1.8vw, 1.25rem); color: var(--ink-2); }
+.shot-count { margin-top: 22px; font-size: clamp(4.5rem, 12vw, 8.5rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.shot-progress { margin-top: 18px; height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.shot-progress span { display: block; width: 49%; height: 100%; border-radius: 999px; background: var(--timer); }
+.shot-labels { margin-top: 6px; display: flex; justify-content: space-between; font-size: 0.875rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.shot-plan { flex: 1 1 240px; min-width: 0; }
+.shot-plan-title { margin-bottom: 10px; font-weight: 700; color: var(--ink-2); }
+.shot-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.shot-list li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 10px; border: 2px solid transparent; font-size: 0.9375rem;
+}
+.shot-list .dot { width: 10px; height: 10px; border-radius: 50%; }
+.shot-list .time { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.shot-list .tag { font-size: 0.75rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); }
+.shot-list .is-now { background: var(--surface); border-color: var(--timer); font-weight: 700; }
+.shot-list .is-now .tag { background: var(--timer-bg); }
+.shot-buttons { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+.shot-buttons span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; font-weight: 600; font-size: 0.9375rem; border: 1px solid var(--field-edge); }
+.shot-buttons span:first-child { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.shot figcaption { margin-top: 16px; text-align: center; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   5. "WHY" ROW: three short promises
+   ================================================================= */
+.why {
+  list-style: none; margin: 0; padding: 28px 32px;
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 24px 32px;
+}
+.why li { display: flex; gap: 14px; align-items: flex-start; }
+.why-icon { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.why strong { display: block; }
+.why span span { font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   6. SECTIONS AND APP CARDS
+   ================================================================= */
+.section { padding-top: 72px; padding-bottom: 24px; scroll-margin-top: 16px; }
+.section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 24px; margin-bottom: 28px; }
+.section h2 { font-size: 2.25rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+.section-sub { margin-top: 8px; font-size: 1.0625rem; color: var(--ink-2); max-width: 60ch; }
+
+.app-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px;
+}
+.app-card {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 20px;
+  padding: 28px; display: flex; flex-direction: column; gap: 16px;
+}
+.app-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* Each card sets --tint and --mark to its app's colours. */
+.app-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--tint); display: flex; align-items: center; justify-content: center; }
+.app-icon svg { stroke: var(--mark); }
+.pill { padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; }
+.pill-new { background: var(--ink); color: #FFFFFF; }
+.pill-soon { background: var(--surface-2); color: var(--ink-2); }
+.app-kind { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.app-card h3 { margin-top: 4px; font-size: 1.375rem; font-weight: 700; letter-spacing: -0.01em; }
+.app-card p.desc { margin-top: 8px; color: var(--ink-2); }
+.app-actions { margin-top: auto; padding-top: 8px; display: flex; gap: 10px; }
+.app-actions .btn { flex: 1; }
+/* Apps that aren't ready yet: no buttons, softer look. */
+.app-card.is-soon { background: transparent; border-style: dashed; }
+.app-card.is-soon .app-icon { opacity: 0.75; }
+.soon-note { margin-top: auto; padding-top: 8px; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* =================================================================
+   7. HOW TO DOWNLOAD
+   ================================================================= */
+.steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px;
+}
+.steps li { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 28px; }
+.step-num { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.0625rem; }
+.steps h3 { margin-top: 18px; font-size: 1.1875rem; font-weight: 700; }
+.steps p { margin-top: 6px; color: var(--ink-2); }
+.tip { margin-top: 20px; padding: 20px 24px; border-radius: 16px; background: var(--surface-2); display: flex; gap: 14px; align-items: flex-start; }
+.tip svg { flex: none; margin-top: 2px; }
+
+/* =================================================================
+   8. ABOUT AND FOOTER
+   ================================================================= */
+.about { padding-bottom: 88px; }
+.about-box {
+  background: var(--ink); color: #B6C1C4; border-radius: 24px; padding: 48px;
+  display: flex; flex-wrap: wrap; gap: 32px 56px;
+}
+.about-box h2 { flex: 1 1 300px; min-width: 0; color: #FFFFFF; font-size: 2rem; }
+.about-text { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; font-size: 1.0625rem; line-height: 1.6; }
+.about-text a { color: #FFFFFF; font-weight: 600; }
+.about-text a:focus-visible { outline-color: #7EA9FF; }
+
+.site-footer { border-top: 1px solid var(--rule); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 28px; padding-bottom: 28px; font-size: 0.875rem; color: var(--ink-2); }
+.site-footer a { color: var(--ink-2); }
+
+@media (max-width: 600px) {
+  .hero { padding-top: 56px; }
+  .about-box { padding: 32px 24px; }
+  .section h2 { font-size: 1.875rem; }
+}
+
+/* =================================================================
+   LANDING PAGE AND APPS PAGE
+   ================================================================= */
+.site-header .site-nav { align-items: center; }
+.site-nav a[aria-current="page"] { color: var(--ink); background: var(--surface-2); }
+.site-nav .btn { min-height: 40px; padding: 0 18px; margin-left: 6px; font-size: 0.9375rem; }
+.site-nav .btn-primary, .site-nav .btn-primary:hover { color: #FFFFFF; background: var(--ink); }
+.btn svg { stroke: currentColor; }
+
+/* Hero: words on the left, the apps in use on the right */
+.lp { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; padding-top: 40px; padding-bottom: 24px; }
+.lp .badge { margin: 0; }
+.lp h1 { margin-top: 20px; font-size: clamp(2.5rem, 4.6vw, 3.875rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+.lp h1 .accent { color: var(--timer); }
+.lp .lede { margin-top: 22px; font-size: 1.1875rem; line-height: 1.55; color: var(--ink-2); max-width: 44ch; }
+.lp .cta { margin-top: 30px; }
+.lp .cta .btn { min-height: 54px; padding: 0 26px; font-size: 1.0625rem; gap: 10px; }
+.stage { position: relative; height: 440px; }
+.win { position: absolute; left: 0; top: 0; width: 92%; border-radius: 16px; overflow: hidden; background: #FFFFFF; border: 1px solid var(--rule); box-shadow: 0 24px 60px rgba(28,39,48,0.16), 0 4px 12px rgba(28,39,48,0.06); }
+.win-bar { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: var(--surface-2); border-bottom: 1px solid var(--rule); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; }
+.win-bar span { margin-left: 12px; font-size: 0.75rem; color: var(--ink-2); background: #FFFFFF; border-radius: 999px; padding: 2px 12px; }
+.win img, .phone img { display: block; width: 100%; height: auto; }
+.phone { position: absolute; right: 0; bottom: -10px; width: 198px; border-radius: 30px; padding: 8px; background: #1C2730; box-shadow: 0 24px 50px rgba(28,39,48,0.28); }
+.phone img { border-radius: 23px; }
+.phone::before { content: ""; position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 54px; height: 6px; border-radius: 9px; background: #1C2730; z-index: 2; }
+
+/* Feature columns under the hero */
+.feats ul { list-style: none; margin: 0; padding: 36px 0 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; border-top: 1px solid var(--rule); }
+.feat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+.feats h2 { margin-top: 14px; font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; }
+.feats p { margin-top: 4px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+.lp-foot { margin-top: 40px; border-top: 1px solid var(--rule); }
+.lp-foot .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 20px; padding-bottom: 20px; font-size: 0.875rem; color: var(--ink-2); }
+.lp-foot a { color: inherit; }
+
+/* Apps page */
+.apps-head { padding-top: 48px; }
+.apps-head h1 { font-size: clamp(2.25rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.apps-head p { margin-top: 10px; color: var(--ink-2); font-size: 1.125rem; max-width: 52ch; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
+.filters button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--rule); background: #FFFFFF; font: inherit; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); cursor: pointer; }
+.filters button:hover { border-color: var(--field-edge); color: var(--ink); }
+.filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.apps-page .app-grid { margin-top: 24px; }
+.app-card[hidden] { display: none; }
+
+/* Cards or list view. The same cards are restyled into rows; nothing is duplicated. */
+.view-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; margin-top: 28px; }
+.view-bar .filters { margin-top: 0; }
+.view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sort { display: none; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); }
+.is-list-view .sort { display: inline-flex; }
+.sort select { min-height: 40px; padding: 0 34px 0 14px; border: 1px solid var(--rule); border-radius: 12px; background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231C2730' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") right 12px center/14px no-repeat; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; appearance: none; -webkit-appearance: none; }
+.sort select:hover { border-color: var(--field-edge); }
+.view-toggle { display: inline-flex; padding: 4px; gap: 2px; border-radius: 14px; background: var(--surface-2); }
+.view-toggle button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); cursor: pointer; }
+.view-toggle button:hover { color: var(--ink); }
+.view-toggle button[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 3px rgba(28, 39, 48, 0.14); }
+.view-toggle svg { width: 16px; height: 16px; }
+.app-grid.is-list { display: block; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; overflow: hidden; }
+.is-list .app-card {
+  border: 0; border-radius: 0; border-top: 1px solid var(--rule); background: transparent; padding: 14px 20px;
+  display: grid; align-items: center; column-gap: 16px; row-gap: 2px;
+  grid-template-columns: 40px 200px minmax(0, 1fr) auto;
+  grid-template-areas: "icon name desc acts" "icon kind desc acts";
+}
+.is-list .app-card:first-child { border-top: 0; }
+.is-list .app-card[hidden] { display: none; }
+.is-list .app-top, .is-list .app-card > div:not(.app-actions):not(.app-top) { display: contents; }
+.is-list .app-icon { grid-area: icon; width: 40px; height: 40px; border-radius: 12px; }
+.is-list .app-icon svg { width: 20px; height: 20px; }
+.is-list .pill-new { grid-area: kind; justify-self: end; align-self: center; padding: 1px 8px; font-size: 0.6875rem; }
+.is-list .app-kind { grid-area: kind; font-size: 0.75rem; }
+.is-list .app-card h3 { grid-area: name; margin: 0; font-size: 1.0625rem; }
+.is-list .app-card p.desc { grid-area: desc; margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.45; }
+.is-list .app-actions { grid-area: acts; margin: 0; padding: 0; }
+.is-list .app-actions .btn { flex: none; min-height: 36px; padding: 0 16px; font-size: 0.9375rem; }
+.is-list .soon-note { grid-area: acts; margin: 0; padding: 0; }
+@media (max-width: 760px) {
+  .is-list .app-card {
+    grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; row-gap: 4px; padding: 16px;
+    grid-template-areas: "icon name" "icon kind" "icon desc" "icon acts";
+  }
+  .is-list .app-card { grid-template-columns: 40px minmax(0, 1fr); }
+  .is-list .app-card p.desc { display: block; }
+  .is-list .app-actions { margin-top: 8px; }
+}
+
+@media (max-width: 860px) {
+  .lp { grid-template-columns: 1fr; gap: 36px; padding-top: 28px; }
+  .stage { height: 300px; max-width: 520px; }
+  .phone { width: 140px; border-radius: 24px; padding: 6px; }
+  .phone img { border-radius: 19px; }
+  .feats ul { grid-template-columns: 1fr 1fr; gap: 28px; }
+}
+@media (max-width: 600px) {
+  .site-nav a.nav-link { display: none; }
+  .site-nav a.nav-link[aria-current="page"] { display: inline-flex; }
+  .lp h1 { font-size: 2.5rem; }
+  .lp .lede { font-size: 1.0625rem; }
+  .stage { height: 250px; }
+  .win { width: 100%; }
+  .phone { width: 118px; right: -6px; bottom: -16px; }
+  .feats ul { grid-template-columns: 1fr; gap: 22px; }
+  .feats li { display: grid; grid-template-columns: 44px 1fr; column-gap: 14px; }
+  .feat-icon { grid-row: span 2; }
+  .feats h2 { margin-top: 0; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <span class="logo-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span class="brand-name">Teach Apps</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a class="nav-link" href="apps.html">Apps</a><a class="nav-link" href="apps.html#download">How to download</a><a class="nav-link" href="about.html">About</a><a class="nav-link" href="contact.html">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="apps-page">
+
+  <section class="wrap" aria-labelledby="apps-heading">
+    <div class="apps-head">
+      <h1 id="apps-heading">Customized apps</h1>
+      <p>Apps built for a specific setup, such as Microsoft 365 or Canvas. Unlike the main apps, these need the internet and the service they're built for.</p>
+    </div>
+    <ul class="app-grid">
+      <li class="app-card" data-added="2026-12-15" data-kind="Microsoft 365" style="--tint:var(--annot-bg);--mark:var(--annot)">
+        <div class="app-top">
+          <span class="app-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M13 3l5 5v1"/><path d="M13 12h8v6h-3l-3 2.5V18h-2z"/></svg></span>
+          <span class="pill pill-soon">Testing</span>
+        </div>
+        <div>
+          <p class="app-kind">Microsoft 365</p>
+          <h3>Annotate for Excel</h3>
+          <p class="desc">Read a PDF together inside an Excel workbook. Comments save and appear for everyone live, under each student's school name. Needs Excel for the web.</p>
+        </div>
+        <div class="app-actions">
+          <a class="btn btn-primary" href="custom/annotate-excel/manifest.xml" download="Annotate-add-in.xml" aria-label="Download the Annotate for Excel add-in file">Add-in file</a>
+        </div>
+        <p class="soon-note">Upload the file in Excel for the web with Home → Add-ins → Upload My Add-in, then open Annotate in an empty workbook to make a reading. Students get the file from the <a href="custom/annotate-excel/get.html">Get the add-in page</a>, which each reading links to.</p>
+      </li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p><a href="about.html">About</a> · <a href="about.html#faq">FAQ</a> · <a href="contact.html">Contact</a> · © 2026 Teach Apps. Free to use and share under the <a href="https://opensource.org/licenses/MIT">MIT License</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

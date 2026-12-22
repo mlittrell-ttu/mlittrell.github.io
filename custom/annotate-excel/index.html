@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<!--
+  Annotate for Excel · Teach Apps (customized app)
+  =================================================
+  A shared PDF reading that lives inside an Excel workbook. This page runs
+  as an Excel add-in: Excel loads it in a panel and lets it read and write
+  the open workbook. Excel's own co-editing shares every comment with the
+  class as soon as it is posted.
+
+  Where things are kept, all inside the workbook, on two hidden sheets:
+    Annotate_Data  a table called AnnotateLog. One row per change. Each row
+                   holds one record as JSON: the reading's settings, or one
+                   comment. Rows are only ever added, never changed, so two
+                   people posting at once never overwrite each other. The
+                   newest version of each record wins.
+    Annotate_Pdf   the PDF as base64 text, split across cells in column A.
+
+  Who is commenting comes from Excel itself: the app adds a throwaway Excel
+  comment, reads the name and email Excel stamps on it, and deletes it.
+
+  Needs: Excel for the web (or desktop Excel), ExcelApi 1.10.
+  Loads office.js from Microsoft and PDF.js from this folder.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annotate for Excel · Teach Apps</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+/* =================================================================
+   1. DESIGN TOKENS
+   Shared Teach Apps colours, plus this app's own colour (berry).
+   ================================================================= */
+:root {
+  --paper:      #F5F7F6;
+  --surface:    #FFFFFF;
+  --surface-2:  #EEF2F1;
+  --ink:        #1C2730;
+  --ink-2:      #4A5862;
+  --rule:       #D3DBDA;
+  --field-edge: #85918F;
+  --focus:      #1D5FD1;
+  --warn:       #A3360F;
+  --ok:         #1F6B4E;
+  --bad:        #A43C36;
+  --bad-bg:     #FBE7E5;
+
+  --app:        #A3477A;  /* Annotate berry: stripe, main buttons */
+  --app-bg:     #F6E4EE;  /* soft berry tint */
+  --app-dark:   #86385F;  /* hover state */
+
+  --radius:     12px;
+  --radius-lg:  20px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+/* =================================================================
+   2. BASICS
+   ================================================================= */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.5; font-size: 15px; }
+h1, h2, h3, p { margin: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+a { color: var(--app-dark); }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--ink-2); }
+
+/* ---- Buttons ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px;
+  border: 1px solid var(--field-edge); background: var(--surface); color: var(--ink);
+  font-size: 0.9375rem; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn svg { flex: none; }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-big { min-height: 52px; padding: 0 24px; font-size: 1.0625rem; }
+.btn-small { min-height: 36px; padding: 0 14px; font-size: 0.875rem; }
+.btn-icon { width: 44px; padding: 0; }
+.btn-danger { color: var(--bad); border-color: #D9A39F; }
+.btn-danger:hover { background: var(--bad-bg); }
+.link-btn { background: none; border: 0; padding: 0; color: var(--ink-2); font-size: 0.875rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.link-btn:hover { color: var(--ink); }
+
+/* ---- Form fields ---- */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+.input, .textarea {
+  width: 100%; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--field-edge); border-radius: var(--radius); background: var(--surface);
+  font-size: 0.9375rem; font-weight: 400; color: var(--ink);
+}
+.textarea { min-height: 70px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+.help { font-size: 0.875rem; color: var(--ink-2); font-weight: 400; }
+.error { font-size: 0.875rem; color: var(--bad); font-weight: 600; }
+
+/* ---- Person block (coloured initials) ---- */
+.who { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 7px; color: #FFFFFF; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.who.lg { width: 36px; height: 36px; border-radius: 9px; font-size: 14px; }
+.who.sm { width: 22px; height: 22px; border-radius: 6px; font-size: 10px; }
+.who.md { width: 30px; height: 30px; border-radius: 8px; font-size: 12px; }
+
+/* =================================================================
+   3. TEACH APPS HEADER
+   ================================================================= */
+.app-stripe { height: 4px; background: var(--app); }
+.app-bar { border-bottom: 1px solid var(--rule); }
+.app-bar-inner { max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.app-id { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo-mark { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo-mark span:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; }
+.logo-mark span:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo-mark span:nth-child(3) { background: #E2AB4C; border-radius: 3px; }
+.logo-mark span:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar-divider { width: 1px; height: 24px; background: var(--rule); }
+.app-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--app-bg); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.app-icon svg { stroke: var(--app); }
+.app-name { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; }
+.crumb-sep { color: var(--field-edge); font-size: 1.125rem; }
+.crumb-reading { font-size: 1.125rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
+.privacy-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); }
+.privacy-chip svg { stroke: var(--app); flex: none; }
+.teacher-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; font-weight: 600; }
+.teacher-chip svg { stroke: var(--app-dark); }
+
+/* =================================================================
+   4. SCREENS
+   ================================================================= */
+.view { display: none; }
+.view.active { display: block; }
+.page { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+
+/* ---- Welcome ---- */
+.welcome { max-width: 880px; margin: 0 auto; padding: 64px 24px 72px; }
+.welcome-title { font-size: clamp(2rem, 4.5vw, 2.75rem); font-weight: 750; letter-spacing: -0.025em; line-height: 1.1; }
+.lede { margin-top: 12px; font-size: 1.1875rem; color: var(--ink-2); max-width: 54ch; }
+.starts { margin-top: 36px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.start { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 196px; padding: 24px; text-align: left; cursor: pointer; background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; }
+.start:hover { border-color: var(--app); box-shadow: 0 0 0 3px var(--app-bg); }
+.start.primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.start-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--app-bg); display: flex; align-items: center; justify-content: center; }
+.start-icon svg { stroke: var(--app); }
+.start.primary .start-icon { background: rgba(255,255,255,0.16); }
+.start.primary .start-icon svg { stroke: #FFFFFF; }
+.start-title { margin-top: 6px; font-size: 1.25rem; font-weight: 700; }
+.start-text { font-size: 0.9375rem; color: var(--ink-2); }
+.start.primary .start-text { color: #F8E3EE; }
+.how { margin-top: 40px; padding: 20px 24px; border-radius: 16px; background: var(--surface-2); }
+.how-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px 24px; }
+.how-steps li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.9375rem; }
+.how-num { width: 26px; height: 26px; border-radius: 50%; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700; flex: none; }
+.how-note { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; color: var(--ink-2); }
+.how-note svg { flex: none; margin-top: 2px; stroke: var(--app); }
+
+/* ---- Start a new reading ---- */
+.create { max-width: 640px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 16px; }
+.back { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9375rem; color: var(--ink-2); background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+.create h2 { margin-top: 10px; font-size: 2rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+.step { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.step-head { display: flex; align-items: center; gap: 10px; }
+.step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700; flex: none; }
+.step.done .step-num { background: var(--app); color: #FFFFFF; }
+.step h3 { font-size: 1.0625rem; font-weight: 700; }
+.pdf-drop { border: 2px dashed var(--rule); border-radius: var(--radius); padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--ink-2); }
+.pdf-drop.drag-over { border-color: var(--app); background: var(--app-bg); }
+.pdf-picked { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
+.file-badge { width: 40px; height: 40px; border-radius: 10px; background: var(--app-bg); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.file-badge svg { stroke: var(--app); }
+.two-up { display: flex; flex-wrap: wrap; gap: 12px; }
+.two-up > * { flex: 1 1 180px; }
+
+/* ---- Reading ---- */
+.toolbar { max-width: 1180px; margin: 0 auto; padding: 16px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.version-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--rule); font-size: 0.875rem; font-weight: 700; }
+.version-pill .mono { font-weight: 500; color: var(--ink-2); font-size: 0.8125rem; }
+.saved-by { font-size: 0.875rem; color: var(--ink-2); }
+.grow { flex-grow: 1; }
+.name-btn { padding: 0 16px 0 7px; }
+.banner { max-width: 1180px; margin: 12px auto 0; padding: 0 24px; }
+.banner p { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 14px; background: var(--app-bg); color: var(--app-dark); font-weight: 600; font-size: 0.9375rem; }
+.banner svg { flex: none; margin-top: 2px; stroke: var(--app-dark); }
+.reading { max-width: 1180px; margin: 0 auto; padding: 16px 24px 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.doc-col { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.nav-btn { width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--field-edge); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.nav-btn:hover { background: var(--surface-2); }
+.nav-btn:disabled { opacity: 0.4; cursor: default; }
+.page-label { font-weight: 600; }
+.hint-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; font-weight: 600; }
+.hint-chip svg { stroke: var(--app-dark); }
+.sheet { position: relative; background: #FFFFFF; border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 1px 2px rgba(28,39,48,0.06), 0 8px 24px rgba(28,39,48,0.06); overflow: visible; cursor: crosshair; min-height: 200px; }
+.sheet.closed { cursor: default; }
+.sheet canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+.sheet-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.pins { position: absolute; inset: 0; }
+.sheet-wrap { position: relative; padding-right: 54px; }
+.rail { position: absolute; top: 0; right: 0; width: 42px; height: 100%; }
+.link-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+/* A small dot marks the spot on the page; the initials sit in the rail. */
+.mark { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border-radius: 50%; border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px rgba(28,39,48,0.25); cursor: pointer; }
+.mark::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; } /* bigger click area */
+.mark.selected { width: 16px; height: 16px; margin: -8px 0 0 -8px; box-shadow: 0 0 0 2px currentColor; }
+.mark.draft { background: #FFFFFF !important; border: 2px dashed; box-shadow: none; }
+.mark.hidden-c { opacity: 0.45; }
+.pin {
+  position: absolute; left: 4px; width: 34px; height: 34px;
+  border-radius: 10px; border: 0; color: #FFFFFF;
+  display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(28,39,48,0.28);
+}
+.pins-hidden .pins, .pins-hidden .rail, .pins-hidden .link-svg { display: none; }
+.pin.selected { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px currentColor; z-index: 2; }
+.pin:hover, .pin:focus-visible { z-index: 3; }
+.pin.draft { background: #FFFFFF !important; border: 2px dashed; }
+.pin.hidden-c { opacity: 0.45; }
+.pin .badge { position: absolute; right: -9px; top: -9px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #FFFFFF; color: var(--ink); border: 1px solid var(--rule); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.pin .dot { position: absolute; left: -5px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--app); border: 2px solid #FFFFFF; }
+
+.side { flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.side-head h2 { font-size: 1.25rem; font-weight: 700; }
+.seg { margin-left: auto; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.seg button { padding: 6px 12px; border-radius: 999px; border: 0; background: transparent; color: var(--ink-2); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+.threads { display: flex; flex-direction: column; gap: 12px; }
+.page-group { font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+.thread { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; }
+.thread.selected { border-width: 2px; padding: 15px; cursor: default; }
+.thread.hidden-c { background: var(--surface-2); border-style: dashed; }
+.c-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.c-meta strong { font-size: 0.9375rem; }
+.c-time { font-size: 0.8125rem; color: var(--ink-2); }
+.tag { padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+.tag-new { background: var(--app-bg); color: var(--app-dark); }
+.tag-hidden { background: var(--surface); color: var(--ink-2); border: 1px solid var(--rule); }
+.c-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.c-text.deleted { font-style: italic; color: var(--ink-2); }
+.c-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.replies { margin-left: 12px; padding-left: 14px; border-left: 2px solid var(--rule); display: flex; flex-direction: column; gap: 10px; }
+.reply { display: flex; flex-direction: column; gap: 4px; }
+.composer { display: flex; flex-direction: column; gap: 8px; }
+.composer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.draft-card { border: 2px dashed; padding: 15px; cursor: default; }
+.empty { padding: 24px 18px; border-radius: 20px; background: var(--surface-2); color: var(--ink-2); text-align: center; }
+.tip { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--surface-2); font-size: 0.875rem; color: var(--ink-2); }
+.tip svg { flex: none; stroke: var(--app); }
+
+/* ---- Teacher tools ---- */
+.t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.t-head h2 { font-size: 1.625rem; font-weight: 750; letter-spacing: -0.02em; flex-grow: 1; }
+.stats { display: flex; flex-wrap: wrap; gap: 12px; }
+.stat { flex: 1 1 130px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; }
+.stat b { display: block; font-size: 1.75rem; font-weight: 750; line-height: 1.1; letter-spacing: -0.02em; }
+.stat span { font-size: 0.875rem; color: var(--ink-2); }
+.teacher { max-width: 1180px; margin: 0 auto; padding: 20px 24px 56px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.t-main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.t-side { flex: 1 1 320px; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+.t-side h2, .t-main h3 { font-size: 1.25rem; font-weight: 700; }
+.table-wrap { overflow-x: auto; }
+.t { width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; overflow: clip; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
+.t th, .t td { padding: 12px 16px; border-bottom: 1px solid var(--rule); text-align: left; }
+.t thead th { background: var(--surface-2); font-size: 0.8125rem; font-weight: 700; color: var(--ink-2); }
+.t tbody tr:last-child td, .t tbody tr:last-child th { border-bottom: 0; }
+.t .num { text-align: right; font-variant-numeric: tabular-nums; }
+.t .person { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--app); flex: none; }
+.mod { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.mod.hidden-c { background: var(--surface-2); border-style: dashed; }
+.mod-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* =================================================================
+   5. DIALOGS
+   ================================================================= */
+.modal-overlay { position: fixed; inset: 0; z-index: 10; background: rgba(28,39,48,0.5); display: flex; align-items: flex-start; justify-content: center; padding: 64px 20px 24px; overflow: auto; }
+.modal-box { width: 100%; max-width: 520px; background: var(--surface); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 40px 80px -30px rgba(0,0,0,0.5); }
+.modal-box.wide { max-width: 780px; }
+.modal-head { display: flex; align-items: center; gap: 12px; }
+.modal-head h2 { font-size: 1.375rem; font-weight: 750; letter-spacing: -0.01em; }
+.modal-icon { width: 46px; height: 46px; border-radius: 13px; background: var(--app-bg); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.modal-icon svg { stroke: var(--app); }
+.modal-icon.round { border-radius: 50%; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.preview-me { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface-2); font-size: 0.875rem; color: var(--ink-2); }
+.done-row { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; }
+.done-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--app); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.post-steps { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--surface-2); }
+.post-steps h3 { font-size: 1rem; font-weight: 700; }
+.post-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.post-steps li { display: flex; align-items: center; gap: 10px; }
+.file-drop { min-height: 150px; border: 2px dashed var(--rule); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--ink-2); font-size: 0.875rem; }
+.file-drop.drag-over { border-color: var(--app); background: var(--app-bg); }
+.found { display: flex; flex-direction: column; gap: 8px; }
+.found-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--surface); font-size: 0.875rem; }
+.found-row.bad { background: #FDF5F4; border-color: #F1C9C5; }
+.found-row .what { flex: 1 1 200px; color: var(--ink-2); word-break: break-all; }
+.st-ok { font-weight: 700; color: var(--ok); }
+.st-bad { font-weight: 600; color: var(--bad); }
+.totals { display: flex; flex-wrap: wrap; gap: 10px; }
+.totals div { flex: 1 1 120px; padding: 12px 16px; border-radius: 14px; background: var(--surface-2); font-size: 0.8125rem; color: var(--ink-2); }
+.totals b { display: block; font-size: 1.5rem; color: var(--ink); line-height: 1.15; }
+
+/* ---- Toast ---- */
+#toast { position: fixed; left: 50%; bottom: 28px; z-index: 30; transform: translate(-50%, 12px); padding: 12px 20px; border-radius: 999px; background: var(--ink); color: #FFFFFF; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+#toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 640px) {
+  .privacy-chip, .teacher-chip { flex-basis: 100%; }
+  .side, .t-side { max-width: none; }
+  .crumb-reading { max-width: 60vw; }
+}
+@media print { .app-stripe, .app-bar, .toolbar, .banner, .side { display: none !important; } }
+
+
+/* =================================================================
+   ADD-IN PANEL
+   Excel's panel is narrow, so everything stacks and tightens up.
+   It widens into two columns when there is room.
+   ================================================================= */
+body { min-height: 0; font-size: 14.5px; }
+.app-bar-inner { padding: 10px 14px; gap: 8px 12px; }
+.app-name { font-size: 1rem; }
+.crumb-reading { font-size: 1rem; max-width: 60vw; }
+.toolbar { padding: 12px 14px 0; gap: 8px; }
+.reading { padding: 12px 14px 32px; gap: 16px; }
+.doc-col { flex: 999 1 520px; }
+.zoom { display: inline-flex; align-items: center; gap: 4px; }
+.zoom .nav-btn { width: 34px; height: 34px; }
+.zoom-label { min-width: 52px; height: 34px; border: 0; background: transparent; font-weight: 700; font-size: 0.875rem; color: var(--ink); cursor: pointer; border-radius: 8px; }
+.zoom-label:hover { background: var(--surface-2); }
+.doc-scroll { overflow-x: auto; overflow-y: visible; padding-bottom: 4px; }
+.side { flex: 1 1 300px; }
+.teacher { padding: 14px 14px 40px; gap: 18px; }
+.page { padding: 18px 14px 40px; }
+.create { padding: 18px 14px 40px; max-width: 560px; }
+.teacher-chip { flex-basis: auto !important; padding: 4px 12px; }
+.stat { flex: 1 1 90px; padding: 12px 14px; }
+.stat b { font-size: 1.5rem; }
+/* Use the whole panel or window: no centred column with empty margins */
+.app-bar-inner, .toolbar, .banner, .reading, .teacher { max-width: none; }
+.side { max-width: 400px; }
+.me-line { font-size: 0.875rem; color: var(--ink-2); }
+.me-line strong { color: var(--ink); }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+.tabs button { padding: 8px 12px; border: 0; background: transparent; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--app); }
+.t { min-width: 0; }
+.t th, .t td { padding: 10px 10px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.steps li { display: flex; gap: 12px; }
+.steps .num { width: 28px; height: 28px; flex: none; border-radius: 999px; background: var(--app); color: #FFFFFF; font-size: 0.875rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.steps .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.steps-box { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--rule); font-size: 0.8125rem; color: var(--ink-2); line-height: 1.6; white-space: pre-line; }
+.notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: 0.875rem; }
+.notice.warn { background: #FFF4E0; color: #7A4A00; }
+.notice.info { background: var(--surface-2); color: var(--ink-2); }
+.state { max-width: 460px; margin: 0 auto; padding: 40px 18px; display: flex; flex-direction: column; gap: 12px; }
+.state h2 { font-size: 1.375rem; font-weight: 750; letter-spacing: -0.01em; }
+.busy { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--rule); border-top-color: var(--app); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+</style>
+</head>
+
+<body>
+
+<div class="app-stripe" aria-hidden="true"></div>
+<header class="app-bar">
+  <div class="app-bar-inner">
+    <div class="app-id">
+      <span class="app-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M13 3l5 5v1"/><path d="M13 12h8v6h-3l-3 2.5V18h-2z"/></svg></span>
+      <h1 class="app-name">Annotate</h1>
+      <span class="crumb-sep" id="crumb-sep" hidden aria-hidden="true">/</span>
+      <span class="crumb-reading" id="crumb-reading" hidden></span>
+    </div>
+    <p class="teacher-chip" id="teacher-chip" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Teacher
+    </p>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== Loading and simple messages ===== -->
+  <section id="view-state" class="view active" aria-live="polite">
+    <div class="state" id="state-box">
+      <p class="busy"><span class="spinner" aria-hidden="true"></span><span>Opening the reading…</span></p>
+    </div>
+  </section>
+
+  <!-- ===== Create a reading (an empty workbook opens here) ===== -->
+  <section id="view-create" class="view" aria-label="Create a reading">
+    <form class="create" id="create-form" novalidate>
+      <div>
+        <h2 style="margin-top:0;font-size:1.5rem">Create a reading</h2>
+        <p class="muted" style="margin-top:4px;font-size:0.9375rem">This workbook becomes the reading. Your students open it to read and comment together.</p>
+      </div>
+      <p class="preview-me" id="create-me"></p>
+      <label class="field">Reading name<input class="input" id="create-name" maxlength="80" autocomplete="off"></label>
+      <div class="field">The PDF
+        <div class="pdf-drop" id="pdf-drop">
+          <span class="file-badge" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+          <span>Drop a PDF here</span>
+          <label class="btn btn-small" for="pdf-input">Choose a PDF</label>
+          <input type="file" id="pdf-input" accept="application/pdf,.pdf" class="sr-only">
+        </div>
+        <div class="pdf-picked" id="pdf-picked" hidden>
+          <span class="file-badge" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+          <span style="flex:1;min-width:0;font-weight:400;color:var(--ink)"><strong id="pdf-picked-name" style="word-break:break-all"></strong><br><span class="help" id="pdf-picked-meta"></span></span>
+          <label class="btn btn-small" for="pdf-input">Change</label>
+        </div>
+        <span class="help">It's saved inside this workbook. Up to 10 MB.</span>
+        <p class="error" id="pdf-error" hidden></p>
+      </div>
+      <p class="error" id="create-error" hidden></p>
+      <button type="submit" class="btn btn-primary btn-big" id="create-go">Create the reading</button>
+      <button type="button" class="btn" data-action="try-sample">Try a sample reading first</button>
+      <p class="notice info">Students: if your teacher sent you here, this workbook doesn't have a reading yet. Check that you opened the right link.</p>
+    </form>
+  </section>
+
+  <!-- ===== Reading ready: share it ===== -->
+  <section id="view-share" class="view" aria-label="Share the reading">
+    <div class="create">
+      <p class="hint-chip" style="align-self:flex-start"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Reading ready</p>
+      <h2 style="margin-top:0;font-size:1.5rem">Share it with your class</h2>
+      <ol class="steps">
+        <li><span class="num" aria-hidden="true">1</span><div class="body"><strong>Share this workbook</strong><span class="help">In Excel, choose Share, set the link to people in your school who <strong>can edit</strong>, then copy the link.</span></div></li>
+        <li><span class="num" aria-hidden="true">2</span><div class="body"><strong>Get the add-in file</strong><span class="help">Students add it once. The same file works for every reading.</span><a class="btn btn-small" style="align-self:flex-start" id="manifest-link" href="manifest.xml" download="Annotate-add-in.xml">Download add-in file</a></div></li>
+        <li><span class="num" aria-hidden="true">3</span><div class="body"><strong>Post both for your class</strong><div class="steps-box" id="student-steps"></div><button type="button" class="btn btn-small" style="align-self:flex-start" data-action="copy-steps">Copy these steps</button></div></li>
+      </ol>
+      <button type="button" class="btn btn-primary btn-big" data-action="to-reading">Go to the reading</button>
+    </div>
+  </section>
+
+  <!-- ===== Reading ===== -->
+  <section id="view-reading" class="view" aria-label="Reading">
+    <div class="toolbar">
+      <span class="me-line" id="me-line"></span>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-small" id="popout-btn" data-action="pop-out" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>
+        Pop out
+      </button>
+      <button type="button" class="btn btn-small" id="close-window-btn" data-action="close-window" hidden>Close window</button>
+      <button type="button" class="btn btn-small" id="teacher-btn" data-action="open-teacher" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        Teacher tools
+      </button>
+    </div>
+    <div class="banner" id="banner" hidden><p><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg><span id="banner-text"></span><button type="button" class="link-btn" id="banner-btn" hidden style="margin-left:auto"></button></p></div>
+
+    <div class="reading">
+      <section class="doc-col" aria-label="Reading pages">
+        <div class="page-nav">
+          <button type="button" class="nav-btn" data-action="prev-page" id="prev-btn" aria-label="Previous page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="page-label" id="page-label" aria-live="polite"></span>
+          <button type="button" class="nav-btn" data-action="next-page" id="next-btn" aria-label="Next page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="grow"></span>
+          <div class="zoom" role="group" aria-label="Zoom">
+            <button type="button" class="nav-btn" data-action="zoom-out" id="zoom-out" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button type="button" class="zoom-label" data-action="zoom-fit" id="zoom-label" title="Fit to width">100%</button>
+            <button type="button" class="nav-btn" data-action="zoom-in" id="zoom-in" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+          <button type="button" class="btn btn-small" id="pins-toggle" data-action="toggle-pins" aria-pressed="false">Hide pins</button>
+        </div>
+        <div class="doc-scroll" id="doc-scroll">
+        <div class="sheet-wrap" id="sheet-wrap">
+          <div class="sheet" id="sheet">
+            <canvas id="page-canvas" aria-hidden="true"></canvas>
+            <div class="sheet-loading" id="sheet-loading">Loading the reading…</div>
+            <div class="pins" id="pins"></div>
+          </div>
+          <div class="rail" id="rail" role="group" aria-label="Comments on this page"></div>
+          <svg class="link-svg" id="link-svg" aria-hidden="true"></svg>
+        </div>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="Comments">
+        <div class="side-head">
+          <h2>Comments</h2>
+          <div class="seg" role="group" aria-label="Show comments">
+            <button type="button" data-filter="page" aria-pressed="true">This page</button>
+            <button type="button" data-filter="all" aria-pressed="false">All</button>
+            <button type="button" data-filter="new" aria-pressed="false" id="filter-new">New</button>
+          </div>
+        </div>
+        <button type="button" class="hint-chip" id="hint-chip" data-action="add-comment" style="border:0;cursor:pointer;align-self:flex-start" title="Or click anywhere on the page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Click the page to comment</button>
+        <div class="threads" id="threads"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== Teacher tools ===== -->
+  <section id="view-teacher" class="view" aria-label="Teacher tools">
+    <div class="toolbar">
+      <button type="button" class="back" data-action="to-reading"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to the reading</button>
+    </div>
+    <div class="teacher">
+      <section class="t-main">
+        <div class="tabs" role="tablist" aria-label="Teacher tools">
+          <button type="button" role="tab" id="tab-students" aria-selected="true" data-tab="students">Students</button>
+          <button type="button" role="tab" id="tab-comments" aria-selected="false" data-tab="comments">All comments</button>
+          <button type="button" role="tab" id="tab-settings" aria-selected="false" data-tab="settings">Settings</button>
+        </div>
+
+        <div id="pane-students" role="tabpanel" aria-labelledby="tab-students" style="display:flex;flex-direction:column;gap:14px">
+          <div class="stats" id="stats"></div>
+          <div class="table-wrap">
+            <table class="t">
+              <thead><tr>
+                <th scope="col">Student</th>
+                <th scope="col" class="num">Comments</th>
+                <th scope="col" class="num">Replies</th>
+                <th scope="col">Last active</th>
+              </tr></thead>
+              <tbody id="people-rows"></tbody>
+            </table>
+          </div>
+          <p class="help">Pick a name to see that student's comments. Students who haven't commented aren't listed.</p>
+          <div><button type="button" class="btn btn-primary" data-action="export-csv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export comments (CSV)</button></div>
+        </div>
+
+        <div id="pane-comments" role="tabpanel" aria-labelledby="tab-comments" hidden style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <label class="field" style="flex-direction:row;align-items:center;gap:8px">Show<select class="input" id="mod-who" style="min-height:36px;width:auto"></select></label>
+            <label class="field" style="flex-direction:row;align-items:center;gap:8px"><span class="sr-only">Sort</span><select class="input" id="mod-sort" style="min-height:36px;width:auto"><option value="new">Newest first</option><option value="page">By page</option></select></label>
+          </div>
+          <div id="mod-list" style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+
+        <div id="pane-settings" role="tabpanel" aria-labelledby="tab-settings" hidden style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <label class="field">Reading name<input class="input" id="set-name" maxlength="80"></label>
+            <label class="check">
+              <input type="checkbox" id="set-closed">
+              <span><strong>Close for new comments</strong><br><span class="help">Students can still open and read everything.</span></span>
+            </label>
+          </div>
+          <div class="card">
+            <strong>Next semester</strong>
+            <ol class="help" style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
+              <li>In Excel, choose <strong>File → Save a Copy</strong> (or <strong>Save As</strong>) and give the copy a new name.</li>
+              <li>Open the copy and open Annotate.</li>
+              <li>Come back here and choose <strong>Clear comments</strong>. The PDF and name stay.</li>
+            </ol>
+            <div><button type="button" class="btn btn-danger" data-action="clear-all">Clear comments in this workbook</button></div>
+            <p class="help">Clear comments only in the copy. It can't be undone in Annotate.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+</main>
+
+<!-- Name (only when Excel can't tell us who this is) -->
+<div class="modal-overlay" id="dlg-name" hidden>
+  <form class="modal-box" role="dialog" aria-modal="true" aria-labelledby="name-title" id="name-form" novalidate>
+    <h2 id="name-title" style="font-size:1.375rem;font-weight:750">What's your name?</h2>
+    <p class="help">Excel didn't share your name with Annotate, so type it here. Use the same name each time.</p>
+    <label class="field">Your name<input class="input" id="name-input" maxlength="60" autocomplete="name"></label>
+    <p class="error" id="name-error" hidden></p>
+    <button type="submit" class="btn btn-primary btn-big">Continue</button>
+  </form>
+</div>
+
+<!-- Confirm -->
+<div class="modal-overlay" id="dlg-confirm" hidden>
+  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title" style="font-size:1.375rem;font-weight:750"></h2>
+    <p id="confirm-text" class="muted"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-action="close-dialog">Cancel</button>
+      <button type="button" class="btn btn-primary" id="confirm-yes"></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Sample reading for "Try a sample reading first" (base64 PDF) -->
+<script type="text/plain" id="annotate-sample">JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUiAvRjMgNCAwIFIgL0Y0IDUgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0Jhc2VGb250IC9UaW1lcy1Cb2xkIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GMiAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL0Jhc2VGb250IC9UaW1lcy1JdGFsaWMgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YzIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNSAwIG9iago8PAovQmFzZUZvbnQgL1RpbWVzLVJvbWFuIC9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nIC9OYW1lIC9GNCAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0NvbnRlbnRzIDExIDAgUiAvTWVkaWFCb3ggWyAwIDAgNjEyIDc5MiBdIC9QYXJlbnQgMTAgMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjcgMCBvYmoKPDwKL0NvbnRlbnRzIDEyIDAgUiAvTWVkaWFCb3ggWyAwIDAgNjEyIDc5MiBdIC9QYXJlbnQgMTAgMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjggMCBvYmoKPDwKL1BhZ2VNb2RlIC9Vc2VOb25lIC9QYWdlcyAxMCAwIFIgL1R5cGUgL0NhdGFsb2cKPj4KZW5kb2JqCjkgMCBvYmoKPDwKL0F1dGhvciAoSm9obiBEZXdleSkgL0NyZWF0aW9uRGF0ZSAoRDoyMDI2MTIxMjE2MjMwNiswMCcwMCcpIC9DcmVhdG9yIChcKHVuc3BlY2lmaWVkXCkpIC9LZXl3b3JkcyAoKSAvTW9kRGF0ZSAoRDoyMDI2MTIxMjE2MjMwNiswMCcwMCcpIC9Qcm9kdWNlciAoUmVwb3J0TGFiIFBERiBMaWJyYXJ5IC0gXChvcGVuc291cmNlXCkpIAogIC9TdWJqZWN0IChcKHVuc3BlY2lmaWVkXCkpIC9UaXRsZSAoTXkgUGVkYWdvZ2ljIENyZWVkIFwoZXhjZXJwdFwpKSAvVHJhcHBlZCAvRmFsc2UKPj4KZW5kb2JqCjEwIDAgb2JqCjw8Ci9Db3VudCAyIC9LaWRzIFsgNiAwIFIgNyAwIFIgXSAvVHlwZSAvUGFnZXMKPj4KZW5kb2JqCjExIDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDEyNDYKPj4Kc3RyZWFtCkdhdG05OW9nNVAlKSlPPm4ucktQXUs8SiEkQDshRz8/RClXZyZRZCFkWWZZckFscl5sOCg9WCFyOyhyNDBBQlgqUVgiPmxVPChCcXBHYSZHX2BfUHA9I1UsPyJsKTdQT1FCPCdPS0ZnIS1zZzpnYldhOlc1JyIsYWMjKmN0Uj0xT1tWbUI0RSpYZycvOUloTTBcOWxAQTpLZDdKak4tb0IxMSoyWzRWUytfSiI1SU4xb2cqXUMlcnRzUk5KM3QldU1JZnJEaGRpUiFrS1FdVyZWSi9fPTssQVxRaTYySSFdaV5JPk05WHVmO2Y2WUJVYEglRzxMXjBHOzZXOEUkamkpYCYiR2xpJixzIUYlWjReZSgtMCFeODhZI0x0bCokVCpUbkBYRihDKSgvcT4tL3VvI0w+Tl5JXU03PWglUDk8LD9zaj5BXC9IOmQsIU8sJEY1I1g0K010WjFIYik0VChkYSc7azRWYihuIWAqLGcnPCsmXjwlVE5HJy49QjhBRl47JGgyJkcuNTFaTFpBbFdQJWcwYkVwODdqLT1uUDtIV1lAVipHYjN0NChLRCgjR2xESDc4O1ImQHRrKGRqOzsmWjUtU1pyW2RiPic3NiIsIm9gQ0A2NVUwUXQ0SGFLRls6ZUUkKlFfOz9uRDVsPnI8V1FaSjVwRTxNQHEuZllDSjN0b1YoTlFgcTZaIjp1aGV1VFpAVDJhSXFOJk0kZ3VZaU9oUmNqPTNuYGZRYSpKVjkuWk1XZU1vVihZdCc+LUtdNiZYYiY8NkNZQ19nJkFAXVFFKyMyQDZ1LFhpJCdxPEYmJ0A0KHAyLy85PEIvTylDVCx1VzNKcUlKJ2EocEtMNVxUYjw+WkIiZDhxMCMkcXBAKWlJRzM2amFeVHFKWUVbbXByXzBVYWg7YnROWUliRD4+OzszbCNaLFtIOkxMLidRU1BeJlUhSjNYJVVTLSVAcW1OIy4vRXI3cG8+aypESk9RLXAhIzpwbmpnbDZBTyEsWUZkKyc3c1BIdWZlYEQiLjdeIUIuL2o/NUo+JzllSjFkIkJFW1ZbVTJoU1ZFWDI3aG0hcFlJPT5IVz9VSWkrS2VQcVRXKGNeJG1obDZfNiQwQSxSPzBeOSFyLDtsVToxOHFAdFJXblw7KyQyQ2lqdTFqP0IxPzZPLTNnQCJWSkllT3AkdEJzOE9AMy0oaT1QdENoMTBxPDBwR2Jhcy9ZdSwlJS9rLWpCaGEyP3VvcjtVQzpMKE5QS0VMJ2tPMWJEOlM+TVZQUjxrIl5XZzpXIkFSQmhDcnJeJVhRaDdQRVdMOD9YRk00bC9JY19ObzYpa2ZMZlhtRSRiaTkvMFBwN01VO3RQXVMsUCNJTj5mcihVYmBnWUpAQT1SV3RuL3IxbDg5R1UxPU5bRz8yIzVSLj1oZzEmc2pLbCMmUSZmaE81ayIyWD1pZlpaLiFfODtQXExcIkchYmNOIUowIVgldS9qbmROaF1zPUdZOUM8akloNi9EcnEkcDIncVtWLmtHXFxbQFFub1tgalBcUztHI1FDV09RakdXSDRGK3ApQyo/R24uR0MtLyYzO0FbVmUhJmZfOjwuNVdwSVsqbmkuc0lpMWIpdC1TcWZvQGRMLjg/IWRybV5VQGRGQFBCXTAsUiFmIT4jTWZSfj5lbmRzdHJlYW0KZW5kb2JqCjEyIDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDExODEKPj4Kc3RyZWFtCkdhdTBCOW9uPG0lKShoKl1OYGkvUnUtX3NGNS1wUzVTZV8xVS4wTG83P1FoOlhaakNsUzJDOFtUSCM/TmVObmMqanEmbXFgQ0tKXjtDWEI8JHE6MEglZXMjX21dZiMzN3AyVGg6NyFCRD9zQVoqTkpgWVVyPVxGTyVDQCgmKXBScVc0SClJaC4nQi8tLWxxXnNrOXEsIWI9Nmw8NUs3NkAtMSNlUnI2X0hyZS5AKVg5YURMcnJZYWcpLiI7aS1ZRzg5U2kvLm90MVItRydeX0hPMVRyXygsVkNSNS5IWCo7NCQxJjNCYF1KUyVJYkFSZmhlJXNkT2piNm8lPDY+L0xMSVI7MyMuRTk2XDBrSmIvL0J1LT9bRTU1SzEoclskJSc2UE9YRi9lV0BTJStlaXJxSy1vYSYkTk4pZltIQVVCJWFjSExkKSE5PFJyakJCMjhPTy0pUFw2IkNRWSgkIkViaWolNUNoWCFHXF1nZkFvazBNNW9Ga2FdT0hhXyQqVCxcZ0V1bDBnIi9caXN1ZCw3JihdMi8jMy9fPDZWT1dlYkZsbjhROHNyLCZ1aEAtQyxkbixVdU0lLiVgR0I5UD1oWlMzNU1FVTwmTUU6YzdlWTpaJXBpWzQwdCpGaFcpbWxcRi84MkhxZTJUIl10ZylFPm9GNyZpVk1NL10vLStcRDcyaypRSkonbXJSSipPUkJqQTRwQlNRYiREb0IraV5SbT0rZywkLXVdUS8pZzEiSEc5NyRQYjJYN0ZkcyNCTlBzbGtMOFFIZWNoVnNQJ3JNbjJQZy47bDlpPiRlXWRaRD9JcTdBbi9vK0lHPEsqWyJpITJoMl8rQ0wjNUckKW1mblw0NTplX0xxZlpBR1RlYktiRGtHcmdNW3AxUDhqOztqLERGPVtySUJLOzFYYy1pWDhMbVpOOGFwaStVXz11MHI5TVgwYilvSjwlZnRedUJlOWM3RjxPKTBwdGZvZy48WiQuW0VYai9lWV5uSTlmUnVpRGhFUkw7RltaPTApTVJWJFxzKUdfJlVRbXFBZ0QoL01STCZhMnU8RVApPmlXQFwyN1o7JlppJGwwL3JhVVxAPmFYOz0qSUZzZzIhVSVmOi44Zz42PEwldEJiXUEpUTpVR2I7NUNhNydLWENINDtgUmk+PUVlTSw4X2MpZFkpIkFqMmlPU09vP3NHNDdxRlgxRk1QWlVmb0szWDtxQzVnMEhMWzNyQ2tAKSVFaEt1QlI7UE40Ok45NFc5ZHFqMThROXBQaDZsWGtiRz1SPE9XLmw4RVpELS0majEkcElZJyheX1syPEJQIyEjYTlAOT1DTTstc2hIczVTY15lWVIha0JqcGxLQzw4JCUoZ20xJj1zXF9PRytWJTdLMHJHJE1FLycxclZCRyozJnIyXnRAYyRqViUpcyt0J2JSaEFVOjFPcG9MZlEvWmxLVTsoZzJHXzBHMFNLazUlJ0RPMV1GPjpVRWpaPTQnLitUJUdwQ0VhL0ImZDc7WCUhaG8xNEcrT2Y9JWBZbDckMCdVbkskND5UdTBINSdlPDY5KF1ESSkjWGo/KHM4P34+ZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgMTMKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMjIgMDAwMDAgbiAKMDAwMDAwMDIyOSAwMDAwMCBuIAowMDAwMDAwMzM3IDAwMDAwIG4gCjAwMDAwMDA0NDcgMDAwMDAgbiAKMDAwMDAwMDU1NiAwMDAwMCBuIAowMDAwMDAwNzUxIDAwMDAwIG4gCjAwMDAwMDA5NDYgMDAwMDAgbiAKMDAwMDAwMTAxNSAwMDAwMCBuIAowMDAwMDAxMzA5IDAwMDAwIG4gCjAwMDAwMDEzNzUgMDAwMDAgbiAKMDAwMDAwMjcxMyAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9JRCAKWzw5NDY1ZjIwZTJlY2VmYzQyN2Q3OGVhY2E1MjY3NDhkYz48OTQ2NWYyMGUyZWNlZmM0MjdkNzhlYWNhNTI2NzQ4ZGM+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJjZSkKCi9JbmZvIDkgMCBSCi9Sb290IDggMCBSCi9TaXplIDEzCj4+CnN0YXJ0eHJlZgozOTg2CiUlRU9GCg==</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =================================================================
+     1. SMALL HELPERS
+     ================================================================= */
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function uid() { var a = new Uint8Array(10); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (b) { return 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]; }).join(''); }
+  function nowIso() { return new Date(Math.floor(Date.now() / 1000) * 1000).toISOString(); }
+  function normName(n) { return String(n || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function cleanName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast'); el.textContent = msg; el.classList.add('visible');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.remove('visible'); }, 2600);
+  }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function clock(d) { var h = d.getHours(), m = d.getMinutes(); var ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
+  function shortDate(iso) { var d = new Date(iso); return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + clock(d); }
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function clockStamp(d) { var h = d.getHours(), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + pad2(d.getMinutes()) + ap; }
+  function slug(s) { return cleanName(s).replace(/[^\p{L}\p{N} ]+/gu, ' ').trim().split(' ').filter(Boolean).slice(0, 10).join('_') || 'Annotate'; }
+
+  /* ---- Person colours and initials ----
+     The colour comes from the name, so it is the same for everyone.
+     School accounts often show names as "Last, First": initials use
+     the first name first. */
+  var PALETTE = ['#2F5DB9', '#2A8462', '#73639F', '#8E5D10', '#BE4A43', '#367F88', '#B5581F', '#4B4FA8', '#5E6B1F', '#86385F', '#4A5862', '#1F6B4E'];
+  function colorFor(name) {
+    var s = normName(name), h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return PALETTE[(h >>> 0) % PALETTE.length];
+  }
+  function nameWords(name) { return cleanName(name).replace(/[^\p{L}\p{N}'’-]+/gu, ' ').trim().split(' ').filter(function (w) { return /[\p{L}\p{N}]/u.test(w); }); }
+  function firstLetter(w) { var chars = Array.from(w); for (var i = 0; i < chars.length; i++) if (/[\p{L}\p{N}]/u.test(chars[i])) return chars[i]; return ''; }
+  function initialsFor(name) {
+    var n = cleanName(name), parts;
+    if ((n.match(/,/g) || []).length === 1) { var lf = n.split(','); n = lf[1] + ' ' + lf[0]; }
+    parts = nameWords(n);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return Array.from(parts[0].replace(/['’-]/g, '')).slice(0, 2).join('').toUpperCase();
+    return (firstLetter(parts[0]) + firstLetter(parts[parts.length - 1])).toUpperCase();
+  }
+  function whoHtml(name, size) {
+    return '<span class="who' + (size ? ' ' + size : '') + '" style="background:' + colorFor(name) + '" aria-hidden="true">' + esc(initialsFor(name)) + '</span>';
+  }
+
+  function bytesToB64(bytes) {
+    var s = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(s);
+  }
+  function b64ToBytes(b64) {
+    var s = atob(b64), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+
+  /* =================================================================
+     2. STATE
+     ================================================================= */
+  var data = null;          /* { settings, comments } built from the workbook */
+  var pdfDoc = null;
+  var page = 1, filter = 'page', selectedId = null, draft = null, editingId = null;
+  var me = { name: '', email: '' };
+  var isTeacher = false;
+  var isSample = false;
+  var readOnly = false;     /* the workbook was shared as view only */
+  var seenBefore = null;
+  var logRows = 0;          /* rows read from the log so far */
+  var tab = 'students';
+  var ZOOMS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  var zoom = 1;
+  try { var zs = parseFloat(localStorage.getItem('annotate-excel:zoom')); if (ZOOMS.indexOf(zs) >= 0) zoom = zs; } catch (e) { /* ignore */ }
+  /* Zoom makes the page wider than the panel; the page then scrolls sideways */
+  function applyZoom() {
+    $('sheet-wrap').style.width = zoom === 1 ? '' : (zoom * 100) + '%';
+    $('zoom-label').textContent = Math.round(zoom * 100) + '%';
+    $('zoom-out').disabled = zoom <= ZOOMS[0]; $('zoom-in').disabled = zoom >= ZOOMS[ZOOMS.length - 1];
+    try { localStorage.setItem('annotate-excel:zoom', String(zoom)); } catch (e) { /* ignore */ }
+  }
+  function setZoom(z) {
+    var sc = $('doc-scroll'), mid = sc.scrollWidth ? (sc.scrollLeft + sc.clientWidth / 2) / sc.scrollWidth : 0.5;
+    zoom = z; applyZoom(); drawPage();
+    requestAnimationFrame(function () { sc.scrollLeft = mid * sc.scrollWidth - sc.clientWidth / 2; });
+  }
+  function stepZoom(dir) { var i = ZOOMS.indexOf(zoom) + dir; if (i >= 0 && i < ZOOMS.length) setZoom(ZOOMS[i]); }
+  var MAX_PDF = 10 * 1024 * 1024;
+  /* The same page also runs as the pop-out window. That window can't reach
+     the workbook, so it asks the panel to save and gets updates back. */
+  var POPUP = /[?&]window=1/.test(location.search);
+  var dialog = null;        /* in the panel: the open pop-out window */
+
+  function newComment(fields) {
+    var t = nowIso();
+    return Object.assign({ id: uid(), author: me.name, email: me.email, page: page, x: 0, y: 0, text: '', replyTo: null,
+      createdAt: t, updatedAt: t, deleted: false, hidden: false }, fields);
+  }
+  /* Anything read from the workbook is checked and cleaned first, so an
+     edited sheet can never put code into the page. */
+  var ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+  function validIso(v, fallback) { var t = Date.parse(v); return isFinite(t) ? new Date(Math.floor(t / 1000) * 1000).toISOString() : fallback; }
+  function clamp01(v) { v = Number(v); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5; }
+  function cleanComment(c) {
+    if (!c || typeof c !== 'object' || !ID_RE.test(String(c.id))) return null;
+    var created = validIso(c.createdAt, '1970-01-01T00:00:00.000Z');
+    var pg = parseInt(c.page, 10);
+    return { id: String(c.id), author: cleanName(String(c.author || '')).slice(0, 80) || 'Anonymous',
+      email: String(c.email || '').trim().toLowerCase().slice(0, 120),
+      page: isFinite(pg) && pg >= 1 && pg <= 100000 ? pg : 1, x: clamp01(c.x), y: clamp01(c.y),
+      text: String(c.text || '').slice(0, 10000), replyTo: c.replyTo && ID_RE.test(String(c.replyTo)) ? String(c.replyTo) : null,
+      createdAt: created, updatedAt: validIso(c.updatedAt, created), deleted: !!c.deleted, hidden: !!c.hidden };
+  }
+  function cleanSettings(st) {
+    if (!st || typeof st !== 'object') return null;
+    var chunks = parseInt(st.pdfChunks, 10), pages = parseInt(st.pages, 10);
+    return { readingId: ID_RE.test(String(st.readingId)) ? String(st.readingId) : 'reading',
+      name: cleanName(String(st.name || '')).slice(0, 80) || 'Reading', closed: !!st.closed,
+      teacherEmail: String(st.teacherEmail || '').trim().toLowerCase().slice(0, 120),
+      teacherName: cleanName(String(st.teacherName || '')).slice(0, 80),
+      pdfName: String(st.pdfName || '').slice(0, 200), pages: isFinite(pages) ? pages : 1,
+      pdfChunks: isFinite(chunks) && chunks > 0 ? Math.min(chunks, 2000) : 0,
+      clearedAt: st.clearedAt ? validIso(st.clearedAt, null) : null,
+      updatedAt: validIso(st.updatedAt, '1970-01-01T00:00:00.000Z') };
+  }
+
+  function byId(id) { for (var i = 0; i < data.comments.length; i++) if (data.comments[i].id === id) return data.comments[i]; return null; }
+  function visible(c) { return !c.deleted && (!c.hidden || isTeacher); }
+  function topLevel() { return data.comments.filter(function (c) { return !c.replyTo; }); }
+  function repliesOf(id) { return data.comments.filter(function (c) { return c.replyTo === id; }).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; }); }
+  function isMine(c) { return me.email && c.email ? c.email === me.email : normName(c.author) === normName(me.name); }
+  function closedForMe() { return (data.settings.closed && !isTeacher) || readOnly; }
+
+  /* =================================================================
+     3. THE WORKBOOK
+     Two hidden sheets. The log only ever gets new rows.
+     ================================================================= */
+  var DATA_SHEET = 'Annotate_Data', PDF_SHEET = 'Annotate_Pdf', LOG = 'AnnotateLog';
+  var CHUNK = 30000, BATCH = 40;
+
+  function isAccessDenied(err) { return !!err && (err.code === 'AccessDenied' || /AccessDenied|read-only|read only/i.test(err.message || '')); }
+
+  /* Who is this? Excel stamps its own comments with the person's name
+     and email, so add one, read it, and delete it. */
+  function whoAmI() {
+    if (!Office.context.requirements.isSetSupported('ExcelApi', '1.10')) return Promise.resolve(null);
+    return Excel.run(function (ctx) {
+      var ws = ctx.workbook.worksheets.getActiveWorksheet();
+      ws.load('name');
+      return ctx.sync().then(function () {
+        var addr = "'" + ws.name.replace(/'/g, "''") + "'!XFD1048576";
+        var c = ctx.workbook.comments.add(addr, 'Annotate checking who is signed in. This note deletes itself.');
+        c.load('authorName,authorEmail');
+        return ctx.sync().then(function () {
+          var who = { name: cleanName(c.authorName || ''), email: String(c.authorEmail || '').trim().toLowerCase() };
+          c.delete();
+          return ctx.sync().then(function () { return who.name ? who : null; });
+        });
+      });
+    }).catch(function (err) {
+      if (isAccessDenied(err)) readOnly = true;
+      return null;
+    });
+  }
+
+  function hasReading() {
+    return Excel.run(function (ctx) {
+      var ws = ctx.workbook.worksheets.getItemOrNullObject(DATA_SHEET);
+      return ctx.sync().then(function () { return !ws.isNullObject; });
+    });
+  }
+
+  /* Rows of the log as parsed records, from row `from` on */
+  function readLog(from) {
+    return Excel.run(function (ctx) {
+      var table = ctx.workbook.tables.getItem(LOG);
+      var body = table.getDataBodyRange(); body.load('values,rowCount');
+      return ctx.sync().then(function () {
+        var rows = body.values.slice(from || 0), out = [];
+        rows.forEach(function (r) {
+          var raw = String(r[1] || '');
+          if (raw.charAt(0) !== '{') return;
+          try { var rec = JSON.parse(raw); rec.__kind = String(r[0]); out.push(rec); } catch (e) { /* skip a damaged row */ }
+        });
+        return { records: out, rowCount: body.rowCount };
+      });
+    });
+  }
+
+  /* Add records as new rows at the end of the log */
+  function appendRecords(records) {
+    if (POPUP) return askPanel(records);
+    if (isSample) return Promise.resolve();
+    if (readOnly) return Promise.reject({ code: 'AccessDenied' });
+    return Excel.run(function (ctx) {
+      var table = ctx.workbook.tables.getItem(LOG);
+      table.rows.add(null, records.map(function (r) { return [r.__kind === 'settings' ? 'settings' : 'comment', JSON.stringify(stripKind(r))]; }));
+      return ctx.sync();
+    });
+  }
+  function stripKind(r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== '__kind') o[k] = r[k]; }); return o; }
+
+  function readPdf(chunks) {
+    var parts = [], start = 1;
+    function next() {
+      if (start > chunks) return Promise.resolve(parts.join(''));
+      var end = Math.min(chunks, start + BATCH - 1);
+      return Excel.run(function (ctx) {
+        var r = ctx.workbook.worksheets.getItem(PDF_SHEET).getRange('A' + start + ':A' + end);
+        r.load('values');
+        return ctx.sync().then(function () {
+          r.values.forEach(function (row) { parts.push(String(row[0] || '').replace(/^b64:/, '')); });
+        });
+      }).then(function () { start = end + 1; return next(); });
+    }
+    return next();
+  }
+
+  /* Build the reading from log records: the newest version of each wins */
+  function buildData(records, base) {
+    var settings = base ? base.settings : null, map = {};
+    if (base) base.comments.forEach(function (c) { map[c.id] = c; });
+    records.forEach(function (rec) {
+      if (rec.__kind === 'settings') {
+        var s = cleanSettings(rec);
+        if (s && (!settings || s.updatedAt >= settings.updatedAt)) settings = s;
+        return;
+      }
+      var c = cleanComment(rec);
+      if (!c) return;
+      var old = map[c.id];
+      if (!old || c.updatedAt >= old.updatedAt) map[c.id] = c;
+    });
+    var comments = Object.keys(map).map(function (k) { return map[k]; });
+    if (settings && settings.clearedAt) comments = comments.filter(function (c) { return c.updatedAt > settings.clearedAt; });
+    return { settings: settings, comments: comments };
+  }
+
+  /* Make the two sheets, store the PDF, write the first settings row */
+  function createReading(name, bytes, pages, pdfName) {
+    var b64 = bytesToB64(bytes), chunks = [];
+    for (var i = 0; i < b64.length; i += CHUNK) chunks.push('b64:' + b64.slice(i, i + CHUNK));
+    var settings = { __kind: 'settings', readingId: uid(), name: name, closed: false, teacherEmail: me.email, teacherName: me.name,
+      pdfName: pdfName, pages: pages, pdfChunks: chunks.length, updatedAt: nowIso() };
+    return Excel.run(function (ctx) {
+      var wb = ctx.workbook;
+      var ds = wb.worksheets.add(DATA_SHEET);
+      ds.getRange('A1:B1').values = [['Kind', 'Record']];
+      var table = wb.tables.add(DATA_SHEET + '!A1:B1', true);
+      table.name = LOG;
+      ds.getRange('D1').values = [['Annotate keeps its comments here. Please leave this sheet as it is.']];
+      var ps = wb.worksheets.add(PDF_SHEET);
+      ps.getRange('B1').values = [['Annotate keeps the PDF here. Please leave this sheet as it is.']];
+      return ctx.sync().then(function () {
+        ds.visibility = Excel.SheetVisibility.hidden;
+        ps.visibility = Excel.SheetVisibility.hidden;
+        return ctx.sync();
+      });
+    }).then(function () {
+      var start = 0;
+      function next() {
+        if (start >= chunks.length) return Promise.resolve();
+        var part = chunks.slice(start, start + BATCH), from = start + 1, to = start + part.length;
+        return Excel.run(function (ctx) {
+          ctx.workbook.worksheets.getItem(PDF_SHEET).getRange('A' + from + ':A' + to).values = part.map(function (c) { return [c]; });
+          return ctx.sync();
+        }).then(function () { start += part.length; setBusy('Saving the PDF… ' + Math.round(start / chunks.length * 100) + '%'); return next(); });
+      }
+      return next();
+    }).then(function () { return appendRecords([settings]); }).then(function () { return settings; });
+  }
+
+  /* The Start here sheet: what people see if they open the workbook without
+     the add-in. Plain cells only, since no code runs for them. Also tells
+     Excel to open Annotate by itself for people who have the add-in.
+     Both run for the teacher only, and never block opening the reading. */
+  var START_SHEET = 'Start here';
+  function addInPageUrl() { return new URL('get.html', location.href.split('?')[0].split('#')[0]).href; }
+  function setupWorkbook() {
+    setAutoOpen();
+    return Excel.run(function (ctx) {
+      var wb = ctx.workbook;
+      var have = wb.worksheets.getItemOrNullObject(START_SHEET);
+      var all = wb.worksheets; all.load('items/name,items/visibility');
+      return ctx.sync().then(function () {
+        if (!have.isNullObject) return null;
+        var others = all.items.filter(function (w) { return w.visibility === 'Visible' && w.name !== START_SHEET; })
+          .map(function (w) { return { ws: w, used: w.getUsedRangeOrNullObject(true) }; });
+        var ws = wb.worksheets.add(START_SHEET);
+        ws.position = 0;
+        ws.tabColor = '#A3477A';
+        if (Office.context.requirements.isSetSupported('ExcelApi', '1.8')) ws.showGridlines = false;
+        ws.getRange('A:A').format.columnWidth = 14;
+        ws.getRange('B:B').format.columnWidth = 26;
+        ws.getRange('C:C').format.columnWidth = 430;
+        function cell(addr, value, o) {
+          var r = ws.getRange(addr);
+          if (value != null) r.values = [[value]];
+          o = o || {};
+          if (o.fill) ws.getRange(o.span ? addr + ':C' + addr.slice(1) : addr).format.fill.color = o.fill;
+          if (o.size) r.format.font.size = o.size;
+          if (o.bold) r.format.font.bold = true;
+          if (o.color) r.format.font.color = o.color;
+          if (o.height) r.format.rowHeight = o.height;
+          r.format.verticalAlignment = 'Center';
+          return r;
+        }
+        cell('B2', null, { fill: '#A3477A', span: true, height: 6 });
+        cell('B3', 'This is an Annotate reading', { fill: '#F6E4EE', span: true, size: 20, bold: true, color: '#6E2C52', height: 36 });
+        cell('B4', data.settings.name, { fill: '#F6E4EE', span: true, size: 12, color: '#4A5862', height: 24 });
+        [['6', 'Get the Annotate add-in file'],
+         ['7', 'In Excel, choose Home → Add-ins → Upload My Add-in.'],
+         ['8', 'Pick the file you downloaded. Annotate opens this reading.']].forEach(function (row, i) {
+          cell('B' + row[0], (i + 1) + '.', { size: 13, bold: true, color: '#A3477A', height: 26 });
+          cell('C' + row[0], i ? row[1] : null, { size: 12 });
+        });
+        ws.getRange('C6').hyperlink = { address: addInPageUrl(), textToDisplay: 'Get the Annotate add-in file', screenTip: 'Opens the Annotate add-in page' };
+        cell('B10', 'Already added it? Choose Home → Annotate.', { fill: '#ECEFEE', span: true, size: 12, height: 26 });
+        cell('B12', "Use a laptop or desktop. The add-in doesn't run in the Excel phone app.", { size: 10, color: '#4A5862' });
+        ws.activate();
+        return ctx.sync().then(function () {
+          /* A new workbook's empty Sheet1 would only confuse people */
+          others.forEach(function (o) { if (o.used.isNullObject) o.ws.delete(); });
+          return ctx.sync();
+        });
+      });
+    }).catch(function () { /* a nice-to-have: the reading still works without it */ });
+  }
+  function renameStartSheet(name) {
+    Excel.run(function (ctx) {
+      var ws = ctx.workbook.worksheets.getItemOrNullObject(START_SHEET);
+      return ctx.sync().then(function () { if (!ws.isNullObject) { ws.getRange('B4').values = [[name]]; return ctx.sync(); } });
+    }).catch(function () { /* ignore */ });
+  }
+  function setAutoOpen() {
+    try {
+      var st = Office.context.document && Office.context.document.settings;
+      if (!st || st.get('Office.AutoShowTaskpaneWithDocument')) return;
+      st.set('Office.AutoShowTaskpaneWithDocument', true);
+      st.saveAsync(function () {});
+    } catch (e) { /* not supported here */ }
+  }
+
+  /* Live updates: when anyone changes the log, read the new rows */
+  var reloadTimer = null, watching = false;
+  function watch() {
+    if (watching || isSample) return;
+    watching = true;
+    Excel.run(function (ctx) {
+      ctx.workbook.worksheets.getItem(DATA_SHEET).onChanged.add(function () { scheduleReload(); return Promise.resolve(); });
+      return ctx.sync();
+    }).catch(function () { /* events not available: the timer below still catches up */ });
+    setInterval(scheduleReload, 30000);
+  }
+  function scheduleReload() { clearTimeout(reloadTimer); reloadTimer = setTimeout(reloadNew, 400); }
+  function reloadNew() {
+    if (isSample || !data) return;
+    readLog(logRows).then(function (res) {
+      if (res.rowCount < logRows) { logRows = 0; return reloadNew(); }  /* rows were cleared */
+      if (!res.records.length) { logRows = res.rowCount; return; }
+      var before = {}; data.comments.forEach(function (c) { before[c.id] = c.updatedAt; });
+      var others = res.records.filter(function (r) { return r.__kind !== 'settings' && !(r.email && r.email === me.email) && !before[r.id]; });
+      data = buildData(res.records, data);
+      logRows = res.rowCount;
+      refresh();
+      var fresh = others.map(cleanComment).filter(function (c) { return c && !c.deleted && (!c.hidden || isTeacher); });
+      if (fresh.length === 1) toast(fresh[0].author + ' just ' + (fresh[0].replyTo ? 'replied' : 'commented') + ' on page ' + fresh[0].page);
+      else if (fresh.length > 1) toast(fresh.length + ' new comments');
+    }).catch(function () { /* try again next time */ });
+  }
+
+  /* =================================================================
+     4. PDF.JS (files next to this page)
+     ================================================================= */
+  var pdfjsPromise = null;
+  function loadPdfjs() {
+    if (pdfjsPromise) return pdfjsPromise;
+    var base = new URL('.', location.href).href;
+    pdfjsPromise = import(base + 'pdf.min.js').then(function (lib) {
+      lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+      return lib;
+    });
+    return pdfjsPromise;
+  }
+  function openPdf(bytes) {
+    return loadPdfjs().then(function (lib) { return lib.getDocument({ data: bytes.slice(0), isEvalSupported: false }).promise; });
+  }
+
+  /* =================================================================
+     5. SCREENS
+     ================================================================= */
+  var VIEWS = ['state', 'create', 'share', 'reading', 'teacher'];
+  function showView(name) {
+    VIEWS.forEach(function (v) { $('view-' + v).classList.toggle('active', v === name); });
+    var inReading = name === 'reading' || name === 'teacher' || name === 'share';
+    $('crumb-sep').hidden = !inReading || !data; $('crumb-reading').hidden = !inReading || !data;
+    if (data && data.settings) $('crumb-reading').textContent = data.settings.name;
+    $('teacher-chip').hidden = !(isTeacher && (name === 'teacher' || name === 'reading'));
+    window.scrollTo(0, 0);
+    if (name === 'reading') renderReading();
+    if (name === 'teacher') renderTeacher();
+  }
+  function showState(title, text, btn) {
+    $('state-box').innerHTML = '<h2>' + esc(title) + '</h2>' + (text ? '<p class="muted">' + esc(text) + '</p>' : '')
+      + (btn ? '<div><button type="button" class="btn" data-action="' + btn.action + '">' + esc(btn.label) + '</button></div>' : '');
+    showView('state');
+  }
+  function setBusy(text) {
+    $('state-box').innerHTML = '<p class="busy"><span class="spinner" aria-hidden="true"></span><span>' + esc(text) + '</span></p>';
+    if (!$('view-state').classList.contains('active')) showView('state');
+  }
+  function refresh() {
+    pushToWindow();
+    if ($('view-reading').classList.contains('active')) renderReading();
+    else if ($('view-teacher').classList.contains('active')) renderTeacher();
+  }
+
+  var openDialogEl = null, lastFocus = null;
+  function openDialog(id, focusId) {
+    closeDialog(); lastFocus = document.activeElement;
+    openDialogEl = $(id); openDialogEl.hidden = false;
+    var f = focusId ? $(focusId) : openDialogEl.querySelector('input, textarea, button');
+    if (f) setTimeout(function () { f.focus(); }, 30);
+  }
+  function closeDialog() {
+    if (!openDialogEl) return;
+    openDialogEl.hidden = true; openDialogEl = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function confirmBox(title, text, yesLabel, onYes) {
+    $('confirm-title').textContent = title; $('confirm-text').textContent = text;
+    $('confirm-yes').textContent = yesLabel;
+    $('confirm-yes').onclick = function () { closeDialog(); onYes(); };
+    openDialog('dlg-confirm', 'confirm-yes');
+  }
+
+  /* =================================================================
+     6. CREATE A READING
+     ================================================================= */
+  var pickedPdf = null;
+  function pickPdfFile(file) {
+    $('pdf-error').hidden = true;
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { showPdfError('That file is not a PDF.'); return; }
+    if (file.size > MAX_PDF) { showPdfError("It's " + (file.size / 1048576).toFixed(0) + ' MB. Readings can be up to 10 MB. Try a shorter excerpt or a smaller copy.'); return; }
+    file.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      return openPdf(bytes).then(function (doc) {
+        pickedPdf = { bytes: bytes, name: file.name, pages: doc.numPages };
+        $('pdf-drop').hidden = true; $('pdf-picked').hidden = false;
+        $('pdf-picked-name').textContent = file.name;
+        $('pdf-picked-meta').textContent = doc.numPages + (doc.numPages === 1 ? ' page' : ' pages') + ' · ' + (file.size / 1048576).toFixed(1) + ' MB';
+        if (!$('create-name').value.trim()) $('create-name').value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+      });
+    }).catch(function () { showPdfError('That PDF could not be opened. It may be damaged or password protected.'); });
+  }
+  function showPdfError(msg) { $('pdf-error').textContent = msg; $('pdf-error').hidden = false; }
+
+  function showCreate() {
+    isTeacher = false; data = null; isSample = false;
+    $('create-me').innerHTML = whoHtml(me.name, 'md') + '<span>Signed in as <strong>' + esc(me.name) + '</strong>. You\'ll be the teacher.</span>';
+    showView('create');
+  }
+
+  function submitCreate(e) {
+    e.preventDefault();
+    var name = cleanName($('create-name').value);
+    $('create-error').hidden = true;
+    if (!pickedPdf) { showPdfError('Add a PDF to start.'); return; }
+    if (!name) { $('create-name').focus(); toast('Give the reading a name'); return; }
+    setBusy('Saving the PDF into this workbook…');
+    createReading(name, pickedPdf.bytes, pickedPdf.pages, pickedPdf.name).then(function (st) {
+      return openReading(true);
+    }).catch(function (err) {
+      showView('create');
+      $('create-error').textContent = isAccessDenied(err) ? "You can't edit this workbook, so Annotate can't add a reading to it."
+        : 'Something went wrong while saving: ' + (err && err.message || err) + '. If a half-made reading was left behind, delete the Annotate_Data and Annotate_Pdf sheets and try again.';
+      $('create-error').hidden = false;
+    });
+  }
+
+  function studentSteps() {
+    return 'First time only:\n1. Get the Annotate add-in file from ' + addInPageUrl() + '\n2. Open the reading link.\n3. In Excel, choose Home → Add-ins → Upload My Add-in, then pick the file.\nAfter that, the reading opens Annotate by itself.\nUse a laptop or desktop. The add-in doesn\'t run in the Excel phone app.';
+  }
+
+  /* =================================================================
+     7. OPENING A READING
+     ================================================================= */
+  function openReading(justMade) {
+    setBusy('Opening the reading…');
+    return readLog(0).then(function (res) {
+      data = buildData(res.records, null);
+      logRows = res.rowCount;
+      if (!data.settings || !data.settings.pdfChunks) throw new Error('This workbook has Annotate sheets but no reading in them.');
+      isTeacher = !!me.email && me.email === data.settings.teacherEmail;
+      if (!me.email && data.settings.teacherName) isTeacher = normName(me.name) === normName(data.settings.teacherName);
+      return readPdf(data.settings.pdfChunks);
+    }).then(function (b64) {
+      pdfB64Cache = b64;
+      return openPdf(b64ToBytes(b64));
+    }).then(function (doc) {
+      pdfDoc = doc; page = 1; selectedId = null; draft = null; filter = 'page';
+      loadSeen();
+      document.title = data.settings.name + ' · Annotate';
+      watch();
+      if (isTeacher && !readOnly) setupWorkbook();
+      if (justMade) { $('student-steps').textContent = studentSteps(); showView('share'); }
+      else { showView('reading'); popOut(); }  /* open full size right away */
+    }).catch(function (err) {
+      showState('This reading could not be opened', (err && err.message) || String(err));
+    });
+  }
+
+  function seenKey() { return 'annotate-excel:seen:' + data.settings.readingId + ':' + (me.email || normName(me.name)); }
+  function loadSeen() {
+    seenBefore = null;
+    if (isSample) return;
+    try {
+      var raw = localStorage.getItem(seenKey());
+      if (raw) { seenBefore = {}; JSON.parse(raw).forEach(function (id) { seenBefore[id] = true; }); }
+    } catch (e) { /* storage blocked */ }
+  }
+  function saveSeen() {
+    if (!data || isSample) return;
+    try { localStorage.setItem(seenKey(), JSON.stringify(data.comments.map(function (c) { return c.id; }))); } catch (e) { /* ignore */ }
+  }
+  function isNew(c) { return !!seenBefore && !seenBefore[c.id] && !isMine(c); }
+
+  /* =================================================================
+     8. DRAWING THE PAGE
+     ================================================================= */
+  var renderTask = null, renderToken = 0;
+  function drawPage() {
+    if (!pdfDoc) return;
+    var token = ++renderToken;
+    $('sheet-loading').hidden = true;
+    pdfDoc.getPage(page).then(function (pg) {
+      if (token !== renderToken) return;
+      var sheet = $('sheet'), canvas = $('page-canvas');
+      var width = sheet.clientWidth || 360;
+      var base = pg.getViewport({ scale: 1 });
+      var scale = width / base.width;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      var vp = pg.getViewport({ scale: scale * dpr });
+      canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+      canvas.style.aspectRatio = vp.width + ' / ' + vp.height;
+      if (renderTask) { try { renderTask.cancel(); } catch (e) { /* ignore */ } }
+      renderTask = pg.render({ canvasContext: canvas.getContext('2d'), viewport: vp });
+      renderPins();
+      return renderTask.promise.catch(function () { /* cancelled */ });
+    });
+  }
+
+  /* =================================================================
+     9. READING SCREEN
+     ================================================================= */
+  function renderReading() {
+    if (!data) return;
+    var s = data.settings;
+    $('crumb-reading').textContent = s.name;
+    $('me-line').innerHTML = isSample ? 'Sample reading' : 'Commenting as <strong>' + esc(me.name) + '</strong>';
+    $('teacher-btn').hidden = !isTeacher;
+    $('popout-btn').hidden = POPUP || isSample || !canPopOut();
+    $('close-window-btn').hidden = !POPUP;
+
+    var b = '', bb = '';
+    if (isSample) { b = "This is a sample. Nothing you do here is saved."; bb = 'Leave the sample'; }
+    else if (readOnly) b = 'You can read but not comment. This workbook was shared as view only. Ask your teacher for a link that lets you edit.';
+    else if (s.closed) b = 'Closed for new comments. You can still read everything.';
+    $('banner').hidden = !b; $('banner-text').textContent = b;
+    $('banner-btn').hidden = !bb; $('banner-btn').textContent = bb;
+    var closed = closedForMe();
+    $('sheet').classList.toggle('closed', closed);
+    $('hint-chip').hidden = closed;
+
+    var n = pdfDoc ? pdfDoc.numPages : (s.pages || 1);
+    $('page-label').innerHTML = 'Page ' + page + ' <span class="muted" style="font-weight:400">of ' + n + '</span>';
+    $('prev-btn').disabled = page <= 1; $('next-btn').disabled = page >= n;
+
+    var newCount = data.comments.filter(function (c) { return visible(c) && isNew(c); }).length;
+    $('filter-new').textContent = newCount ? 'New · ' + newCount : 'New';
+    document.querySelectorAll('.seg button').forEach(function (bt) { bt.setAttribute('aria-pressed', bt.dataset.filter === filter ? 'true' : 'false'); });
+
+    applyZoom();
+    drawPage();
+    renderPins();
+    renderThreads();
+  }
+
+  var pinsHidden = false;
+  function renderPins() {
+    if (!data) return;
+    var marks = '', tabs = '', items = [];
+    var sheetEl = $('sheet'), W = sheetEl.clientWidth, H = sheetEl.clientHeight;
+    topLevel().forEach(function (c) { if (c.page === page && visible(c)) items.push({ c: c, y: c.y }); });
+    if (draft && draft.page === page) items.push({ draft: true, y: draft.y, x: draft.x });
+    items.sort(function (a, b) { return a.y - b.y; });
+    var step = items.length * 40 > H && items.length > 1 ? Math.max(22, (H - 34) / (items.length - 1)) : 40;
+    var lastTop = -999, sel = null;
+    items.forEach(function (it, idx) {
+      var room = H - 34 - (items.length - 1 - idx) * step;
+      var top = Math.max(lastTop + step, Math.min(it.y * H - 17, room));
+      lastTop = top;
+      if (it.draft) {
+        var dc = colorFor(me.name);
+        marks += '<span class="mark draft" style="left:' + (it.x * 100) + '%;top:' + (it.y * 100) + '%;border-color:' + dc + '" aria-hidden="true"></span>';
+        tabs += '<span class="pin draft" style="top:' + top + 'px;border-color:' + dc + ';color:' + dc + ';background:#FFFFFF;border:2px dashed ' + dc + '" aria-hidden="true">' + esc(initialsFor(me.name)) + '</span>';
+        sel = sel || { x: it.x, y: it.y, top: top, color: dc, dashed: true };
+        return;
+      }
+      var c = it.c, reps = repliesOf(c.id).filter(visible), hasNew = isNew(c) || reps.some(isNew), col = colorFor(c.author);
+      var on = c.id === selectedId, cls = (on ? ' selected' : '') + (c.hidden ? ' hidden-c' : '');
+      marks += '<button type="button" class="mark' + cls + '" data-pin="' + c.id + '" tabindex="-1" aria-hidden="true"'
+        + ' style="left:' + (c.x * 100) + '%;top:' + (c.y * 100) + '%;background:' + col + ';color:' + col + '"></button>';
+      tabs += '<button type="button" class="pin' + cls + '" data-pin="' + c.id + '" style="top:' + top + 'px;background:' + col + ';color:' + col + '"'
+        + ' aria-label="Comment by ' + esc(c.author) + (reps.length ? ', ' + reps.length + (reps.length === 1 ? ' reply' : ' replies') : '') + '">'
+        + '<span style="color:#FFFFFF">' + esc(initialsFor(c.author)) + '</span>'
+        + (reps.length ? '<span class="badge">' + reps.length + '</span>' : '')
+        + (hasNew ? '<span class="dot"></span>' : '') + '</button>';
+      if (on) sel = { x: c.x, y: c.y, top: top, color: col };
+    });
+    $('pins').innerHTML = marks;
+    $('rail').innerHTML = tabs;
+    var svg = '';
+    if (sel && W && H) {
+      var x1 = sel.x * W + 1, y1 = sel.y * H, x2 = W + 1 + 12 + 4, y2 = sel.top + 17;
+      svg = '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + sel.color + '" stroke-width="2" stroke-opacity="0.6"' + (sel.dashed ? ' stroke-dasharray="4 4"' : '') + ' stroke-linecap="round"/>';
+    }
+    $('link-svg').innerHTML = svg;
+    $('sheet-wrap').classList.toggle('pins-hidden', pinsHidden);
+    $('pins-toggle').textContent = pinsHidden ? 'Show pins' : 'Hide pins';
+    $('pins-toggle').setAttribute('aria-pressed', pinsHidden ? 'true' : 'false');
+  }
+
+  function commentBody(c) {
+    if (editingId === c.id) {
+      return '<div class="composer"><label class="sr-only" for="edit-text">Edit your comment</label>'
+        + '<textarea class="textarea" id="edit-text">' + esc(c.text) + '</textarea>'
+        + '<div class="composer-actions"><button type="button" class="btn btn-small" data-action="cancel-edit">Cancel</button>'
+        + '<button type="button" class="btn btn-primary btn-small" data-action="save-edit" data-id="' + c.id + '">Save</button></div></div>';
+    }
+    var edited = c.updatedAt !== c.createdAt && !c.hidden ? ' <span class="c-time">(edited)</span>' : '';
+    return '<p class="c-text">' + esc(c.text) + edited + '</p>';
+  }
+  function actionsFor(c) {
+    var mine = isMine(c), out = [];
+    if (mine && !c.deleted && !readOnly) { out.push('<button type="button" class="link-btn" data-action="edit" data-id="' + c.id + '">Edit</button>'); out.push('<button type="button" class="link-btn" data-action="delete" data-id="' + c.id + '">Delete</button>'); }
+    if (isTeacher && !mine) {
+      out.push('<button type="button" class="link-btn" data-action="toggle-hide" data-id="' + c.id + '">' + (c.hidden ? 'Show to students' : 'Hide') + '</button>');
+      out.push('<button type="button" class="link-btn" data-action="delete" data-id="' + c.id + '">Delete</button>');
+    }
+    return out.length ? '<div class="c-actions">' + out.join('') + '</div>' : '';
+  }
+  function teacherTag(c) { return data.settings.teacherEmail && c.email === data.settings.teacherEmail ? '<span class="tag tag-hidden">Teacher</span>' : ''; }
+  function metaHtml(c, size) {
+    return '<div class="c-meta">' + whoHtml(c.author, size) + '<strong>' + esc(c.author) + '</strong><span class="c-time">' + esc(shortDate(c.createdAt)) + '</span>'
+      + teacherTag(c) + (c.hidden ? '<span class="tag tag-hidden">Hidden</span>' : '') + (isNew(c) ? '<span class="tag tag-new">New</span>' : '') + '</div>';
+  }
+
+  function threadHtml(c) {
+    var sel = c.id === selectedId, col = colorFor(c.author);
+    var reps = repliesOf(c.id).filter(visible);
+    var h = '<article class="thread' + (sel ? ' selected' : '') + (c.hidden ? ' hidden-c' : '') + '" data-thread="' + c.id + '"' + (sel ? ' style="border-color:' + col + '"' : '') + '>'
+      + metaHtml(c) + commentBody(c) + (sel ? actionsFor(c) : '');
+    if (reps.length) {
+      h += '<div class="replies">';
+      reps.forEach(function (r) { h += '<div class="reply">' + metaHtml(r, 'sm') + commentBody(r) + (sel ? actionsFor(r) : '') + '</div>'; });
+      h += '</div>';
+    }
+    var closed = closedForMe();
+    if (sel && !closed) {
+      h += '<div class="composer"><label class="sr-only" for="reply-text">Reply to ' + esc(c.author) + '</label>'
+        + '<textarea class="textarea" id="reply-text" placeholder="Write a reply"></textarea>'
+        + '<div class="composer-actions"><button type="button" class="btn btn-primary btn-small" data-action="post-reply" data-id="' + c.id + '">Reply</button></div></div>';
+    } else if (!sel && !closed) {
+      h += '<div><button type="button" class="btn btn-small" data-action="select" data-id="' + c.id + '">' + (reps.length ? 'Open thread' : 'Reply') + '</button></div>';
+    }
+    return h + '</article>';
+  }
+
+  function renderThreads() {
+    /* Keep whatever someone is typing when the list redraws */
+    var keep = {};
+    ['draft-text', 'reply-text', 'edit-text'].forEach(function (id) { var el = $(id); if (el) keep[id] = { v: el.value, focus: document.activeElement === el }; });
+    var list = topLevel().filter(visible);
+    if (filter === 'page') list = list.filter(function (c) { return c.page === page; });
+    if (filter === 'new') list = list.filter(function (c) { return isNew(c) || repliesOf(c.id).some(function (r) { return visible(r) && isNew(r); }); });
+    list.sort(function (a, b) { return a.page - b.page || a.y - b.y || a.x - b.x; });
+    var h = '';
+    if (draft) {
+      var dc = colorFor(me.name);
+      h += '<article class="thread draft-card" style="border-color:' + dc + '">'
+        + '<div class="c-meta">' + whoHtml(me.name) + '<strong>' + esc(me.name) + '</strong><span class="c-time">new comment on page ' + draft.page + '</span></div>'
+        + '<div class="composer"><label class="sr-only" for="draft-text">Your comment</label>'
+        + '<textarea class="textarea" id="draft-text" rows="3" placeholder="What do you notice here?"></textarea>'
+        + '<div class="composer-actions"><button type="button" class="btn btn-small" data-action="cancel-draft">Cancel</button>'
+        + '<button type="button" class="btn btn-primary btn-small" data-action="post-draft" id="post-btn">Post</button></div></div></article>';
+    }
+    var lastPage = null;
+    list.forEach(function (c) {
+      if (filter !== 'page' && c.page !== lastPage) { h += '<div class="page-group">Page ' + c.page + '</div>'; lastPage = c.page; }
+      h += threadHtml(c);
+    });
+    if (!list.length && !draft) {
+      var msg = filter === 'new' ? 'Nothing new since you last opened this reading.'
+        : filter === 'page' ? (closedForMe() ? 'No comments on this page.' : 'No comments on this page yet. Click the page to start one.')
+        : 'No comments yet.';
+      h += '<p class="empty">' + msg + '</p>';
+    }
+    $('threads').innerHTML = h;
+    Object.keys(keep).forEach(function (id) { var el = $(id); if (el) { el.value = keep[id].v; if (keep[id].focus) el.focus(); } });
+  }
+
+  function onSheetClick(e) {
+    var pinEl = e.target.closest('[data-pin]');
+    if (pinEl) { selectThread(pinEl.dataset.pin, true); return; }
+    if (closedForMe()) return;
+    var r = $('sheet').getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    pinsHidden = false;
+    var keep = draft && $('draft-text') ? $('draft-text').value : '';
+    draft = { page: page, x: Math.round(Math.min(0.97, Math.max(0, x)) * 1000) / 1000, y: Math.round(Math.min(1, Math.max(0.04, y)) * 1000) / 1000 };
+    selectedId = null; editingId = null;
+    if (filter === 'new') filter = 'page';
+    renderPins(); renderThreads();
+    var ta = $('draft-text'); if (ta) { ta.value = keep; ta.focus(); ta.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  function freeSpot() {
+    var ys = topLevel().filter(function (c) { return c.page === page && visible(c); }).map(function (c) { return c.y; });
+    for (var y = 0.06; y < 0.95; y += 0.05) { if (!ys.some(function (v) { return Math.abs(v - y) < 0.04; })) return y; }
+    return 0.5;
+  }
+  function startDraftAt(x, y) {
+    if (closedForMe()) return;
+    pinsHidden = false;
+    draft = { page: page, x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 };
+    selectedId = null; editingId = null;
+    if (filter === 'new') filter = 'page';
+    renderPins(); renderThreads();
+    var ta = $('draft-text'); if (ta) ta.focus();
+  }
+  function selectThread(id, fromPin) {
+    var c = byId(id); if (!c) return;
+    if (c.replyTo) c = byId(c.replyTo) || c;
+    selectedId = c.id; editingId = null;
+    if (c.page !== page) { page = c.page; renderReading(); }
+    else { renderPins(); renderThreads(); }
+    var card = document.querySelector('[data-thread="' + c.id + '"]');
+    if (card && fromPin) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  /* Every change is written straight to the workbook. If that fails,
+     nothing changes on screen and the words stay in the box. */
+  var queue = Promise.resolve();
+  /* Changes go one at a time, in order. Each one is built when its turn
+     comes (make can be a function), so it starts from the latest state. */
+  function commit(make, onDone, okMsg) {
+    queue = queue.then(function () {
+      var records = typeof make === 'function' ? make() : make;
+      if (!records || !records.length) return;
+      records.forEach(function (r) { r.__kind = r.__kind || 'comment'; });
+      return appendRecords(records).then(function () {
+        data = buildData(records, data);
+        if (onDone) onDone();
+        refresh();
+        if (okMsg) toast(okMsg);
+      }).catch(function (err) {
+        if (isAccessDenied(err)) { readOnly = true; refresh(); toast('You can read this workbook but not comment.'); return; }
+        toast("Couldn't save. Check your connection and try again. Your words are still in the box.");
+      });
+    });
+    return queue;
+  }
+  function copyOf(c, changes) { return Object.assign({}, c, changes, { updatedAt: nowIso() }); }
+
+  function postDraft() {
+    var text = ($('draft-text').value || '').trim();
+    if (!text) { $('draft-text').focus(); return; }
+    if (draft.posting) return;
+    draft.posting = true;
+    var d = draft;
+    var c = newComment({ page: d.page, x: d.x, y: d.y, text: text });
+    commit([c], function () { if (draft === d) draft = null; selectedId = c.id; }, 'Comment posted').then(function () { if (draft === d) d.posting = false; });
+  }
+  function postReply(parentId) {
+    var ta = $('reply-text'), text = (ta.value || '').trim();
+    if (!text) { ta.focus(); return; }
+    var parent = byId(parentId);
+    var c = newComment({ page: parent.page, x: parent.x, y: parent.y, text: text, replyTo: parentId });
+    commit([c], function () { var t = $('reply-text'); if (t) t.value = ''; }, 'Reply posted');
+  }
+  function saveEdit(id) {
+    var c = byId(id), text = ($('edit-text').value || '').trim();
+    if (!text) return;
+    commit([copyOf(c, { text: text })], function () { editingId = null; }, 'Saved');
+  }
+  function deleteComment(id) {
+    var c = byId(id);
+    confirmBox(isMine(c) ? 'Delete your comment?' : 'Delete this comment?',
+      'It will be removed for everyone.' + (c.replyTo ? '' : ' Replies to it are removed too.'),
+      'Delete', function () {
+        var recs = [copyOf(c, { deleted: true, text: '' })];
+        if (!c.replyTo) repliesOf(c.id).forEach(function (r) { if (!r.deleted) recs.push(copyOf(r, { deleted: true, text: '' })); });
+        commit(recs, function () { if (selectedId === c.id) selectedId = null; }, 'Deleted');
+      });
+  }
+  function toggleHide(id) {
+    var wasHidden = byId(id).hidden;
+    commit(function () { var c = byId(id); return c ? [copyOf(c, { hidden: !c.hidden })] : []; }, null, wasHidden ? 'Shown to students' : 'Hidden from students');
+  }
+
+  /* =================================================================
+     10. TEACHER TOOLS
+     ================================================================= */
+  function peopleSummary() {
+    var map = {};
+    data.comments.forEach(function (c) {
+      if (c.deleted) return;
+      if (data.settings.teacherEmail && c.email === data.settings.teacherEmail) return;
+      var k = c.email || normName(c.author);
+      var p = map[k] || (map[k] = { key: k, name: c.author, comments: 0, replies: 0, last: '' });
+      if (c.replyTo) p.replies++; else p.comments++;
+      if (c.createdAt > p.last) { p.last = c.createdAt; p.name = c.author; }
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  var modWho = '';
+  function renderTeacher() {
+    ['students', 'comments', 'settings'].forEach(function (t) {
+      $('tab-' + t).setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      $('pane-' + t).hidden = t !== tab;
+    });
+    var people = peopleSummary(), live = data.comments.filter(function (c) { return !c.deleted; });
+    var nComments = live.filter(function (c) { return !c.replyTo; }).length, nReplies = live.length - nComments;
+    $('stats').innerHTML = '<div class="stat"><b>' + people.length + '</b><span>' + (people.length === 1 ? 'student' : 'students') + '</span></div>'
+      + '<div class="stat"><b>' + nComments + '</b><span>' + (nComments === 1 ? 'comment' : 'comments') + '</span></div>'
+      + '<div class="stat"><b>' + nReplies + '</b><span>' + (nReplies === 1 ? 'reply' : 'replies') + '</span></div>';
+    $('people-rows').innerHTML = people.length ? people.map(function (p) {
+      return '<tr><th scope="row"><button type="button" class="link-btn person" style="text-decoration:none;color:var(--ink)" data-action="show-person" data-id="' + esc(p.key) + '">' + whoHtml(p.name, 'sm') + esc(p.name) + '</button></th><td class="num">' + p.comments + '</td><td class="num">' + p.replies + '</td><td class="muted">' + esc(shortDate(p.last)) + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="muted">No student comments yet.</td></tr>';
+
+    var who = '<option value="">Everyone</option>' + people.map(function (p) { return '<option value="' + esc(p.key) + '"' + (p.key === modWho ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('');
+    $('mod-who').innerHTML = who;
+    var mods = live.filter(function (c) { return !modWho || (c.email || normName(c.author)) === modWho; });
+    if ($('mod-sort').value === 'page') mods.sort(function (a, b) { return a.page - b.page || a.y - b.y || (a.createdAt < b.createdAt ? -1 : 1); });
+    else mods.sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+    $('mod-list').innerHTML = mods.length ? mods.map(function (c) {
+      return '<article class="mod' + (c.hidden ? ' hidden-c' : '') + '"><div class="c-meta">' + whoHtml(c.author) + '<strong>' + esc(c.author) + '</strong><span class="c-time">Page ' + c.page + ' · ' + esc(shortDate(c.createdAt)) + '</span>'
+        + (c.hidden ? '<span class="tag tag-hidden">Hidden</span>' : '') + (c.replyTo ? '<span class="tag tag-hidden">Reply</span>' : '') + '</div>'
+        + '<p class="c-text">' + esc(c.text) + '</p><div class="mod-actions">'
+        + '<button type="button" class="btn btn-small" data-action="goto" data-id="' + c.id + '">Show on page</button>'
+        + '<button type="button" class="btn btn-small" data-action="toggle-hide" data-id="' + c.id + '">' + (c.hidden ? 'Show to students' : 'Hide') + '</button>'
+        + '<button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="' + c.id + '">Delete</button></div></article>';
+    }).join('') : '<p class="empty">No comments yet.</p>';
+
+    if (document.activeElement !== $('set-name')) $('set-name').value = data.settings.name;
+    $('set-closed').checked = !!data.settings.closed;
+  }
+
+  function changeSetting(changes, msg) {
+    commit(function () { return [Object.assign({}, data.settings, changes, { updatedAt: nowIso(), __kind: 'settings' })]; }, null, msg);
+  }
+  function clearAll() {
+    confirmBox('Clear every comment in this workbook?', 'Do this only in a copy made for a new class. Everyone\'s comments disappear from Annotate. The PDF and the reading name stay.', 'Clear comments', function () {
+      changeSetting({ clearedAt: nowIso(), readingId: uid(), closed: false }, 'Comments cleared. Ready for a new class.');
+    });
+  }
+
+  /* Cells that start like a formula get a leading quote so a spreadsheet can't run them */
+  function csvCell(v) {
+    v = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
+    return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function exportCsv() {
+    var rows = [['reading', 'comment_id', 'author', 'email', 'page', 'type', 'reply_to_author', 'text', 'created', 'updated', 'status']];
+    data.comments.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; }).forEach(function (c) {
+      var parent = c.replyTo ? byId(c.replyTo) : null;
+      rows.push([data.settings.name, c.id, c.author, c.email, c.page, c.replyTo ? 'reply' : 'comment', parent ? parent.author : '', c.text,
+        c.createdAt, c.updatedAt, c.deleted ? 'deleted' : c.hidden ? 'hidden' : 'visible']);
+    });
+    var csv = '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    var d = new Date();
+    a.download = '[Comments, ' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '-' + pad2(d.getFullYear() % 100) + ', ' + clockStamp(d) + '] ' + slug(data.settings.name) + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('CSV downloaded');
+  }
+
+  function copySteps() {
+    var text = studentSteps();
+    var done = function () { toast('Steps copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('Select the steps and copy them'); }
+      ta.remove();
+    }
+  }
+
+  /* =================================================================
+     11. SAMPLE READING (nothing is written to the workbook)
+     ================================================================= */
+  var realMe = null;
+  function trySample() {
+    var b64 = $('annotate-sample').textContent.trim();
+    var base = Date.now() - 3 * 864e5;
+    function t(h) { return new Date(base + h * 3600e3).toISOString(); }
+    function c(id, author, pg, x, y, text, replyTo, h) {
+      return { id: id, author: author, email: '', page: pg, x: x, y: y, text: text, replyTo: replyTo || null, createdAt: t(h), updatedAt: t(h), deleted: false, hidden: false };
+    }
+    realMe = me;
+    me = { name: me.name || 'You', email: 'sample-teacher@example.org' };
+    data = { settings: cleanSettings({ readingId: 'sample', name: 'My Pedagogic Creed (sample)', closed: false, teacherEmail: me.email, teacherName: me.name, pages: 2, pdfChunks: 1, updatedAt: t(0) }),
+      comments: [
+        Object.assign(c('s1', me.name, 1, 0.42, 0.20, 'Dewey wrote this in 1897. Which of these beliefs still describe your campus, and which no longer fit?', null, 0), { email: me.email }),
+        c('s2', 'Ruiz, Ana', 1, 0.78, 0.447, 'This reads like an early case for learning communities and cohort programs.', null, 4),
+        c('s3', 'Doe, Jane', 1, 0.55, 0.571, 'The psychological and sociological sides line up with how we talk about student development and institutional fit.', null, 9),
+        c('s4', 'Lee, Bob', 1, 0.55, 0.571, 'Is fit the right word though? It puts the burden on the student to adjust.', 's3', 20),
+        c('s5', 'Lee, Bob', 2, 0.80, 0.246, 'Hard to square this with how we market degrees as preparation for careers.', null, 26),
+        c('s6', 'Kim, Tom', 2, 0.62, 0.465, 'Select the influences is a nice way to describe course design.', null, 30)
+      ] };
+    isSample = true; isTeacher = true; seenBefore = null;
+    openPdf(b64ToBytes(b64)).then(function (doc) {
+      pdfDoc = doc; page = 1; selectedId = null; draft = null; filter = 'page';
+      showView('reading');
+    });
+  }
+  function leaveSample() {
+    isSample = false; me = realMe || me; data = null; pdfDoc = null;
+    showCreate();
+  }
+
+  /* =================================================================
+     12. EVENTS
+     ================================================================= */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-action]');
+    if (el) {
+      var id = el.dataset.id;
+      switch (el.dataset.action) {
+        case 'try-sample': trySample(); return;
+        case 'to-reading': showView('reading'); if (!POPUP && el.closest('#view-share')) popOut(); return;
+        case 'open-teacher': showView('teacher'); return;
+        case 'pop-out': popOut(); return;
+        case 'close-window': tellPanel({ type: 'close' }); return;
+        case 'close-dialog': closeDialog(); return;
+        case 'copy-steps': copySteps(); return;
+        case 'prev-page': if (page > 1) { page--; draft = null; selectedId = null; renderReading(); } return;
+        case 'next-page': if (pdfDoc && page < pdfDoc.numPages) { page++; draft = null; selectedId = null; renderReading(); } return;
+        case 'post-draft': postDraft(); return;
+        case 'zoom-in': stepZoom(1); return;
+        case 'zoom-out': stepZoom(-1); return;
+        case 'zoom-fit': setZoom(1); return;
+        case 'toggle-pins': pinsHidden = !pinsHidden; renderPins(); return;
+        case 'add-comment': startDraftAt(0.94, freeSpot()); return;
+        case 'cancel-draft': draft = null; renderPins(); renderThreads(); return;
+        case 'post-reply': postReply(id); return;
+        case 'select': selectThread(id, false); return;
+        case 'edit': editingId = id; renderThreads(); var ta = $('edit-text'); if (ta) ta.focus(); return;
+        case 'cancel-edit': editingId = null; renderThreads(); return;
+        case 'save-edit': saveEdit(id); return;
+        case 'delete': deleteComment(id); return;
+        case 'toggle-hide': toggleHide(id); return;
+        case 'goto': showView('reading'); selectThread(id, true); return;
+        case 'export-csv': exportCsv(); return;
+        case 'show-person': modWho = id; tab = 'comments'; renderTeacher(); return;
+        case 'clear-all': clearAll(); return;
+        case 'reload': location.reload(); return;
+      }
+    }
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { tab = tb.dataset.tab; renderTeacher(); return; }
+    var f = e.target.closest('[data-filter]');
+    if (f) { filter = f.dataset.filter; renderReading(); return; }
+    var th = e.target.closest('[data-thread]');
+    if (th && !e.target.closest('textarea, button, a, input')) selectThread(th.dataset.thread, false);
+  });
+  $('banner-btn').addEventListener('click', function () { if (isSample) leaveSample(); });
+
+  $('sheet').addEventListener('click', onSheetClick);
+  $('rail').addEventListener('click', function (e) { var b = e.target.closest('[data-pin]'); if (b) selectThread(b.dataset.pin, true); });
+  $('create-form').addEventListener('submit', submitCreate);
+  $('pdf-input').addEventListener('change', function () { pickPdfFile(this.files[0]); this.value = ''; });
+  $('set-name').addEventListener('change', function () { var v = cleanName(this.value); if (v && v !== data.settings.name) { changeSetting({ name: v }, 'Name changed'); renameStartSheet(v); } else this.value = data.settings.name; });
+  $('set-closed').addEventListener('change', function () { changeSetting({ closed: this.checked }, this.checked ? 'Closed for new comments' : 'Open for comments'); });
+  $('mod-who').addEventListener('change', function () { modWho = this.value; renderTeacher(); });
+  $('mod-sort').addEventListener('change', function () { renderTeacher(); });
+  $('name-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = cleanName($('name-input').value);
+    if (!v) { $('name-error').textContent = 'Type your name to continue.'; $('name-error').hidden = false; return; }
+    me = { name: v, email: '' };
+    try { localStorage.setItem('annotate-excel:name', v); } catch (err) { /* ignore */ }
+    closeDialog(); afterIdentity();
+  });
+
+  var drop = $('pdf-drop');
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('drag-over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('drag-over'); });
+  drop.addEventListener('drop', function (e) { e.preventDefault(); drop.classList.remove('drag-over'); pickPdfFile(e.dataTransfer.files[0]); });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (openDialogEl) { if (openDialogEl.id !== 'dlg-name') closeDialog(); return; }
+      if (draft) { draft = null; renderPins(); renderThreads(); return; }
+    }
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (typing || openDialogEl || !$('view-reading').classList.contains('active')) return;
+    if (e.key === 'ArrowLeft' && page > 1) { page--; draft = null; selectedId = null; renderReading(); }
+    if (e.key === 'ArrowRight' && pdfDoc && page < pdfDoc.numPages) { page++; draft = null; selectedId = null; renderReading(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!(e.key === 'Enter' && (e.ctrlKey || e.metaKey))) return;
+    var id = document.activeElement && document.activeElement.id;
+    if (id === 'draft-text') postDraft();
+    else if (id === 'reply-text') { var b = document.querySelector('[data-action="post-reply"]'); if (b) postReply(b.dataset.id); }
+    else if (id === 'edit-text') { var s = document.querySelector('[data-action="save-edit"]'); if (s) saveEdit(s.dataset.id); }
+  });
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(function () { if ($('view-reading').classList.contains('active')) drawPage(); }, 150); });
+  window.addEventListener('pagehide', saveSeen);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveSeen(); });
+
+  /* =================================================================
+     12b. POP-OUT WINDOW
+     The panel opens this same page with ?window=1 in an Office dialog.
+     Messages are JSON. The PDF goes over in pieces.
+     ================================================================= */
+  function canPopOut() {
+    try { return !!(Office.context.ui && Office.context.ui.displayDialogAsync && Office.context.requirements.isSetSupported('DialogApi', '1.2')); }
+    catch (e) { return false; }
+  }
+  var pdfB64Cache = '';
+  function snapshot() {
+    return { me: me, isTeacher: isTeacher, readOnly: readOnly, settings: data.settings, comments: data.comments, page: page, zoom: zoom };
+  }
+  function sendToWindow(msg) { if (dialog) { try { dialog.messageChild(JSON.stringify(msg)); } catch (e) { /* window closed */ } } }
+  var pushTimer = null;
+  function pushToWindow() {
+    if (POPUP || !dialog || !data) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () { sendToWindow({ type: 'data', settings: data.settings, comments: data.comments, readOnly: readOnly }); }, 50);
+  }
+  function popOut() {
+    if (dialog || !canPopOut()) return;
+    var url = location.href.split('?')[0].split('#')[0] + '?window=1';
+    Office.context.ui.displayDialogAsync(url, { height: 100, width: 100, displayInIframe: true, promptBeforeOpen: false }, function (res) {
+      if (res.status !== Office.AsyncResultStatus.Succeeded) { toast("Couldn't open the window. " + (res.error && res.error.message || '')); return; }
+      dialog = res.value;
+      dialog.addEventHandler(Office.EventType.DialogMessageReceived, onWindowMessage);
+      dialog.addEventHandler(Office.EventType.DialogEventReceived, function () { dialog = null; refresh(); });
+    });
+  }
+  function onWindowMessage(arg) {
+    var msg; try { msg = JSON.parse(arg.message); } catch (e) { return; }
+    if (msg.type === 'ready') {
+      sendToWindow({ type: 'init', state: snapshot() });
+      var b64 = pdfB64Cache, size = 60000, n = Math.ceil(b64.length / size);
+      for (var i = 0; i < n; i++) sendToWindow({ type: 'pdf', i: i, n: n, part: b64.slice(i * size, (i + 1) * size) });
+    } else if (msg.type === 'commit') {
+      var recs = (Array.isArray(msg.records) ? msg.records : []).slice(0, 200);
+      appendRecords(recs).then(function () {
+        data = buildData(recs, data);
+        sendToWindow({ type: 'ack', id: msg.id, ok: true });
+        refresh();
+      }).catch(function (err) {
+        if (isAccessDenied(err)) readOnly = true;
+        sendToWindow({ type: 'ack', id: msg.id, ok: false, denied: isAccessDenied(err) });
+        refresh();
+      });
+    } else if (msg.type === 'close') {
+      try { dialog.close(); } catch (e) { /* ignore */ }
+      dialog = null; if (typeof msg.page === 'number') page = msg.page; refresh();
+    }
+  }
+
+  /* ---- In the window ---- */
+  var waiting = {}, msgId = 0, pdfParts = [], pdfGot = 0;
+  function tellPanel(msg) {
+    if (msg.type === 'close') msg.page = page;
+    try { Office.context.ui.messageParent(JSON.stringify(msg)); } catch (e) { /* ignore */ }
+  }
+  function askPanel(records) {
+    return new Promise(function (resolve, reject) {
+      var id = ++msgId;
+      waiting[id] = { resolve: resolve, reject: reject };
+      tellPanel({ type: 'commit', id: id, records: records.map(function (r) { var o = stripKind(r); o.__kind = r.__kind; return o; }) });
+      setTimeout(function () { if (waiting[id]) { delete waiting[id]; reject(new Error('timeout')); } }, 20000);
+    });
+  }
+  function onPanelMessage(arg) {
+    var msg; try { msg = JSON.parse(arg.message); } catch (e) { return; }
+    if (msg.type === 'init') {
+      var st = msg.state;
+      me = st.me; isTeacher = !!st.isTeacher; readOnly = !!st.readOnly; page = st.page || 1;
+      if (ZOOMS.indexOf(st.zoom) >= 0) zoom = st.zoom;
+      data = { settings: cleanSettings(st.settings), comments: (st.comments || []).map(cleanComment).filter(Boolean) };
+    } else if (msg.type === 'pdf') {
+      pdfParts[msg.i] = msg.part; pdfGot++;
+      setBusy('Opening the reading… ' + Math.round(pdfGot / msg.n * 100) + '%');
+      if (pdfGot === msg.n) {
+        openPdf(b64ToBytes(pdfParts.join(''))).then(function (doc) {
+          pdfParts = []; pdfDoc = doc; selectedId = null; draft = null; filter = 'page';
+          loadSeen(); document.title = data.settings.name + ' · Annotate';
+          showView('reading');
+        });
+      }
+    } else if (msg.type === 'data') {
+      if (!data) return;
+      var before = {}; data.comments.forEach(function (c) { before[c.id] = true; });
+      var fresh = (msg.comments || []).map(cleanComment).filter(function (c) { return c && !before[c.id] && !isMine(c) && !c.deleted && (!c.hidden || isTeacher); });
+      data = { settings: cleanSettings(msg.settings) || data.settings, comments: (msg.comments || []).map(cleanComment).filter(Boolean) };
+      readOnly = !!msg.readOnly;
+      if ($('view-reading').classList.contains('active')) renderReading(); else if ($('view-teacher').classList.contains('active')) renderTeacher();
+      if (fresh.length === 1) toast(fresh[0].author + ' just ' + (fresh[0].replyTo ? 'replied' : 'commented') + ' on page ' + fresh[0].page);
+      else if (fresh.length > 1) toast(fresh.length + ' new comments');
+    } else if (msg.type === 'ack') {
+      var w = waiting[msg.id]; if (!w) return; delete waiting[msg.id];
+      if (msg.ok) w.resolve(); else w.reject(msg.denied ? { code: 'AccessDenied' } : new Error('save failed'));
+    }
+  }
+  function startWindow() {
+    setBusy('Opening the reading…');
+    Office.context.ui.addHandlerAsync(Office.EventType.DialogParentMessageReceived, onPanelMessage, function () { tellPanel({ type: 'ready' }); });
+  }
+
+  /* =================================================================
+     13. START
+     ================================================================= */
+  function afterIdentity() {
+    hasReading().then(function (yes) {
+      if (yes) return openReading(false);
+      if (readOnly) { showState('No reading here yet', "Your teacher hasn't set up a reading in this workbook. Check that you opened the right link."); return; }
+      showCreate();
+    }).catch(function (err) { showState('Annotate could not read this workbook', (err && err.message) || String(err), { action: 'reload', label: 'Try again' }); });
+  }
+
+  var started = false;
+  function start(info) {
+    if (started) return; started = true;
+    if (POPUP && window.Office && Office.context && Office.context.ui && Office.context.ui.messageParent) { startWindow(); return; }
+    if (!info || info.host !== Office.HostType.Excel) {
+      showState('Open this from Excel', 'Annotate runs inside Excel for the web. Open your class reading link, then choose Home → Annotate.');
+      return;
+    }
+    if (!Office.context.requirements.isSetSupported('ExcelApi', '1.7')) {
+      showState('This Excel is too old for Annotate', 'Open the reading in Excel for the web instead.');
+      return;
+    }
+    whoAmI().then(function (who) {
+      if (who) { me = who; afterIdentity(); return; }
+      if (readOnly) { me = { name: 'Reader', email: '' }; afterIdentity(); return; }
+      var stored = '';
+      try { stored = localStorage.getItem('annotate-excel:name') || ''; } catch (e) { /* ignore */ }
+      $('name-input').value = stored;
+      showView('state'); $('state-box').innerHTML = '';
+      openDialog('dlg-name', 'name-input');
+    });
+  }
+  if (window.Office && Office.onReady) Office.onReady(start);
+  else start(null);
+  /* Opened in a normal browser tab, Office never answers */
+  setTimeout(function () { if (!started) start(null); }, 4000);
+})();
+</script>
+</body>
+</html>

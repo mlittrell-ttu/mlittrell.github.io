@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Annotate for Excel: the add-in file students upload once
+  (Excel for the web: Home > Add-ins > Upload My Add-in).
+  It tells Excel where the app lives, adds an Annotate button to the Home tab,
+  and lets a reading open Annotate by itself. Updating the app needs no new file.
+  Keep the Id the same and raise the Version whenever this file changes.
+  For a test copy, point every https://teachapps.org/custom/annotate-excel/ address
+  at a branch through raw.githack.com, and add raw.githack.com to AppDomains.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xsi:type="TaskPaneApp">
+  <Id>824f2116-ac7a-46f5-b4a3-5745ce90e56e</Id>
+  <Version>1.1.0.0</Version>
+  <ProviderName>Teach Apps</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Annotate"/>
+  <Description DefaultValue="Read a PDF together in this workbook. Pin comments to the page and reply to each other."/>
+  <IconUrl DefaultValue="https://teachapps.org/custom/annotate-excel/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://teachapps.org/custom/annotate-excel/icon-64.png"/>
+  <SupportUrl DefaultValue="https://teachapps.org/contact.html"/>
+  <AppDomains>
+    <AppDomain>https://teachapps.org</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="ExcelApi" MinVersion="1.7"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="https://teachapps.org/custom/annotate-excel/index.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+
+  <!-- The Annotate button on the Home tab. Its panel id lets a workbook open
+       Annotate by itself (Office.AutoShowTaskpaneWithDocument). -->
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.Url"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="Annotate.Group">
+                <Label resid="Group.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="Annotate.Open">
+                  <Label resid="Button.Label"/>
+                  <Supertip>
+                    <Title resid="Button.Label"/>
+                    <Description resid="Button.Tip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16"/>
+                    <bt:Image size="32" resid="Icon.32"/>
+                    <bt:Image size="80" resid="Icon.80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>Office.AutoShowTaskpaneWithDocument</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-16.png"/>
+        <bt:Image id="Icon.32" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-32.png"/>
+        <bt:Image id="Icon.80" DefaultValue="https://teachapps.org/custom/annotate-excel/icon-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/index.html"/>
+        <bt:Url id="Commands.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/commands.html"/>
+        <bt:Url id="GetStarted.Url" DefaultValue="https://teachapps.org/custom/annotate-excel/get.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="GetStarted.Title" DefaultValue="Annotate is ready"/>
+        <bt:String id="Group.Label" DefaultValue="Annotate"/>
+        <bt:String id="Button.Label" DefaultValue="Annotate"/>
+      </bt:ShortStrings>
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="Open a reading and choose Annotate on the Home tab."/>
+        <bt:String id="Button.Tip" DefaultValue="Open this workbook's reading in Annotate."/>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>
