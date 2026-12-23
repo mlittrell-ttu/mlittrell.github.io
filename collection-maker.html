@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- Offline lock: the browser refuses every network request from this file, even if a line of code tried. Only content inside the file itself can load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; worker-src blob:; connect-src blob: data:; frame-src blob: data:; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collection Maker · Teach Apps</title>
+<meta name="description" content="Build a class collection of birds, bugs, rocks or anything else. Students add photos and what they learned. You choose what goes in, then share it as one file.">
+<link rel="canonical" href="https://teachapps.org/collection-maker.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teach Apps">
+<meta property="og:title" content="Collection Maker">
+<meta property="og:description" content="Build a class collection of birds, bugs, rocks or anything else. Students add photos and what they learned. You choose what goes in, then share it as one file.">
+<meta property="og:url" content="https://teachapps.org/collection-maker.html">
+<meta property="og:image" content="https://teachapps.org/images/og-teach-apps.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teach Apps: small apps for your classroom. Free, offline, private.">
+<meta name="twitter:card" content="summary_large_image">
+<!--
+  COLLECTION MAKER
+  One self-contained file. No outside fonts, scripts, images or
+  network requests. Collections are saved as files on the teacher's
+  own computer, with a backup draft kept in this browser.
+
+  How this file is put together:
+    1. <style id="css-base">      the look shared by all three parts
+    2. <style id="css-teacher">   the look of the teacher's screens
+    3. <script id="js-shared">    photos, cropping, HEIC converter, saving
+    4. <script id="js-student">   what students use to add finds
+    5. <script id="js-show">      the collection the class looks at
+    6. <script id="js-teacher">   set up, review and share
+
+  The student file is parts 1, 3 and 4 plus the teacher's questions.
+  The class file is parts 1, 3 and 5 plus the approved finds.
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
+<style id="css-base">
+/* 1. DESIGN TOKENS: shared Teach Apps colours and this app's leaf green. */
+:root {
+  --paper: #F5F7F6; --surface: #FFFFFF; --surface-2: #EEF2F1;
+  --ink: #1C2730; --ink-2: #4A5862; --rule: #D3DBDA; --field-edge: #85918F;
+  --focus: #1D5FD1;
+  --app: #477D2E; --app-bg: #E5F1DC; --app-line: #B5D19F; --app-dark: #2F5A1B;
+  --miss: #7A5514; --miss-bg: #FBEFD5;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink); font-family: var(--font); line-height: 1.5; accent-color: var(--app); }
+#app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { flex: none; }
+img { display: block; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+h1 { font-size: clamp(1.5rem, 3.4vw, 1.875rem); font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
+h2 { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.soft { color: var(--ink-2); }
+.lede { font-size: 1.0625rem; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 18px; border: 1px solid var(--field-edge); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center; }
+.btn:hover { background: var(--surface-2); }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; }
+.btn-primary:hover { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-big { min-height: 54px; padding: 8px 26px; font-size: 1.0625rem; }
+.link { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--app-dark); text-decoration: underline; text-underline-offset: 2px; font-size: 0.9375rem; }
+.link:hover { color: var(--ink); }
+.in { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--field-edge); border-radius: 14px; background: #FFFFFF; color: var(--ink); font-size: 1rem; font-weight: 400; }
+textarea.in { height: auto; min-height: 96px; padding: 10px 14px; line-height: 1.5; resize: vertical; field-sizing: content; }
+.in::placeholder { color: #5B6872; opacity: 1; }
+.f { display: flex; flex-direction: column; gap: 6px; font-size: 0.9375rem; font-weight: 600; min-width: 0; }
+.wrote { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 2px; font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.wrote .link { min-height: 32px; font-size: 0.875rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 0 16px; border: 1px solid var(--rule); border-radius: 999px; background: #FFFFFF; font-size: 0.9375rem; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.chips button[aria-pressed="true"] { border: 2px solid var(--app); padding: 0 15px; background: var(--app-bg); }
+.chips i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(28,39,48,.25); }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #E6EBEA; }
+.seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 0.9375rem; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--app-dark); box-shadow: 0 1px 3px rgba(28,39,48,.18); }
+.note { padding: 12px 16px; border-radius: 14px; background: var(--app-bg); font-size: 0.9375rem; }
+.note.w { background: var(--miss-bg); color: var(--miss); }
+.card { border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); }
+
+/* 3. HEADER */
+.stripe { height: 4px; flex: none; background: var(--app); }
+.head { flex: none; min-height: 60px; padding: 8px 28px; display: flex; align-items: center; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.head b { flex: 1; min-width: 0; font-size: 1.0625rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile { width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--app-bg); color: var(--app); display: inline-flex; align-items: center; justify-content: center; }
+.main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 18px; }
+
+/* 4. PHOTOS */
+.ph { position: relative; overflow: hidden; border-radius: 12px; background: #E3EAEC; display: flex; align-items: center; justify-content: center; color: #56646E; }
+.ph img { width: 100%; height: 100%; object-fit: cover; }
+.ph.big img { object-fit: contain; }
+.noshow { width: 100%; height: 100%; min-height: inherit; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; border: 2px dashed var(--app-line); border-radius: 12px; background: #F6FAF2; color: var(--ink-2); overflow-wrap: anywhere; }
+.noshow svg { color: var(--app); }
+.noshow strong { font-size: 1.25rem; color: var(--ink); }
+.drop { position: relative; border: 2px dashed var(--app-line); border-radius: 16px; background: #F6FAF2; padding: 22px 18px; text-align: center; width: 100%; color: var(--ink-2); }
+.drop strong { display: block; font-size: 1.125rem; color: var(--ink); }
+.drop:hover, .over .drop, .drop.over { background: var(--app-bg); border-color: var(--app); }
+.stage { position: relative; align-self: center; max-width: 100%; line-height: 0; border-radius: 12px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage canvas { display: block; max-width: 100%; max-height: min(56vh, 520px); }
+.cbox { position: absolute; border: 3px solid #FFFFFF; box-shadow: 0 0 0 2000px rgba(28,39,48,.5); cursor: move; }
+.cbox button { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; background: none; touch-action: none; }
+.cbox button::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #FFFFFF; border: 3px solid var(--app); }
+.cbox [data-h="nw"] { left: -23px; top: -23px; cursor: nwse-resize; } .cbox [data-h="ne"] { right: -23px; top: -23px; cursor: nesw-resize; }
+.cbox [data-h="sw"] { left: -23px; bottom: -23px; cursor: nesw-resize; } .cbox [data-h="se"] { right: -23px; bottom: -23px; cursor: nwse-resize; }
+
+/* 5. STUDENT SCREENS */
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.finds button { width: 100%; height: 100%; padding: 10px; text-align: left; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px; }
+.finds button:hover { border-color: var(--app); }
+.finds .ph { width: 100%; height: 130px; margin-bottom: 8px; }
+.finds b { font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; } .finds small { font-size: 0.875rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.finds .todo { border: 2px dashed var(--field-edge); padding: 9px; }
+.meter { height: 10px; border-radius: 5px; background: #DCE3E2; overflow: hidden; } .meter i { display: block; height: 100%; background: var(--app); border-radius: 5px; }
+.check { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px 12px; }
+.check button { width: 100%; min-height: 54px; padding: 5px 14px 5px 8px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; gap: 12px; text-align: left; }
+.check .o { width: 22px; height: 22px; margin: 0 14px; flex: none; border: 2px solid var(--field-edge); border-radius: 50%; } .check .ph { width: 54px; height: 42px; flex: none; border-radius: 9px; }
+.check b { flex: 1; font-weight: 500; overflow-wrap: anywhere; } .check .y { background: var(--app-bg); border-color: var(--app-line); } .check .y b { font-weight: 700; } .check em { font-style: normal; font-size: 0.875rem; font-weight: 600; color: var(--app-dark); }
+.edit { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px 40px; align-items: start; }
+.edit > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.edit .ph { height: min(52vh, 440px); min-height: 220px; }
+.stick { position: sticky; bottom: 0; z-index: 5; margin: auto -28px -40px; padding: 14px 28px; background: rgba(245,247,246,.95); border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.steps { padding: 20px; display: flex; flex-direction: column; gap: 16px; } .steps li { display: flex; gap: 14px; } .steps li > i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--app-bg); color: var(--app-dark); font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; } .steps strong { display: block; }
+
+/* 6. THE COLLECTION */
+.tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; } .tools .f.q { width: min(100%, 280px); }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.kinds button { width: 100%; height: 100%; padding: 10px 10px 12px; border: 1px solid var(--rule); border-radius: 16px; background: #FFFFFF; text-align: left; display: flex; flex-direction: column; } .kinds button:hover { border-color: var(--app); box-shadow: 0 4px 14px rgba(28,39,48,.08); }
+.kinds .ph { width: 100%; height: 170px; margin-bottom: 10px; } .kinds b { font-size: 1.0625rem; line-height: 1.3; overflow-wrap: anywhere; } .kinds small { font-size: 0.875rem; color: var(--app-dark); }
+.kind { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 28px 40px; align-items: start; } .kind > section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kind .cover { height: min(52vh, 400px); border-radius: 16px; } .kind h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); }
+.about { padding: 16px 18px; border-radius: 16px; background: var(--app-bg); } .about p { margin-top: 4px; font-size: 1.0625rem; white-space: pre-line; overflow-wrap: anywhere; }
+.bars { display: grid; grid-template-columns: minmax(0, auto) 1fr; gap: 6px 14px; align-items: center; font-size: 0.9375rem; } .bars dt { max-width: 200px; overflow-wrap: anywhere; } .bars dd { display: flex; align-items: center; gap: 10px; font-weight: 700; } .bars i { height: 18px; min-width: 4px; border-radius: 4px; background: var(--app); }
+.sight { padding: 12px; display: flex; gap: 14px; } .sight .ph { width: 128px; height: 100px; flex: none; padding: 0; border: 0; } .sight button.ph { cursor: zoom-in; } .sight .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sight dl { margin-top: 2px; font-size: 0.9375rem; } .sight dl div { display: block; } .sight dt { display: inline; color: var(--ink-2); } .sight dt::after { content: ": "; } .sight dd { display: inline; white-space: pre-line; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+
+/* 7. MESSAGES AND WINDOWS */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; width: max-content; max-width: min(640px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-radius: 16px; background: #1C2730; color: #FFFFFF; box-shadow: 0 12px 32px rgba(28,39,48,.3); }
+.toast button { min-height: 36px; padding: 0 14px; border: 1px solid #8FA0AB; border-radius: 999px; background: transparent; color: #FFFFFF; font-weight: 600; }
+dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 22px 26px; border: 0; border-radius: 24px; background: #FFFFFF; color: var(--ink); box-shadow: 0 24px 64px rgba(28,39,48,.28); overflow: auto; }
+dialog.sm { width: min(480px, calc(100vw - 24px)); } dialog.lg { width: min(1000px, calc(100vw - 24px)); } dialog::backdrop { background: rgba(28,39,48,.45); }
+dialog h2 { font-size: 1.375rem; } .dbody { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; } .dacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+dialog .full { max-width: 100%; max-height: 74vh; margin: 12px auto 0; border-radius: 12px; }
+
+body:has(.stick) .toast { top: 72px; bottom: auto; }
+
+/* 8. SMALL SCREENS */
+@media (max-width: 820px) { .edit, .kind { grid-template-columns: minmax(0, 1fr); } .edit .ph { height: 240px; } }
+@media (max-width: 620px) {
+  .tools .chips { flex-wrap: nowrap; overflow-x: auto; margin: -4px -16px -4px 0; padding: 4px 16px 4px 4px; } .tools .chips button { flex: none; } .tools > .f { max-width: 100%; }
+  .head { padding: 8px 16px; } .main { padding: 18px 16px 28px; gap: 16px; } .stick { margin: auto -16px -28px; padding: 12px 16px; } .stick .btn { flex: 1 1 auto; }
+  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .kinds .ph { height: 110px; } .stack { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .stack button { flex-direction: row; align-items: center; gap: 12px; } .stack .ph { width: 84px; height: 66px; flex: none; margin: 0; } .stack .t { flex: 1; min-width: 0; }
+  .sight { flex-wrap: wrap; } .sight .ph { width: 96px; height: 76px; } dialog { padding: 18px 16px; border-radius: 20px; } .chips button { padding: 0 14px; } .chips button[aria-pressed="true"] { padding: 0 13px; }
+}
+.finds .t { display: flex; flex-direction: column; }
+
+/* 9. PRINT: one page for each thing in the collection */
+#print { display: none; }
+@media print {
+  body { background: #FFFFFF; } #app, .toast, dialog { display: none !important; } #print { display: block; }
+  @page { margin: .6in; } #print dl div { margin: 0; } #print dt, #print dd { display: inline; } #print dt { color: #4A5862; } #print dt::after { content: ": "; }
+  #print section { break-after: page; } #print section:last-child { break-after: auto; } #print h1 { font-size: 26pt; } #print .cv { display: block; max-width: 100%; max-height: 3.6in; margin: 10pt 0; border-radius: 8pt; }
+  #print .ab { font-size: 13pt; margin: 8pt 0 12pt; white-space: pre-line; } #print .gd { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; } #print .it { break-inside: avoid; border: 1px solid #C5CFCE; border-radius: 8pt; padding: 8pt; font-size: 10pt; display: flex; gap: 8pt; } #print .it img { width: 1.1in; height: .9in; object-fit: cover; border-radius: 4pt; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+@media (prefers-reduced-motion: no-preference) { .btn, .kinds button, .finds button { transition: background .12s, border-color .12s, box-shadow .12s; } }
+</style>
+<style id="css-teacher">
+/* Only the teacher's screens use these styles. */
+.home-link { display: inline-flex; border-radius: 10px; }
+.logo { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo i:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; } .logo i:nth-child(2) { background: #5FC49A; border-radius: 50%; }
+.logo i:nth-child(3) { background: #E2AB4C; border-radius: 3px; } .logo i:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar { flex: none; min-height: 64px; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.bar .vr { width: 1px; height: 24px; background: var(--rule); } .bar .nm { padding: 4px 2px; border: 0; background: none; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; } .bar .sl { color: var(--field-edge); } .bar .cn { max-width: 240px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs { display: flex; } .tabs button { height: 64px; padding: 3px 12px 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--ink-2); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; } .tabs button:hover { color: var(--ink); } .tabs [aria-current] { border-color: var(--app); color: var(--app-dark); font-weight: 700; }
+.priv { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); } .priv svg { color: var(--app); }
+.ib { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; } .ib:hover { background: rgba(28,39,48,.08); color: var(--ink); }
+
+/* First screen */
+.wrap { width: 100%; max-width: 1060px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 22px; } .wrap h1 { font-size: clamp(2rem, 4.5vw, 2.5rem); line-height: 1.1; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.go { padding: 22px 24px; border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 4px; } .go b { font-size: 1.3125rem; } .go:hover { border-color: var(--app); } .go.p { background: var(--app); border-color: var(--app); color: #FFFFFF; } .go.p:hover { background: var(--app-dark); }
+.draft { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--app-bg); } .draft > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; } .ideas li { padding: 14px; border: 1px solid var(--rule); border-radius: 16px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; } .ideas .a { height: 104px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; } .ideas p { flex: 1; font-size: 0.875rem; color: var(--ink-2); margin-bottom: 6px; } .ideas b { font-size: 1.0625rem; }
+
+/* Set up */
+.su { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 372px; } .su > main { padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 22px; } .su section { display: flex; flex-direction: column; gap: 10px; } .su aside { padding: 22px 36px 32px; background: var(--app-bg); display: flex; flex-direction: column; gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 14px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .modes button { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; text-align: left; display: flex; gap: 10px; } .modes button::before { content: ""; flex: none; width: 20px; height: 20px; margin-top: 2px; border: 2px solid var(--field-edge); border-radius: 50%; background: #FFFFFF; } .modes [aria-checked="true"] { border: 2px solid var(--app); padding: 11px 13px; background: var(--app-bg); } .modes [aria-checked="true"]::before { border: 6px solid var(--app); } .modes b { display: block; } .modes small { font-size: 0.875rem; color: var(--ink-2); }
+.qs li { display: flex; align-items: center; gap: 4px 12px; min-height: 48px; padding: 2px 6px 2px 14px; border-bottom: 1px solid var(--rule); } .qs li:last-child { border-bottom: 0; } .qs b { flex: 1; font-weight: 600; overflow-wrap: anywhere; } .qs small { font-size: 0.875rem; color: var(--ink-2); } .qs .al { width: 84px; text-align: center; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; counter-reset: i; } .items li { counter-increment: i; min-height: 46px; padding-left: 14px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; display: flex; align-items: center; gap: 10px; } .items li::before { content: counter(i); min-width: 18px; color: var(--ink-2); } .items span { flex: 1; overflow-wrap: anywhere; }
+.ck { display: flex; align-items: center; gap: 10px; min-height: 44px; } .ck input { width: 20px; height: 20px; flex: none; }
+.mini { min-height: 420px; max-height: 560px; overflow: hidden; padding: 18px 16px; border: 2px solid var(--ink-2); border-radius: 26px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; font-size: 0.875rem; } .mini strong { font-size: 1.0625rem; overflow-wrap: anywhere; } .mini p { overflow-wrap: anywhere; } .mini i { display: block; height: 32px; border: 1px solid var(--rule); border-radius: 9px; margin-top: 4px; } .mini i.l { height: 58px; } .mini i.p { height: 96px; margin: 0; border: 1.5px dashed var(--field-edge); display: flex; align-items: center; justify-content: center; font-style: normal; } .mini .o { padding: 8px 10px; border: 1px solid var(--rule); border-radius: 9px; display: flex; gap: 10px; } .mini .o::before { content: ""; width: 18px; height: 18px; flex: none; border: 2px solid var(--field-edge); border-radius: 50%; }
+
+/* Review */
+.rv { flex: 1; display: grid; grid-template-columns: 310px minmax(0, 1fr); } .rv > aside { border-right: 1px solid var(--rule); padding: 16px; display: flex; flex-direction: column; gap: 12px; } .rv > main { padding: 20px 26px 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.queue { display: flex; flex-direction: column; gap: 8px; } .queue button { width: 100%; min-height: 66px; padding: 8px; border: 1px solid var(--rule); border-radius: 14px; background: #FFFFFF; text-align: left; display: flex; align-items: center; gap: 12px; } .queue button:hover { border-color: var(--app); } .queue [aria-current] { border: 2px solid var(--app); padding: 7px; background: var(--app-bg); } .queue .ph { width: 58px; height: 48px; flex: none; border-radius: 9px; } .queue span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; } .queue small { display: block; font-size: 0.875rem; color: var(--ink-2); } .queue em { padding: 2px 8px; border-radius: 999px; background: var(--miss-bg); color: var(--miss); font-style: normal; font-size: 0.75rem; font-weight: 700; }
+.now { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 20px 26px; align-items: start; } .now > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .now .ph.big { height: 260px; }
+.have { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; } .mine { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; } .mine li { flex: 0 0 150px; padding: 8px 8px 2px; border: 1px solid var(--rule); border-radius: 14px; font-size: 0.875rem; } .mine .ph { height: 72px; } .mine .row { flex-wrap: nowrap; justify-content: space-between; gap: 6px; } .mine b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mine .link { min-height: 40px; font-size: 0.875rem; }
+.rv .stick { margin: auto -26px 0; padding: 14px 26px; justify-content: flex-start; }
+.vers { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .vers section { padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; } .vers .ph { height: 230px; } .vers dl { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr); gap: 8px 14px; } .vers dt { color: var(--ink-2); overflow-wrap: anywhere; } .vers dd { overflow-wrap: anywhere; white-space: pre-line; } .vers mark { padding: 2px 6px; margin-left: -6px; border-radius: 6px; background: var(--miss-bg); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.line { padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; } .line .ph { width: 76px; height: 60px; } .line > span { flex: 1; min-width: 180px; overflow-wrap: anywhere; } .line b { font-size: 1.0625rem; }
+.files li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); } .files b { overflow-wrap: anywhere; } .files span { text-align: right; }
+.covers { display: flex; flex-wrap: wrap; gap: 8px; } .covers button { padding: 3px; border: 2px solid transparent; border-radius: 14px; background: none; } .covers [aria-pressed="true"] { border-color: var(--app); } .covers .ph { width: 92px; height: 70px; }
+@media (max-width: 1080px) { .bar { padding: 8px 16px 0; row-gap: 4px; } .tabs { order: 9; width: 100%; } .tabs button { height: 46px; } .su { grid-template-columns: minmax(0, 1fr); } .su aside { padding: 24px 32px; } .mini { min-height: 0; max-width: 340px; } }
+@media (max-width: 860px) { .rv { grid-template-columns: minmax(0, 1fr); } .rv > aside { border: 0; border-bottom: 1px solid var(--rule); } .queue { flex-direction: row; overflow-x: auto; padding-bottom: 6px; } .queue li { flex: 0 0 230px; } .now, .vers { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { .su > main, .rv > main { padding-left: 16px; padding-right: 16px; } .rv .stick { margin-left: -16px; margin-right: -16px; padding: 12px 16px; } .pair, .modes { grid-template-columns: minmax(0, 1fr); } .bar .nm, .bar .sl { display: none; } .tabs button { padding: 0 8px; flex: 1; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>Collection Maker needs JavaScript to run. Turn it on in your browser settings, then reload this page.</noscript>
+<script id="js-shared">
+/* =================================================================
+   SHARED: used by the teacher's app, the student file and the class file.
+     1. Small helpers      4. Photos and cropping
+     2. Messages, windows  5. Keeping work in this browser
+     3. HEIC converter     6. Fields and answers
+   ================================================================= */
+const CM = (() => {
+  'use strict';
+  /* ---------------- 1. SMALL HELPERS ---------------- */
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 14);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').slice(0, n);
+  /* Two names count as the same thing when only capitals, accents, punctuation, "the" or a final s differ. */
+  const key = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(a|an|the) /, '').replace(/([^s])s$/, '$1');
+  const ICON = {
+    app: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5M7.5 13.5C7 9.5 9.5 7 14 7c.2 4.500-2.500 7-6.500 6.500zM7.500 13.500L11 10"/>',
+    photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.750"/><path d="M4 18l6-5.500 3.500 3 3-3.500L20.500 17"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', back: '<path d="M15 6l-6 6 6 6"/>',
+  };
+  const ic = (n, z = 20) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+  const btn = (act, label, cls, x) => `<button type="button" class="btn ${cls || ''}" data-act="${act}" ${x || ''}>${label}</button>`;
+  const link = (act, label, x) => `<button type="button" class="link" data-act="${act}" ${x || ''}>${label}</button>`;
+  const fileName = (s) => s.replace(/[\\/:*?"<>|#%&]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
+  const mb = (n) => (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB');
+  function download(data, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  function pickFiles(accept, many, camera) {
+    return new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!many; if (camera) i.setAttribute('capture', 'environment'); i.style.display = 'none'; i.onchange = () => { ok([...i.files]); i.remove(); }; i.oncancel = () => { ok([]); i.remove(); }; document.body.appendChild(i); i.click(); });
+  }
+  /* Data as text that is safe inside a <script> tag. */
+  const inScript = (d) => JSON.stringify(d).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, ' ');
+
+  /* ---------------- 2. MESSAGES AND WINDOWS ---------------- */
+  let toastEl, dlg, toastT = 0, dEnd = null;
+  function setup() { if (dlg) return; dlg = document.createElement('dialog'); dlg.setAttribute('aria-labelledby', 'dlg-h'); toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); toastEl.hidden = true; document.body.append(dlg, toastEl); }
+  function toast(text, undo) {
+    setup(); clearTimeout(toastT); toastEl.hidden = false; toastEl.innerHTML = `<span>${esc(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}`;
+    if (undo) $('button', toastEl).onclick = () => { toastEl.hidden = true; undo(); };
+    toastT = setTimeout(() => { toastEl.hidden = true; }, undo ? 9000 : 6000);
+  }
+  /* Opens a window. Buttons with data-v close it and hand that value back. */
+  function open(html, cls, ready) {
+    setup(); if (dEnd) dEnd(''); dlg.className = cls || ''; dlg.innerHTML = html;
+    return new Promise((ok) => {
+      let done = false; const end = (v) => { if (done) return; done = true; dEnd = null; dlg.onclick = dlg.onclose = dlg.oninput = null; dlg.close(); ok(v); }; dEnd = end;
+      dlg.onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) end(b.dataset.v); };
+      dlg.onclose = () => { if (!dlg.open) end(''); };
+      if (!dlg.open) dlg.showModal(); if (ready) ready(end, dlg); const f = $('[autofocus]', dlg); if (f) f.focus();
+    });
+  }
+  const closeWindow = () => { if (dEnd) dEnd(''); };
+  const ask = (head, body, buttons) => open(`<h2 id="dlg-h">${esc(head)}</h2><div class="dbody">${body}</div><div class="dacts">${buttons.map(([v, l, c]) => `<button type="button" class="btn ${c || ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`, 'sm');
+
+  /* ---------------- 3. HEIC CONVERTER ----------------
+     iPhones often save HEIC photos, which many browsers can't show. */
+  // Opens a HEIC photo with the video decoder built into this device.
+  // A HEIC photo is one or more HEVC pictures (tiles) in a box, so we unpack the
+  // box, hand each tile to the decoder, and draw the tiles side by side.
+  const heic = (function () {
+    function fail(why) { var e = new Error(why); e.name = 'HeicError'; return e; }
+    function parse(buf) {
+      var v = new DataView(buf), u8 = new Uint8Array(buf);
+      function n(p, size) { return size === 0 ? 0 : size === 8 ? Number(v.getBigUint64(p)) : size === 4 ? v.getUint32(p) : size === 2 ? v.getUint16(p) : v.getUint8(p); }
+      function boxes(p, end) {
+        var out = [];
+        while (p + 8 <= end) {
+          var len = v.getUint32(p), type = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]), head = 8;
+          if (len === 1) { len = n(p + 8, 8); head = 16; } else if (len === 0) len = end - p;
+          if (len < head || p + len > end) break;
+          out.push({ type: type, p: p + head, end: p + len }); p += len;
+        }
+        return out;
+      }
+      function find(list, type) { return list.filter(function (b) { return b.type === type; })[0]; }
+      var meta = find(boxes(0, buf.byteLength), 'meta');
+      if (!meta) throw fail('This file has no photo in it.');
+      var m = boxes(meta.p + 4, meta.end), idat = find(m, 'idat'), items = {}, p, i, j, k, ver, count;
+      function item(id) { return items[id] || (items[id] = { id: id, extents: [], props: [], tiles: [] }); }
+
+      var pitm = find(m, 'pitm'), primary = n(pitm.p + 4, u8[pitm.p] ? 4 : 2);
+      var iinf = find(m, 'iinf');
+      boxes(iinf.p + (u8[iinf.p] ? 8 : 6), iinf.end).forEach(function (b) {
+        var w = u8[b.p] === 3 ? 4 : 2;
+        if (u8[b.p] >= 2) item(n(b.p + 4, w)).type = String.fromCharCode.apply(null, u8.subarray(b.p + 6 + w, b.p + 10 + w));
+      });
+      var iref = find(m, 'iref');
+      if (iref) boxes(iref.p + 4, iref.end).forEach(function (b) {
+        if (b.type !== 'dimg') return;
+        var w = u8[iref.p] ? 4 : 2, from = item(n(b.p, w)), c = n(b.p + w, 2);
+        for (var q = 0; q < c; q++) from.tiles.push(n(b.p + w + 2 + q * w, w));
+      });
+      var iloc = find(m, 'iloc'); ver = u8[iloc.p]; p = iloc.p + 4;
+      var so = u8[p] >> 4, sl = u8[p] & 15, sb = u8[p + 1] >> 4, si = ver ? u8[p + 1] & 15 : 0; p += 2;
+      var iw = ver === 2 ? 4 : 2; count = n(p, iw); p += iw;
+      for (i = 0; i < count; i++) {
+        var it = item(n(p, iw)), method = 0; p += iw;
+        if (ver) { method = n(p, 2) & 15; p += 2; }
+        p += 2; var base = n(p, sb); p += sb; var ec = n(p, 2); p += 2;
+        for (j = 0; j < ec; j++) { p += si; var off = n(p, so); p += so; var ln = n(p, sl); p += sl; it.extents.push({ at: base + off + (method === 1 && idat ? idat.p : 0), len: ln }); }
+      }
+      var iprp = boxes(find(m, 'iprp').p, find(m, 'iprp').end), ipco = find(iprp, 'ipco'), props = boxes(ipco.p, ipco.end);
+      iprp.filter(function (b) { return b.type === 'ipma'; }).forEach(function (b) {
+        var w = u8[b.p] ? 4 : 2, wide = u8[b.p + 3] & 1; p = b.p + 8; count = n(b.p + 4, 4);
+        for (i = 0; i < count; i++) {
+          var it = item(n(p, w)); p += w; var c = u8[p++];
+          for (k = 0; k < c; k++) { var ix = wide ? n(p, 2) & 0x7fff : u8[p] & 0x7f; p += wide ? 2 : 1; if (props[ix - 1]) it.props.push(props[ix - 1]); }
+        }
+      });
+      function data(it) {
+        var parts = it.extents.map(function (e) { return u8.subarray(e.at, e.at + e.len); });
+        var all = new Uint8Array(parts.reduce(function (a, b) { return a + b.length; }, 0)), at = 0;
+        parts.forEach(function (x) { all.set(x, at); at += x.length; }); return all;
+      }
+      function prop(it, type) { return find(it.props, type); }
+      var main = item(primary), size = prop(main, 'ispe'), out = { turns: [], tiles: [] };
+      out.w = n(size.p + 4, 4); out.h = n(size.p + 8, 4); out.cols = 1;
+      var ids = [primary];
+      if (main.type === 'grid') { var g = data(main); out.cols = g[3] + 1; ids = main.tiles; if (ids.length !== (g[2] + 1) * out.cols) throw fail('Some of this photo is missing.'); }
+      else if (main.type !== 'hvc1') throw fail('This photo is a kind we can’t open (' + main.type + ').');
+      main.props.forEach(function (b) {
+        if (b.type === 'irot') out.turns.push({ rot: u8[b.p] & 3 });
+        if (b.type === 'imir') out.turns.push({ flip: u8[b.p] & 1 });
+      });
+      ids.forEach(function (id) {
+        var t = item(id), c = prop(t, 'hvcC'), s = prop(t, 'ispe');
+        if (!c) throw fail('This photo is a kind we can’t open.');
+        out.tiles.push({ data: data(t), hvcC: u8.slice(c.p, c.end), w: n(s.p + 4, 4), h: n(s.p + 8, 4) });
+      });
+      return out;
+    }
+    function codec(c) {
+      var r = 0, bits = new DataView(c.buffer, c.byteOffset).getUint32(2), i, tail = [];
+      for (i = 0; i < 32; i++) if (bits & (1 << i)) r |= 1 << (31 - i);
+      for (i = 6; i < 12; i++) tail.push(c[i].toString(16).toUpperCase());
+      while (tail.length && tail[tail.length - 1] === '0') tail.pop();
+      return ['hvc1', ['', 'A', 'B', 'C'][c[1] >> 6] + (c[1] & 31), (r >>> 0).toString(16).toUpperCase(), (c[1] & 32 ? 'H' : 'L') + c[12]].concat(tail).join('.');
+    }
+    // Still pictures use their own label (3). They follow the ordinary video rules (1),
+    // so decoders that only know the ordinary label can still open them.
+    function relabel(hvcC) {
+      var c = hvcC.slice(), p = 23, a, k;
+      function set(q) { c[q] = c[q] & 0xe0 | 1; c[q + 1] |= 0x60; }
+      set(1);
+      for (a = 0; a < c[22]; a++) {
+        var type = c[p] & 63, cnt = c[p + 1] << 8 | c[p + 2]; p += 3;
+        for (k = 0; k < cnt; k++) { var len = c[p] << 8 | c[p + 1]; p += 2; if (type === 32) set(p + 6); if (type === 33) set(p + 3); p += len; }
+      }
+      return c;
+    }
+    async function supported() {
+      if (typeof VideoDecoder === 'undefined') return false;
+      try { return (await VideoDecoder.isConfigSupported({ codec: 'hvc1.1.6.L93.B0', codedWidth: 512, codedHeight: 512 })).supported; } catch (e) { return false; }
+    }
+    function draw(photo, ctx, fix) {
+      return new Promise(function (done, stop) {
+        var first = photo.tiles[0], desc = fix ? relabel(first.hvcC) : first.hvcC, got = 0, ended = false;
+        var timer = setTimeout(function () { end(fail('The decoder took too long.')); }, 20000);
+        function end(err) { if (ended) return; ended = true; clearTimeout(timer); try { dec.close(); } catch (e) {} err ? stop(err) : done(); }
+        var dec = new VideoDecoder({
+          output: function (f) {
+            if (!ended) { var i = Math.round(f.timestamp / 1000); ctx.drawImage(f, (i % photo.cols) * first.w, Math.floor(i / photo.cols) * first.h); got++; }
+            f.close();
+          },
+          error: end
+        });
+        try {
+          dec.configure({ codec: codec(desc), description: desc, codedWidth: first.w, codedHeight: first.h, optimizeForLatency: true });
+          photo.tiles.forEach(function (t, i) { dec.decode(new EncodedVideoChunk({ type: 'key', timestamp: i * 1000, data: t.data })); });
+          dec.flush().then(function () { end(got === photo.tiles.length ? null : fail('Only ' + got + ' of ' + photo.tiles.length + ' pieces opened.')); }, end);
+        } catch (e) { end(e); }
+      });
+    }
+    async function open(file) {
+      var photo = parse(await file.arrayBuffer());
+      if (typeof VideoDecoder === 'undefined') throw fail('This browser has no video decoder a page can use.');
+      var c = document.createElement('canvas'), err, tries = (photo.tiles[0].hvcC[1] & 31) === 3 ? [false, true] : [false], used;
+      c.width = photo.w; c.height = photo.h;
+      for (var i = 0; i < tries.length; i++) { try { await draw(photo, c.getContext('2d'), tries[i]); err = null; used = i + 1; break; } catch (e) { err = e; } }
+      if (err) throw err;
+      photo.turns.forEach(function (t) {
+        var d = document.createElement('canvas'), x = d.getContext('2d'), side = t.rot & 1;
+        d.width = side ? c.height : c.width; d.height = side ? c.width : c.height;
+        x.translate(d.width / 2, d.height / 2);
+        if (t.rot) x.rotate(-t.rot * Math.PI / 2);
+        if ('flip' in t) x.scale(t.flip ? -1 : 1, t.flip ? 1 : -1);
+        x.drawImage(c, -c.width / 2, -c.height / 2); c = d;
+      });
+      return { canvas: c, tiles: photo.tiles.length, codec: codec(photo.tiles[0].hvcC), tries: used };
+    }
+    return { open: open, parse: parse, supported: supported };
+  })();
+
+  /* ---------------- 4. PHOTOS AND CROPPING ----------------
+     Photos live in a Photos box by id, apart from the finds, so
+     editing a find never has to copy a photo. */
+  const OKPIC = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/, OKRAW = /^data:image\/heic;base64,[A-Za-z0-9+/=]+$/;
+  const toBlob = (d) => { const i = d.indexOf(','), b = atob(d.slice(i + 1)), u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return new Blob([u], { type: d.slice(5, d.indexOf(';')) }); };
+  const toData = (b) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+  class Photos {
+    constructor() { this.map = new Map(); this.urls = new Map(); }
+    add(d, id) { id = id || uid(); this.map.set(id, d); return id; }
+    get(id) { return this.map.get(id) || ''; }
+    raw(id) { return this.get(id).startsWith('data:image/heic'); }
+    url(id) { if (!this.map.has(id)) return ''; if (!this.urls.has(id)) this.urls.set(id, URL.createObjectURL(toBlob(this.get(id)))); return this.urls.get(id); }
+    clear() { this.urls.forEach((u) => URL.revokeObjectURL(u)); this.urls.clear(); this.map.clear(); }
+  }
+  const HEICS = /^(heic|heix|heim|heis|hevc|hevx|mif1|msf1)/;
+  async function isHeic(f) { const b = new Uint8Array(await f.slice(0, 32).arrayBuffer()), s = String.fromCharCode(...b); return s.slice(4, 8) === 'ftyp' && HEICS.test(s.slice(8, 12)) && !s.includes('avif'); }
+  const shape = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  function shrink(src, max) {
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, s = Math.min(1, max / Math.max(w, h)), c = shape(w * s, h * s), x = c.getContext('2d');
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); return c;
+  }
+  const show = (blob) => new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('not a photo')); }; i.src = u; });
+  /* Gives back { canvas }, or { raw } for an iPhone photo this browser can't show. */
+  async function load(file) {
+    try { return { canvas: shrink(await show(file), 2400) }; } catch (e) { /* try HEIC next */ }
+    if (!(await isHeic(file))) throw new Error('not a photo');
+    try { return { canvas: shrink((await heic.open(file)).canvas, 2400) }; } catch (e) { return { raw: await toData(new Blob([file], { type: 'image/heic' })) }; }
+  }
+  /* WebP is smaller. Browsers that can't make it give back PNG, so then use JPEG. Drawing again also leaves behind the location a phone adds. */
+  async function encode(canvas, max = 1000, q = 0.8) {
+    const c = shrink(canvas, max), make = (t) => new Promise((ok) => c.toBlob(ok, t, q)); let b = await make('image/webp');
+    if (!b || b.type !== 'image/webp') b = await make('image/jpeg'); return toData(b);
+  }
+  const canvasOf = async (d) => shrink(await show(toBlob(d)), 2400);
+  function turn(c) { const d = shape(c.height, c.width), x = d.getContext('2d'); x.translate(d.width, 0); x.rotate(Math.PI / 2); x.drawImage(c, 0, 0); return d; }
+  /* The crop window. Gives back the part they kept, or null if they closed it. */
+  async function crop(canvas) {
+    let c = canvas, r = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }; const MIN = 0.1;
+    const v = await open(`<h2 id="dlg-h">Crop your photo</h2><div class="dbody"><p class="soft">Drag the corners around what you found.</p><div class="stage"></div><div class="row"><button type="button" class="btn" id="cturn">Turn</button><button type="button" class="btn" data-v="all">Keep the whole photo</button><span class="sp"></span><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" data-v="use" autofocus>Use this part</button></div></div>`, '', () => {
+      const st = $('.stage', dlg); let box;
+      const place = () => { box.style.cssText = `left:${r.x * 100}%;top:${r.y * 100}%;width:${r.w * 100}%;height:${r.h * 100}%`; };
+      const draw = () => { st.innerHTML = `<div class="cbox">${[['nw', 'Top left'], ['ne', 'Top right'], ['sw', 'Bottom left'], ['se', 'Bottom right']].map(([h, l]) => `<button type="button" data-h="${h}" aria-label="${l} corner. Use the arrow keys to move it."></button>`).join('')}</div>`; const view = shrink(c, 1200); view.setAttribute('role', 'img'); view.setAttribute('aria-label', 'Your photo'); st.prepend(view); box = $('.cbox', st); place(); };
+      const lim = (n, a, b) => Math.min(b, Math.max(a, n));
+      const move = (h, dx, dy, o) => {
+        if (!h) { r.x = lim(o.x + dx, 0, 1 - o.w); r.y = lim(o.y + dy, 0, 1 - o.h); place(); return; }
+        let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+        if (h[1] === 'w') x1 = lim(x1 + dx, 0, x2 - MIN); else x2 = lim(x2 + dx, x1 + MIN, 1);
+        if (h[0] === 'n') y1 = lim(y1 + dy, 0, y2 - MIN); else y2 = lim(y2 + dy, y1 + MIN, 1);
+        r = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; place();
+      };
+      st.onpointerdown = (e) => {
+        if (!e.target.closest('.cbox')) return; const h = (e.target.closest('[data-h]') || { dataset: {} }).dataset.h, o = { ...r }, b = st.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+        st.setPointerCapture(e.pointerId); st.onpointermove = (m) => move(h, (m.clientX - sx) / b.width, (m.clientY - sy) / b.height, o); st.onpointerup = st.onpointercancel = () => { st.onpointermove = null; };
+      };
+      st.onkeydown = (e) => { const h = e.target.dataset.h, d = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[e.key]; if (h && d) { e.preventDefault(); move(h, d[0], d[1], { ...r }); } };
+      $('#cturn', dlg).onclick = () => { c = turn(c); r = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 }; draw(); }; draw();
+    });
+    if (!v) return null; if (v === 'all') return c;
+    const o = shape(r.w * c.width, r.h * c.height); o.getContext('2d').drawImage(c, Math.round(r.x * c.width), Math.round(r.y * c.height), o.width, o.height, 0, 0, o.width, o.height); return o;
+  }
+  /* One photo from a file, cropped and stored. Gives back { photo, raw } or null. */
+  async function takePhoto(file, photos, skipCrop) {
+    let got; try { got = await load(file); } catch (e) { toast(`${file.name || 'That file'} couldn’t be opened as a photo.`); return null; }
+    if (got.raw) return { photo: photos.add(got.raw), raw: str(file.name, 80) || 'iPhone photo' };
+    const c = skipCrop ? got.canvas : await crop(got.canvas); return c ? { photo: photos.add(await encode(c)), raw: '' } : null;
+  }
+  const pasted = (e) => [...((e.clipboardData || {}).files || [])].filter((f) => f.type.startsWith('image/'))[0];
+  function pic(photos, f, cls = '', words) {
+    const u = f && f.photo && !photos.raw(f.photo) ? photos.url(f.photo) : '';
+    if (u) return `<div class="ph ${cls}"><img src="${u}" alt="${esc(words || f.name || 'Photo')}" loading="lazy" decoding="async"></div>`;
+    return `<div class="ph ${cls}">${f && f.photo && cls.includes('big') ? `<div class="noshow">${ic('photo', 56)}<strong>Photo added</strong><span>${esc(f.raw)}</span><span>This browser can’t show it${words ? `, ${words}` : ''}.</span></div>` : ic('photo', cls.includes('big') ? 56 : 24)}</div>`;
+  }
+
+  /* ---------------- 5. KEEPING WORK IN THIS BROWSER ----------------
+     Work is kept in IndexedDB on this device. Nothing is sent anywhere.
+     Photos are written once each; the rest is small and written often. */
+  class Keeper {
+    constructor(name) { this.name = name; this.works = true; this.kept = new Set(); }
+    db() { return this.p || (this.p = new Promise((ok, no) => { let r; try { r = indexedDB.open(this.name, 1); } catch (e) { no(e); return; } r.onupgradeneeded = () => { r.result.createObjectStore('work'); r.result.createObjectStore('list'); r.result.createObjectStore('photos'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
+    async tx(mode, fn) { const d = await this.db(); return new Promise((ok, no) => { const t = d.transaction(['work', 'list', 'photos'], mode), r = fn(t.objectStore('work'), t.objectStore('list'), t.objectStore('photos')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); }
+    range(id) { return IDBKeyRange.bound(id + '/', id + '/\uffff'); }
+    async put(id, work, about, photos) {
+      const fresh = [...photos.map.keys()].filter((k) => !this.kept.has(id + '/' + k));
+      await this.tx('readwrite', (w, l, p) => { w.put(structuredClone(work), id); l.put({ id, at: Date.now(), ...about }, id); fresh.forEach((k) => p.put(photos.get(k), id + '/' + k)); });
+      fresh.forEach((k) => this.kept.add(id + '/' + k)); this.works = true;
+    }
+    async get(id, photos) {
+      const work = await this.tx('readonly', (w) => w.get(id)); if (!work) return null;
+      const ks = await this.tx('readonly', (w, l, p) => p.getAllKeys(this.range(id))), vs = await this.tx('readonly', (w, l, p) => p.getAll(this.range(id)));
+      ks.forEach((k, i) => { photos.add(vs[i], k.slice(id.length + 1)); this.kept.add(k); }); return work;
+    }
+    async list() { try { return ((await this.tx('readonly', (w, l) => l.getAll())) || []).sort((a, b) => b.at - a.at); } catch (e) { this.works = false; return []; } }
+    async drop(id) { await this.tx('readwrite', (w, l, p) => { w.delete(id); l.delete(id); p.delete(this.range(id)); }); [...this.kept].filter((k) => k.startsWith(id + '/')).forEach((k) => this.kept.delete(k)); }
+  }
+
+  /* ---------------- 6. FIELDS AND ANSWERS ---------------- */
+  const DOTS = { red: '#D2483F', orange: '#E58A35', yellow: '#EFC93F', green: '#4F9A4B', blue: '#4C82CC', purple: '#8562B5', pink: '#E58FB1', brown: '#8E6040', tan: '#D3B58C', black: '#2B2B2B', gray: '#9AA5AC', grey: '#9AA5AC', white: '#FFFFFF' };
+  const dot = (o) => (DOTS[o.toLowerCase()] ? `<i style="background: ${DOTS[o.toLowerCase()]}"></i>` : '');
+  const chips = (act, opts, on, label) => `<div class="chips" role="group" aria-label="${esc(label)}">${opts.map((o) => `<button type="button" data-act="${act}" data-val="${esc(o)}" aria-pressed="${o === on}">${dot(o)}${esc(o)}</button>`).join('')}</div>`;
+  /* The name and the teacher's questions, for one find. orig shows what the student wrote when it was changed. */
+  function fields(qs, f, opt = {}) {
+    const was = (k, now, old) => (opt.orig && old != null && old !== now ? `<div class="wrote"><span>${esc(opt.who || 'The student')} wrote: ${esc(old) || '(nothing)'}</span>${link('putback', 'Put it back', `data-k="${k}"`)}</div>` : '');
+    const o = opt.orig || {};
+    return `<div><label class="f">What is it?<input class="in" data-k="name" value="${esc(f.name)}" maxlength="80" autocomplete="off" ${opt.lock ? 'readonly' : ''} placeholder="${opt.student ? 'Not sure? Leave it blank.' : ''}"></label>${was('name', f.name, o.name)}</div>` + qs.map((q) => {
+      const v = f.answers[q.id] || '', w = was(q.id, v, o.answers ? o.answers[q.id] || '' : null);
+      if (q.type === 'choice') return `<div class="f" data-q="${q.id}"><span>${esc(q.label)}</span>${chips('choose', q.options, v, q.label)}${w}</div>`;
+      return `<div><label class="f">${esc(q.label)}${q.type === 'long' ? `<textarea class="in" data-k="${q.id}" maxlength="1500">${esc(v)}</textarea>` : `<input class="in" data-k="${q.id}" value="${esc(v)}" maxlength="200" autocomplete="off">`}</label>${w}</div>`;
+    }).join('');
+  }
+  /* Reads typing or a choice from fields() into the find. */
+  function readField(e, f) { const k = e.target.dataset && e.target.dataset.k; if (!k) return false; if (k === 'name') f.name = e.target.value; else f.answers[k] = e.target.value; return true; }
+  function choose(b, f) { const q = b.closest('[data-q]').dataset.q, on = f.answers[q] === b.dataset.val; f.answers[q] = on ? '' : b.dataset.val; $$('button[data-val]', b.closest('.chips')).forEach((x) => x.setAttribute('aria-pressed', String(!on && x === b))); }
+  const QTYPES = ['short', 'long', 'choice'];
+  function cleanQuestions(a) {
+    const seen = new Set(); return (Array.isArray(a) ? a : []).slice(0, 20).map((q) => { if (!q || typeof q !== 'object') return null; let id = str(q.id, 30).replace(/[^\w-]/g, ''); if (!id || seen.has(id) || id === 'name' || id === '__proto__') id = uid(); seen.add(id); const type = QTYPES.includes(q.type) ? q.type : 'short', options = type === 'choice' ? [...new Set((Array.isArray(q.options) ? q.options : []).map((o) => str(o, 40).trim()).filter(Boolean))].slice(0, 24) : []; return { id, label: str(q.label, 120) || 'Question', type: type === 'choice' && !options.length ? 'short' : type, options }; }).filter(Boolean);
+  }
+  const cleanAnswers = (a, qs) => { const o = {}; qs.forEach((q) => { const v = a && typeof a === 'object' && Object.prototype.hasOwnProperty.call(a, q.id) ? str(a[q.id], 1500).trim() : ''; if (v) o[q.id] = v; }); return o; };
+  /* Reads our data from a .json file, or from inside one of our .html files. */
+  function readFile(text) {
+    text = text.replace(/^\uFEFF/, ''); const m = /^\s*</.test(text) && text.match(/<script type="application\/json" id="cm-data">([\s\S]*?)<\/script>/);
+    try { const d = JSON.parse(m ? m[1] : text); return d && typeof d === 'object' && d.app === 'Collection Maker' ? d : null; } catch (e) { return null; }
+  }
+  return { $, $$, esc, uid, plural, str, key, ic, btn, link, fileName, mb, download, pickFiles, inScript, toast, open, ask, closeWindow, setup, Photos, OKPIC, OKRAW, toBlob, load, encode, canvasOf, crop, takePhoto, pasted, pic, Keeper, chips, fields, readField, choose, cleanQuestions, cleanAnswers, readFile, heic, isHeic };
+})();
+</script>
+<script id="js-student">
+/* =================================================================
+   STUDENT: add finds, then save them in one file for the teacher.
+   Finds are kept on this device while the student works.
+   ================================================================= */
+CM.student = (app, data, opt = {}) => {
+  const { $, $$, esc, key, ic, btn, link, toast, ask, plural, str } = CM;
+  const photos = new CM.Photos(), keep = opt.trial ? null : new CM.Keeper('teachapps-collection-student');
+  let S = { by: '', finds: [] }, at = null, timer = 0, warned = false, stopped = false;
+  const qs = data.questions, coarse = matchMedia('(pointer: coarse)').matches;
+
+  async function flush() {
+    clearTimeout(timer); timer = 0; if (!keep) return;
+    try { await keep.put(data.id, S, { name: data.name }, photos); } catch (e) { keep.works = false; if (!warned) { warned = true; toast('This device can’t keep your finds. Save your finds file before you close this page.'); } }
+  }
+  const touch = () => { clearTimeout(timer); timer = setTimeout(flush, 400); };
+  const onHide = () => { if (document.hidden && timer) flush(); };
+  const onLeave = (e) => { if (S.finds.length && keep && (!keep.works || timer)) { flush(); e.preventDefault(); e.returnValue = ''; } };
+  const find = () => S.finds.find((f) => f.id === at);
+  const blank = () => ({ id: CM.uid(), name: '', photo: '', raw: '', answers: {}, at: Date.now() });
+  const empty = (f) => !f.name.trim() && !f.photo && !Object.values(f.answers).some((v) => v.trim());
+  const lack = (f) => !f.photo ? 'Add a photo' : !f.name.trim() && !Object.values(f.answers).some((v) => v.trim()) ? 'Add answers' : '';
+  const head = (t, right, back) => `<div class="stripe"></div>${opt.trial ? `<div class="note" style="border-radius: 0; display: flex; align-items: center; gap: 12px"><span class="sp">This is what students see. Nothing you add here is kept.</span>${btn('leave', 'Back to set up')}</div>` : ''}<header class="head">${back ? link('home', 'Back') : `<span class="tile">${ic('app')}</span>`}<b>${esc(t)}</b><span class="soft">${esc(right || '')}</span></header>`;
+  const sub = (f) => { const q = qs.find((x) => x.type !== 'long' && f.answers[x.id]); return q ? f.answers[q.id] : ''; };
+  const card = (f) => { const l = lack(f); return `<li><button type="button" class="${l ? 'todo' : ''}" data-act="edit" data-id="${f.id}">${CM.pic(photos, f)}<span class="t"><b>${esc(f.name || (f.photo ? 'Not sure yet' : 'New find'))}</b><small>${esc(l || sub(f) || 'Tap to edit')}</small></span></button></li>`; };
+
+  function home() {
+    at = null; const list = data.mode === 'list' ? data.list : [], got = new Map();
+    list.forEach((t) => { const f = S.finds.find((x) => key(x.name) === key(t.name)); if (f) got.set(t.id, f); });
+    const done = [...got.values()].filter((f) => f.photo).length, used = new Set([...got.values()].map((f) => f.id)), rest = S.finds.filter((f) => !used.has(f.id)), many = data.mode !== 'list' || data.extra;
+    const dropBox = many ? `<button type="button" class="drop" data-act="batch"><strong>Add photos</strong>Drag them here, or click to choose them from this computer or a USB drive.</button>` : '';
+    app.innerHTML = `${head(data.name, S.by)}<main class="main"><div><h1 tabindex="-1">${list.length ? `${done} of ${list.length} found` : 'My finds'}</h1>${data.directions ? `<p class="lede" style="margin-top: 6px">${esc(data.directions)}</p>` : ''}</div>
+      ${list.length ? `<div class="meter" role="img" aria-label="${done} of ${list.length} found"><i style="width: ${done / list.length * 100}%"></i></div><ul class="check">${list.map((t) => { const f = got.get(t.id); return `<li><button type="button" class="${f ? 'y' : ''}" data-act="${f ? 'edit' : 'item'}" data-id="${f ? f.id : t.id}">${f ? CM.pic(photos, f) : '<span class="o"></span>'}<b>${esc(t.name)}</b><em>${f ? (lack(f) || 'Found') : 'Add'}</em></button></li>`; }).join('')}</ul>` : ''}
+      ${coarse ? '' : dropBox}
+      ${rest.length ? `<h2>${list.length ? 'Other finds' : plural(rest.length, 'find')}</h2><ul class="finds stack">${rest.map(card).join('')}</ul>` : list.length ? '' : `<p class="soft">${coarse ? 'Tap “Add a find” when you spot something.' : 'Your finds will show up here.'}</p>`}
+      <div class="row soft" style="font-size: 0.9375rem"><span>Moving to another device?</span>${link('load', 'Open my finds file')}${S.finds.length ? link('fresh', 'Not you? Start fresh') : ''}</div>
+      <div class="stick">${S.finds.length ? btn('turnin', 'Turn in my finds', 'btn-big') : ''}${many ? btn('add', list.length ? 'Add something else' : 'Add a find', 'btn-primary btn-big') : ''}</div></main>`;
+  }
+  function edit() {
+    const f = find(); if (!f) { home(); return; }
+    const item = data.mode === 'list' && data.list.some((t) => key(t.name) === key(f.name)) && !data.extra, i = S.finds.indexOf(f), next = S.finds.find((x, n) => n > i && lack(x)) || S.finds.find((x) => x !== f && lack(x));
+    app.innerHTML = `${head(f.name || 'Add a find', S.finds.length > 1 ? `${i + 1} of ${S.finds.length}` : '', true)}<main class="main"><div class="edit"><div id="pz">${CM.pic(photos, f, 'big', f.raw ? 'but it will still go to your teacher' : '')}
+      <div class="row">${coarse ? btn('camera', f.photo ? 'Take a new photo' : 'Take a photo') : ''}${btn('choose-photo', f.photo && !coarse ? 'Change photo' : 'Choose a photo')}${f.photo && !f.raw ? btn('crop', 'Crop') : ''}<span class="sp"></span>${link('remove', 'Remove this find')}</div></div>
+      <div id="fz">${CM.fields(qs, f, { student: true, lock: item })}</div></div>
+      <div class="stick">${next ? btn('done', 'Save', 'btn-big') + btn('next', 'Save and go to next', 'btn-primary btn-big', `data-id="${next.id}"`) : btn('done', 'Save this find', 'btn-primary btn-big')}</div></main>`;
+  }
+  function turnin() {
+    const n = S.finds.length, not = S.finds.filter(lack).length;
+    app.innerHTML = `${head('Turn in my finds', '', true)}<main class="main" style="max-width: 640px"><div><h1 tabindex="-1">${plural(n, 'find')} ready</h1><p class="lede" style="margin-top: 6px">Your photos and answers go into one file.</p></div>
+      ${not ? `<p class="note w">${not === 1 ? 'One find is' : `${not} finds are`} missing a photo or answers. You can still turn ${not === 1 ? 'it' : 'them'} in.</p>` : ''}
+      <label class="f">Your name<input class="in" id="by" value="${esc(S.by)}" maxlength="60" autocomplete="off" placeholder="First name and last initial"></label>${btn('save', 'Save my finds file', 'btn-primary btn-big')}
+      <ol class="card steps"><li><i>1</i><span><strong>Save the file</strong>It goes to your downloads.</span></li><li><i>2</i><span><strong>Give it to your teacher</strong>Turn it in the way your class turns in work.</span></li><li><i>3</i><span><strong>Found more later?</strong>Add them here, save again, and turn in the new file.</span></li></ol>
+      <p class="note">Your finds stay on this device too. The file is your safe copy.</p></main>`;
+  }
+  const view = (fn, focus) => { fn(); window.scrollTo(0, 0); const h = $(focus || 'h1', app); if (h) h.focus({ preventScroll: true }); };
+  function leaveFind() { const f = find(), listed = f && data.list.some((t) => key(t.name) === key(f.name)); if (f && (empty(f) || (listed && !f.photo && empty({ ...f, name: '' })))) S.finds.splice(S.finds.indexOf(f), 1); touch(); }
+  /* One photo opens the crop window. Several at once each start a find. */
+  async function photosIn(files, f) {
+    if (!files.length) return;
+    if (files.length === 1) {
+      const p = await CM.takePhoto(files[0], photos); if (!p) return; const g = f || blank(); if (!f) S.finds.push(g); Object.assign(g, p); at = g.id; touch(); edit(); return;
+    }
+    let ok = 0; toast(`Adding ${files.length} photos…`);
+    for (const x of files.slice(0, 200)) { const p = await CM.takePhoto(x, photos, true); if (stopped) return; if (p) { S.finds.push(Object.assign(blank(), p)); ok++; } }
+    touch(); home(); if (ok) toast(`${plural(ok, 'photo')} added. Open each one to add your answers.`);
+  }
+  const IMG = 'image/*,.heic,.heif';
+  const ACT = {
+    home: () => { leaveFind(); view(home); }, done: () => { leaveFind(); view(home); },
+    add: () => { const f = blank(); S.finds.push(f); at = f.id; view(edit, '[data-k]'); if (coarse) document.activeElement.blur(); },
+    item: (b) => { const f = blank(); f.name = data.list.find((t) => t.id === b.dataset.id).name; S.finds.push(f); at = f.id; view(edit); },
+    edit: (b) => { at = b.dataset.id; view(edit); }, next: (b) => { leaveFind(); at = b.dataset.id; view(edit); },
+    batch: async () => photosIn(await CM.pickFiles(IMG, true)), camera: async () => photosIn((await CM.pickFiles('image/*', false, true)).slice(0, 1), find()), 'choose-photo': async () => photosIn((await CM.pickFiles(IMG)).slice(0, 1), find()),
+    crop: async () => { const f = find(), c = await CM.crop(await CM.canvasOf(photos.get(f.photo))); if (c) { f.photo = photos.add(await CM.encode(c)); touch(); edit(); } },
+    choose: (b) => { CM.choose(b, find()); touch(); },
+    remove: () => { const f = find(), i = S.finds.indexOf(f); S.finds.splice(i, 1); touch(); view(home); if (!empty(f)) toast('Find removed.', () => { S.finds.splice(i, 0, f); touch(); home(); }); },
+    turnin: () => view(turnin),
+    save: async () => {
+      const by = $('#by').value.trim(); if (!by) { $('#by').focus(); toast('Type your name first.'); return; } S.by = by; await flush();
+      const used = {}; S.finds.forEach((f) => { if (f.photo) used[f.photo] = photos.get(f.photo); });
+      const name = CM.fileName(`${by} - ${data.name} - ${plural(S.finds.length, 'find')}`) + '.json';
+      CM.download(JSON.stringify({ app: 'Collection Maker', version: 1, kind: 'finds', collection: data.id, name: data.name, questions: qs, by, finds: S.finds, photos: used }), name, 'application/json');
+      toast(opt.trial ? `${name} is in your downloads. Add it under Review finds to see how it works.` : `${name} is in your downloads. Turn it in to your teacher.`);
+    },
+    load: async () => {
+      const f = (await CM.pickFiles('.json,application/json'))[0]; if (!f) return; const d = CM.readFile(await f.text());
+      if (!d || d.kind !== 'finds' || !Array.isArray(d.finds)) { toast('That isn’t a finds file. Look for the .json file you saved from here.'); return; }
+      if (d.collection !== data.id) { toast('Those finds are from a different collection.'); return; }
+      let n = 0; d.finds.slice(0, 500).forEach((x) => { if (!x || typeof x !== 'object' || S.finds.some((g) => g.id === x.id)) return; const p = d.photos && d.photos[x.photo], g = { id: str(x.id, 30).replace(/[^\w-]/g, '') || CM.uid(), name: str(x.name, 80), photo: '', raw: '', answers: CM.cleanAnswers(x.answers, qs), at: Number(x.at) || Date.now() }; if (CM.OKPIC.test(p) || CM.OKRAW.test(p)) { g.photo = photos.add(p); g.raw = CM.OKRAW.test(p) ? str(x.raw, 80) || 'iPhone photo' : ''; } S.finds.push(g); n++; });
+      if (!S.by) S.by = str(d.by, 60); touch(); home(); toast(n ? `${plural(n, 'find')} added from your file.` : 'You already have everything in that file.');
+    },
+    fresh: async () => {
+      const r = await ask('Start fresh?', `<p>This removes ${S.by ? `${esc(S.by)}’s` : 'the'} ${plural(S.finds.length, 'find')} from this device. Save the finds file first if anyone still needs it.</p>`, [['', 'Keep them'], ['go', 'Remove them']]);
+      if (r === 'go') { clearTimeout(timer); timer = 0; S = { by: '', finds: [] }; if (keep) await keep.drop(data.id).catch(() => {}); photos.clear(); view(home); }
+    },
+    leave: () => stop(),
+  };
+  const paste = (e) => { const f = CM.pasted(e); if (f && !document.querySelector('dialog[open]') && !$('#by', app)) { e.preventDefault(); photosIn([f], find()); } };
+  app.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && ACT[b.dataset.act]) ACT[b.dataset.act](b); };
+  app.oninput = (e) => { const f = find(); if (f && CM.readField(e, f)) touch(); if (e.target.id === 'by') { S.by = e.target.value; touch(); } };
+  app.ondragover = (e) => { e.preventDefault(); app.classList.add('over'); }; app.ondragleave = () => app.classList.remove('over');
+  app.ondrop = (e) => { e.preventDefault(); app.classList.remove('over'); const fs = [...e.dataTransfer.files]; if (fs.length) photosIn(find() ? fs.slice(0, 1) : fs, find()); };
+  document.addEventListener('paste', paste); document.addEventListener('visibilitychange', onHide); window.addEventListener('beforeunload', onLeave);
+  function stop() { stopped = true; clearTimeout(timer); app.onclick = app.oninput = app.ondragover = app.ondragleave = app.ondrop = null; document.removeEventListener('paste', paste); document.removeEventListener('visibilitychange', onHide); window.removeEventListener('beforeunload', onLeave); CM.closeWindow(); photos.clear(); if (opt.back) opt.back(); }
+  /* The name is typed on the turn-in page; finds come back if this device has them. */
+  document.title = data.name; app.innerHTML = head(data.name);
+  (async () => { if (keep) { try { const w = await keep.get(data.id, photos); if (w && Array.isArray(w.finds)) S = w; } catch (e) { keep.works = false; } } if (!stopped) home(); })();
+  return stop;
+};
+</script>
+<script id="js-show">
+/* =================================================================
+   THE COLLECTION: search it, open one thing, see every find.
+   The teacher's app uses these same screens, with a few more buttons.
+   data = { name, questions, missing, kinds: [{ key, name, about, cover, finds: [{ id, by, name, photo, raw, answers }] }] }
+   ================================================================= */
+CM.view = (() => {
+  'use strict';
+  const { esc, key, plural, pic, btn, link } = CM;
+  const start = () => ({ q: '', pick: {}, order: 'most' });
+  const choiceQs = (d) => d.questions.filter((q) => q.type === 'choice').slice(0, 3);
+  function filtered(d, s) {
+    const words = key(s.q).split(' ').filter(Boolean), picks = Object.entries(s.pick).filter((p) => p[1]);
+    const out = d.kinds.filter((k) => k.finds.some((f) => picks.every(([q, v]) => f.answers[q] === v)) && (!words.length || (() => { const t = key([k.name, k.about, ...k.finds.flatMap((f) => [f.by, ...Object.values(f.answers)])].join(' ')); return words.every((w) => t.includes(w)); })()));
+    return out.sort((a, b) => (s.order === 'most' ? b.finds.length - a.finds.length : 0) || a.name.localeCompare(b.name));
+  }
+  const total = (d) => d.kinds.reduce((n, k) => n + k.finds.length, 0);
+  const counts = (d) => `${plural(d.kinds.length, 'kind')} · ${plural(total(d), 'find')}`;
+  const cards = (d, s, photos) => { const a = filtered(d, s); return a.length ? `<ul class="kinds">${a.map((k) => `<li><button type="button" data-act="kind" data-key="${esc(k.key)}">${pic(photos, k.cover, '', k.name)}<b>${esc(k.name)}</b><small>${plural(k.finds.length, 'find')}</small></button></li>`).join('')}</ul>` : '<p class="soft" style="padding: 24px 0">Nothing matches. Try another word, or choose All.</p>'; };
+  function tools(d, s) {
+    return `<div class="tools"><label class="f q">Search<input class="in" type="search" data-search value="${esc(s.q)}" autocomplete="off"></label>${choiceQs(d).map((q) => (q.options.length <= 7 ? `<div class="f"><span>${esc(q.label)}</span><div data-filter="${q.id}">${CM.chips('filter', ['All', ...q.options], s.pick[q.id] || 'All', q.label)}</div></div>` : `<label class="f">${esc(q.label)}<select class="in" data-filtersel="${q.id}"><option value="">All</option>${q.options.map((o) => `<option ${s.pick[q.id] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`)).join('')}<span class="sp"></span><div class="f"><span>Order</span><div class="seg" role="group" aria-label="Order">${[['most', 'Most found'], ['az', 'A to Z']].map(([v, l]) => `<button type="button" data-act="order" data-val="${v}" aria-pressed="${s.order === v}">${l}</button>`).join('')}</div></div></div>`;
+  }
+  const missing = (d) => (d.missing.length ? `<p class="note"><b>Still looking for:</b> ${d.missing.map(esc).join(', ')}</p>` : '');
+  /* Counts the answers to the question that has the most repeats, such as where each bird was seen. */
+  function tally(d, k) {
+    let best = null; d.questions.filter((q) => q.type !== 'long').forEach((q) => { const m = new Map(); k.finds.forEach((f) => { const v = f.answers[q.id]; if (v) { const x = m.get(key(v)) || { v, n: 0 }; x.n++; m.set(key(v), x); } }); const rows = [...m.values()].sort((a, b) => b.n - a.n), top = rows.length > 1 ? rows[0].n : 0; if (top > 1 && (!best || rows.length > best.rows.length)) best = { q, rows: rows.slice(0, 6) }; });
+    return best ? `<div><h2 style="font-size: 1rem; margin-bottom: 8px">${esc(best.q.label)}</h2><dl class="bars">${best.rows.map((r) => `<dt>${esc(r.v)}</dt><dd><i style="width: ${Math.round(r.n / best.rows[0].n * 70)}%"></i>${r.n}</dd>`).join('')}</dl></div>` : '';
+  }
+  const answers = (d, f) => { const a = d.questions.filter((q) => f.answers[q.id]); return a.length ? `<dl>${a.map((q) => `<div><dt>${esc(q.label.replace(/[?:]\s*$/, ''))}</dt><dd>${esc(f.answers[q.id])}</dd></div>`).join('')}</dl>` : ''; };
+  const kindPage = (d, k, photos, teacher) => `<div class="kind"><section>${pic(photos, k.cover, 'big cover', k.name)}<div><h1 tabindex="-1">${esc(k.name)}</h1><p class="lede">Found ${k.finds.length === 1 ? 'once' : k.finds.length === 2 ? 'twice' : k.finds.length + ' times'}</p></div>${k.about ? `<div class="about"><b>About it</b><p>${esc(k.about)}</p></div>` : ''}</section>
+    <section>${tally(d, k)}<h2>What we found</h2><ul class="list">${k.finds.map((f) => `<li class="card sight">${f.photo && !photos.raw(f.photo) ? `<button type="button" class="ph" data-act="zoom" data-id="${f.id}" aria-label="See the photo larger"><img src="${photos.url(f.photo)}" alt="" loading="lazy"></button>` : pic(photos, f)}<div class="tx">${f.by ? `<b>${esc(f.by)}</b>` : ''}${answers(d, f)}${teacher ? `<div class="row" style="margin-top: 4px">${link('editfind', 'Edit', `data-id="${f.id}" aria-label="Edit the find${f.by ? ` from ${esc(f.by)}` : ''}"`)}${link('takeout', 'Remove', `data-id="${f.id}" aria-label="Remove the find${f.by ? ` from ${esc(f.by)}` : ''}"`)}</div>` : ''}</div></li>`).join('')}</ul></section></div>`;
+  const zoom = (photos, f) => CM.open(`<div class="row"><h2 id="dlg-h" class="sp">${esc(f.name || 'Photo')}</h2><button type="button" class="btn" data-v="" autofocus>Close</button></div><img class="full" src="${photos.url(f.photo)}" alt="${esc(f.name)}">`, 'lg');
+  async function print(d, photos) {
+    let p = document.getElementById('print'); if (!p) { p = document.createElement('div'); p.id = 'print'; document.body.appendChild(p); } const src = (f) => (f && f.photo && !photos.raw(f.photo) ? photos.url(f.photo) : '');
+    p.innerHTML = filtered(d, { ...start(), order: 'az' }).map((k) => `<section><h1>${esc(k.name)}</h1>${src(k.cover) ? `<img class="cv" src="${src(k.cover)}" alt="">` : ''}${k.about ? `<p class="ab">${esc(k.about)}</p>` : ''}<div class="gd">${k.finds.map((f) => `<div class="it">${src(f) ? `<img src="${src(f)}" alt="">` : ''}<div>${f.by ? `<b>${esc(f.by)}</b>` : ''}${answers(d, f)}</div></div>`).join('')}</div></section>`).join('');
+    await Promise.all([...p.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))); window.print();
+  }
+  /* Handles search and filters for any screen that shows tools() and cards(). */
+  function wire(e, s, redraw) {
+    const t = e.target; if (t.matches('[data-search]')) { s.q = t.value; redraw(); return true; } if (t.matches('[data-filtersel]')) { s.pick[t.dataset.filtersel] = t.value; redraw(); return true; } return false;
+  }
+  function press(b, s, redraw) {
+    if (b.dataset.act === 'filter') { const w = b.closest('[data-filter]'), v = b.dataset.val; s.pick[w.dataset.filter] = v === 'All' ? '' : v; w.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); redraw(); return true; }
+    if (b.dataset.act === 'order') { s.order = b.dataset.val; b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); redraw(); return true; } return false;
+  }
+  return { start, filtered, counts, total, cards, tools, missing, kindPage, zoom, print, wire, press };
+})();
+
+/* The whole class collection on its own: the class file, and "Show on the board". */
+CM.show = (app, data, photos, opt = {}) => {
+  const { $, esc, ic, btn, link } = CM, V = CM.view, s = V.start(); let open = null, was = 0;
+  const head = `<div class="stripe"></div><header class="head"><span class="tile">${ic('app')}</span><b>${esc(data.name)}</b>${opt.back ? btn('leave', 'Back to editing') : ''}</header>`;
+  const grid = () => { open = null; app.innerHTML = `${head}<main class="main"><div><h1 tabindex="-1">Our class collection</h1><p class="lede">${V.counts(data)}</p></div>${V.tools(data, s)}<div id="cards">${V.cards(data, s, photos)}</div>${V.missing(data)}</main>`; };
+  const list = () => V.filtered(data, s);
+  const one = (k) => { open = k.key; const a = list(), i = a.findIndex((x) => x.key === k.key); app.innerHTML = `${head}<main class="main"><div class="row">${link('grid', 'Back to the collection')}<span class="sp"></span>${i > 0 ? btn('kind', 'Previous', '', `data-key="${esc(a[i - 1].key)}"`) : ''}${i >= 0 && i < a.length - 1 ? btn('kind', 'Next', '', `data-key="${esc(a[i + 1].key)}"`) : ''}</div>${V.kindPage(data, k, photos)}</main>`; window.scrollTo(0, 0); const h = $('h1', app); if (h) h.focus({ preventScroll: true }); };
+  const cards = () => { $('#cards', app).innerHTML = V.cards(data, s, photos); };
+  const toGrid = () => { grid(); window.scrollTo(0, was); };
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-act]'); if (!b || V.press(b, s, cards)) return; const a = b.dataset.act;
+    if (a === 'kind') { if (!open) was = window.scrollY; one(data.kinds.find((k) => k.key === b.dataset.key)); if (!opt.back) history.pushState({ k: b.dataset.key }, ''); }
+    if (a === 'grid') toGrid(); if (a === 'leave') stop(); if (a === 'zoom') V.zoom(photos, data.kinds.flatMap((k) => k.finds).find((f) => f.id === b.dataset.id));
+  };
+  app.oninput = (e) => V.wire(e, s, cards);
+  const pop = (e) => { const k = e.state && data.kinds.find((x) => x.key === e.state.k); if (k) one(k); else toGrid(); };
+  if (!opt.back) window.addEventListener('popstate', pop);
+  function stop() { app.onclick = app.oninput = null; CM.closeWindow(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (opt.back) opt.back(); }
+  document.title = data.name; grid(); return stop;
+};
+</script>
+<script id="js-teacher">
+/* =================================================================
+   TEACHER: set up a collection, review finds, share the collection.
+     1. The collection        5. Set up
+     2. Files in and out      6. Review
+     3. Drafts                7. Class collection and sharing
+     4. Getting around        8. Clicks and typing
+   ================================================================= */
+CM.teacher = (app) => {
+  const { $, $$, esc, uid, key, plural, str, ic, btn, link, toast, open, ask } = CM, V = CM.view;
+  const photos = new CM.Photos(), keep = new CM.Keeper('teachapps-collection');
+  /* ---------------- 1. THE COLLECTION ----------------
+     finds: every find that was turned in. state is 'new' (to review), 'in' or 'out'.
+       orig = what the student wrote. sig = a short code for the student's version, so a repeat is
+       skipped. next = a newer version from the student that the teacher hasn't looked at.
+     kinds: what the teacher changed on a page ({ about, cover }), by name.
+     gone: finds that were deleted, so they don't come back. */
+  let G = null, handle = null, dirty = false, cur = null, stop = null, vs = V.start(), drafts = [], smaller = null, timer = 0;
+  const ART = [["#E6EFD9", "<svg width=\"104\" height=\"78\" viewBox=\"0 0 96 72\" aria-hidden=\"true\" fill=\"#5B8FD0\" stroke=\"#233F6E\" stroke-width=\"1.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M10 58L30 42C32 28 42 20 52 19L62 4L72 20C75 22 76 25 76 28L86 32L76 36C74 53 60 60 44 58C36 57 30 54 27 50Z\"></path><path d=\"M38 41C46 35 56 37 62 43C54 51 44 50 38 41Z\" fill=\"#3767AE\"></path><circle cx=\"66\" cy=\"27\" r=\"2\" fill=\"#0f172a\"></circle><path d=\"M46 58V67M54 58V67\"></path><path d=\"M57 36C60 46 54 54 43 57.5C60 60 73 51 75 36C69 33 62 33 57 36Z\" fill=\"#EEF3F8\" stroke=\"none\"></path><path d=\"M76 28L86 32L76 36Z\" fill=\"#3A4650\"></path></svg>"], ["#FBEFD5", "<svg width=\"104\" height=\"78\" viewBox=\"0 0 96 72\" aria-hidden=\"true\" stroke=\"#33211F\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 26L18 16M28 38H12M32 50L18 60M64 26L78 16M68 38H84M64 50L78 60M42 16L36 6M54 16L60 6\" fill=\"none\"></path><ellipse cx=\"48\" cy=\"40\" rx=\"21\" ry=\"25\" fill=\"#D2483F\"></ellipse><path d=\"M31 25C40 30 56 30 65 25C62 18 56 15 48 15C40 15 34 18 31 25Z\" fill=\"#33211F\"></path><path d=\"M48 29V65\"></path><circle cx=\"39\" cy=\"40\" r=\"4\" fill=\"#33211F\"></circle><circle cx=\"57\" cy=\"40\" r=\"4\" fill=\"#33211F\"></circle><circle cx=\"41\" cy=\"54\" r=\"3.5\" fill=\"#33211F\"></circle><circle cx=\"55\" cy=\"54\" r=\"3.5\" fill=\"#33211F\"></circle></svg>"], ["#E7ECEF", "<svg width=\"104\" height=\"78\" viewBox=\"0 0 96 72\" aria-hidden=\"true\" stroke=\"#4A5862\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M10 58L18 30L38 14L62 16L82 34L86 58Z\" fill=\"#A9B4BC\"></path><path d=\"M18 30L42 36L38 14Z\" fill=\"#CBD4DA\"></path><path d=\"M42 36L62 16L82 34Z\" fill=\"#BAC5CC\"></path><path d=\"M42 36L48 58\" fill=\"none\"></path></svg>"], ["#EDF5E4", "<svg width=\"104\" height=\"78\" viewBox=\"0 0 96 72\" aria-hidden=\"true\" stroke=\"#3C6A24\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M22 52C16 26 40 8 78 10C80 44 56 64 22 52Z\" fill=\"#8FBF6A\"></path><path d=\"M10 64L62 24M36 44V28M36 44L54 48M48 34V20M48 34L66 36\" fill=\"none\"></path></svg>"]];
+  const ASK = { color: ['Color', 'choice', ['Red', 'Brown', 'Blue', 'Gray', 'Black', 'White', 'Yellow']], where: ['Where did you find it?', 'short'], learn: ['What did you learn about it?', 'long'], doing: ['What was it doing?', 'short'], legs: ['How many legs?', 'choice', ['0', '6', '8', 'More than 8']], wings: ['Does it have wings?', 'choice', ['Yes', 'No']], feel: ['How does it feel?', 'choice', ['Smooth', 'Rough', 'Bumpy', 'Sharp']], type: ['Rock type', 'choice', ['Igneous', 'Sedimentary', 'Metamorphic', 'Not sure']], shape: ['Leaf shape', 'choice', ['Oval', 'Heart', 'Needle', 'Hand', 'Long and thin']], edge: ['Leaf edge', 'choice', ['Smooth', 'Toothed', 'Lobed']], rcolor: ['Color', 'choice', ['Gray', 'White', 'Black', 'Brown', 'Red', 'Pink', 'Green']] };
+  const IDEAS = [['Schoolyard birds', 'Look up, listen, and stay far enough away not to scare them.', ['color', 'where', 'doing', 'learn'], 'Name, color, where it was, what it was doing'], ['Bugs', 'Look closely, but don’t touch. Put back anything you move.', ['legs', 'wings', 'where', 'learn'], 'Name, number of legs, wings or not, where it lives'], ['Rocks', 'Look for different colors, shapes and sizes.', ['rcolor', 'feel', 'type', 'where', 'learn'], 'Name, color, how it feels, rock type'], ['Leaves and trees', 'Use leaves that have already fallen.', ['shape', 'edge', 'where', 'learn'], 'Tree name, leaf shape, edges, where it grows']];
+  const question = (k) => ({ id: uid(), label: ASK[k][0], type: ASK[k][1], options: ASK[k][2] || [] });
+  const fresh = (idea) => ({ id: uid(), name: idea ? idea[0] : '', directions: idea ? idea[1] : '', mode: 'any', list: [], extra: true, questions: (idea ? idea[2] : ['color', 'where', 'learn']).map(question), names: 'first', finds: [], kinds: {}, gone: {} });
+  const title = () => G.name.trim() || 'My collection';
+  const inn = () => G.finds.filter((f) => f.state === 'in'), out = () => G.finds.filter((f) => f.state === 'out'), queue = () => G.finds.filter((f) => f.state === 'new' || f.next);
+  const first = (f) => (f.by || '').split(/\s+/)[0] || 'The student';
+  const K = (name) => 'k:' + key(name), page = (name) => (Object.prototype.hasOwnProperty.call(G.kinds, K(name)) ? G.kinds[K(name)] : {});
+  const shownAs = (by, how) => (how === 'none' ? '' : how === 'initials' ? by.split(/\s+/).filter(Boolean).map((w) => [...w][0].toUpperCase() + '.').join(' ') : how === 'first' ? by.split(/\s+/)[0] : by);
+  /* The approved finds, grouped by name, the way the class sees them. */
+  function classData(names) {
+    const m = new Map(), longs = G.questions.filter((q) => q.type === 'long');
+    inn().forEach((f) => { const k = key(f.name); if (!m.has(k)) m.set(k, { key: k, name: f.name.trim(), finds: [] }); m.get(k).finds.push({ id: f.id, by: names ? shownAs(f.by, names) : f.by, name: f.name.trim(), photo: f.photo, raw: f.raw, answers: f.answers }); });
+    const kinds = [...m.values()].map((k) => { const p = page(k.name), see = k.finds.filter((f) => f.photo && !photos.raw(f.photo)); let about = p.about; if (about == null) { about = ''; for (const f of k.finds) { const q = longs.find((x) => f.answers[x.id]); if (q) { about = f.answers[q.id]; break; } } } return { ...k, about, cover: see.find((f) => f.id === p.cover) || see[0] || k.finds[0] }; });
+    return { name: title(), questions: G.questions, missing: G.mode === 'list' ? G.list.filter((t) => !m.has(key(t.name))).map((t) => t.name) : [], kinds };
+  }
+  const touch = () => { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 500); };
+  const undoable = (text, change) => { const was = structuredClone(G), c = cur; change(); touch(); render(); toast(text, () => { G = was; cur = c; touch(); render(); }); };
+
+  /* ---------------- 2. FILES IN AND OUT ---------------- */
+  const hash = (s) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const cleanId = (v) => str(v, 40).replace(/[^\w-]/g, '');
+  const goodPhoto = (all, id) => { const d = all && typeof all === 'object' && Object.prototype.hasOwnProperty.call(all, id) ? all[id] : ''; return typeof d === 'string' && (CM.OKPIC.test(d) || CM.OKRAW.test(d)) ? d : ''; };
+  function toFile() {
+    const p = {}; G.finds.forEach((f) => [f, f.orig, f.next].forEach((x) => { if (x && x.photo && photos.get(x.photo)) p[x.photo] = photos.get(x.photo); }));
+    return { app: 'Collection Maker', version: 1, kind: 'collection', ...G, photos: p };
+  }
+  /* Everything in an opened file is checked, so a damaged file can't break the app. */
+  function fromFile(d) {
+    const g = fresh(); g.id = cleanId(d.id) || uid(); g.name = str(d.name, 80); g.directions = str(d.directions, 400); g.mode = d.mode === 'list' ? 'list' : 'any'; g.extra = d.extra !== false; g.names = ['initials', 'none'].includes(d.names) ? d.names : 'first'; g.questions = CM.cleanQuestions(d.questions);
+    g.list = (Array.isArray(d.list) ? d.list : []).slice(0, 200).map((t) => ({ id: cleanId(t && t.id) || uid(), name: str(t && t.name, 80).trim() })).filter((t) => t.name);
+    const ids = new Set(), ver = (x) => { const o = { name: str(x.name, 80), photo: '', raw: '', answers: CM.cleanAnswers(x.answers, g.questions) }, p = goodPhoto(d.photos, x.photo); if (p) { const id = cleanId(x.photo) || uid(); if (!photos.get(id)) photos.add(p, id); o.photo = id; o.raw = CM.OKRAW.test(p) ? str(x.raw, 80) || 'iPhone photo' : ''; } return o; };
+    (Array.isArray(d.finds) ? d.finds : []).slice(0, 5000).forEach((x) => { if (!x || typeof x !== 'object') return; const id = cleanId(x.id) || uid(); if (ids.has(id)) return; ids.add(id); const f = { id, by: str(x.by, 60), at: Number(x.at) || 0, state: ['in', 'out'].includes(x.state) ? x.state : 'new', why: str(x.why, 60), was: x.was === 'in' ? 'in' : '', sig: str(x.sig, 40), ...ver(x) }; f.orig = x.orig && typeof x.orig === 'object' ? ver(x.orig) : ver(x); if (x.next && typeof x.next === 'object') f.next = { ...ver(x.next), sig: str(x.next.sig, 40) }; g.finds.push(f); });
+    if (d.kinds && typeof d.kinds === 'object') Object.entries(d.kinds).slice(0, 5000).forEach(([k, v]) => { if (!k.startsWith('k:') || !v || typeof v !== 'object') return; const o = {}; if (typeof v.about === 'string') o.about = v.about.slice(0, 3000); if (v.cover) o.cover = cleanId(v.cover); g.kinds[k] = o; });
+    if (d.gone && typeof d.gone === 'object') Object.entries(d.gone).slice(0, 5000).forEach(([k, v]) => { if (cleanId(k) === k && k !== '__proto__') g.gone[k] = str(v, 40); }); return g;
+  }
+  const stem = () => CM.fileName(title()) || 'My collection';
+  async function save() {
+    const data = JSON.stringify(toFile()), name = `${stem()}.json`;
+    if (window.showSaveFilePicker) {
+      try { const h = handle || await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Collection', accept: { 'application/json': ['.json'] } }] }), w = await h.createWritable(); await w.write(data); await w.close(); handle = h; dirty = false; toast(`Saved to ${h.name}.`); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; handle = null; }
+    }
+    CM.download(data, name, 'application/json'); dirty = false; toast(`${name} is in your downloads. Open it here to keep working.`);
+  }
+  /* Opens a saved collection, or lets a student use the teacher's file from here. */
+  async function openAny(file, h) {
+    const d = CM.readFile(await file.text()); if (!d) { toast('That isn’t a Collection Maker file.'); return; }
+    if (d.version > 1) { toast('That file was made with a newer version. Download the newest Collection Maker to open it.'); return; }
+    if (d.kind === 'student') { leave(() => runStudent(d)); return; }
+    if (d.kind === 'class') { leave(() => { const p = new CM.Photos(); Object.entries(d.photos || {}).forEach(([k]) => { const x = goodPhoto(d.photos, k); if (x) p.add(x, k); }); stop = CM.show(app, cleanClass(d), p, { back: () => { stop = null; p.clear(); render(); } }); }); return; }
+    if (d.kind === 'finds') { if (G) addFiles([file]); else toast('That’s a student’s finds file. Open your collection first, then add it under Review finds.'); return; }
+    if (d.kind !== 'collection') { toast('That isn’t a Collection Maker file.'); return; }
+    leave(() => { photos.clear(); use(fromFile(d), h); toast(`Opened ${file.name}.`); dirty = false; convertAll(); });
+  }
+  const cleanClass = (d) => { const qs = CM.cleanQuestions(d.questions), f = (x) => ({ id: cleanId(x.id), by: str(x.by, 60), name: str(x.name, 80), photo: cleanId(x.photo), raw: '', answers: CM.cleanAnswers(x.answers, qs) }); return { name: str(d.name, 80), questions: qs, missing: (Array.isArray(d.missing) ? d.missing : []).map((m) => str(m, 80)), kinds: (Array.isArray(d.kinds) ? d.kinds : []).filter((k) => k && Array.isArray(k.finds)).map((k) => ({ key: str(k.key, 90), name: str(k.name, 80), about: str(k.about, 3000), cover: k.cover ? f(k.cover) : null, finds: k.finds.filter(Boolean).map(f) })) }; };
+  const forStudents = () => ({ app: 'Collection Maker', version: 1, kind: 'student', id: G.id, name: title(), directions: G.directions, mode: G.mode === 'list' && G.list.length ? 'list' : 'any', list: G.mode === 'list' ? G.list : [], extra: G.extra || !G.list.length, questions: G.questions });
+  const cleanStudent = (d) => { const g = fromFile({ ...d, finds: [] }); return { ...d, id: g.id, name: g.name || 'My collection', directions: g.directions, mode: g.mode, list: g.list, extra: g.extra, questions: g.questions }; };
+  function runStudent(d, trial) { stop = CM.student(app, cleanStudent(d), { trial, back: () => { stop = null; render(); } }); }
+  /* The files teachers hand out: this page's own styles and scripts, plus the data. */
+  function pageFile(name, data, scripts, boot) {
+    const end = '</scr' + 'ipt>', csp = $('meta[http-equiv="Content-Security-Policy"]'), icon = $('link[rel="icon"]');
+    return new Blob([`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n${csp ? csp.outerHTML : ''}\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(name)}</title>\n${icon ? icon.outerHTML : ''}\n<style>${$('#css-base').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If nothing happens, open this file in a web browser like Chrome, Edge or Safari. You can also go to teachapps.org/collection-maker.html and open it there.</p></div>\n<script type="application/json" id="cm-data">`, CM.inScript(data), `${end}\n`, ...scripts.map((s) => `<script>${$(s).textContent}${end}\n`), `<script>\n${boot}\n${end}\n</body>\n</html>\n`], { type: 'text/html' });
+  }
+  const READ = 'const el = document.getElementById("cm-data"), data = JSON.parse(el.textContent); el.remove();';
+  const studentFile = () => pageFile(title(), forStudents(), ['#js-shared', '#js-student'], `${READ}\nCM.student(document.getElementById("app"), data);`);
+  async function classFile(tell) {
+    const d = classData(G.names), p = {}; let n = 0; const all = d.kinds.flatMap((k) => k.finds).filter((f) => f.photo && !photos.raw(f.photo));
+    for (const f of all) { p[f.photo] = smaller ? await CM.encode(await CM.canvasOf(photos.get(f.photo)), 640, 0.7) : photos.get(f.photo); n++; if (smaller && n % 5 === 0) tell(`Making photos smaller: ${n} of ${all.length}`); }
+    const lite = (f) => { const { raw, ...r } = f; return r; };
+    return pageFile(d.name, { app: 'Collection Maker', version: 1, kind: 'class', ...d, kinds: d.kinds.map((k) => ({ ...k, cover: k.cover ? lite(k.cover) : null, finds: k.finds.map(lite) })), photos: p }, ['#js-shared', '#js-show'], `${READ}\nconst photos = new CM.Photos(); Object.entries(data.photos).forEach(([k, v]) => photos.add(v, k)); delete data.photos;\nCM.show(document.getElementById("app"), data, photos);`);
+  }
+
+  /* Reads finds files. Repeats are skipped, and changed finds wait for the teacher. */
+  function takeIn(d) {
+    const by = str(d.by, 60).trim() || 'No name', theirs = CM.cleanQuestions(d.questions), r = { by, total: 0, fresh: 0, same: 0, changed: 0 };
+    const match = theirs.map((q) => [q.id, (G.questions.find((x) => x.id === q.id) || G.questions.find((x) => key(x.label) === key(q.label)) || {}).id]).filter((x) => x[1]);
+    d.finds.slice(0, 1000).forEach((x) => {
+      if (!x || typeof x !== 'object') return; const id = cleanId(x.id); if (!id) return; r.total++;
+      const given = CM.cleanAnswers(x.answers, theirs), p = goodPhoto(d.photos, x.photo), v = { name: str(x.name, 80).trim(), photo: '', raw: CM.OKRAW.test(p) ? str(x.raw, 80) || 'iPhone photo' : '', answers: {} }; match.forEach(([a, b]) => { if (given[a]) v.answers[b] = given[a]; });
+      const sig = hash([v.name, ...Object.entries(given).sort().flat(), hash(p)].join('\u0001')), old = G.finds.find((f) => f.id === id);
+      if ((old && (old.sig === sig || (old.next && old.next.sig === sig))) || (!old && G.gone[id] === sig)) { r.same++; return; }
+      if (p) v.photo = photos.add(p);
+      if (old && old.state !== 'new') { old.next = { ...v, sig }; r.changed++; return; }
+      const f = { id, by, at: Number(x.at) || Date.now(), state: 'new', why: '', was: '', sig, ...v, orig: structuredClone(v) }; if (old) Object.assign(old, f); else G.finds.push(f); r.fresh++;
+    });
+    return r;
+  }
+  const raws = () => G.finds.flatMap((f) => [f, f.orig, f.next]).filter((x) => x && x.photo && photos.raw(x.photo));
+  async function convertAll(tell) {
+    const ids = [...new Set(raws().map((x) => x.photo))]; let n = 0, bad = 0; const g = G.id;
+    for (const id of ids) {
+      if (tell) tell(n, ids.length);
+      try { const c = (await CM.heic.open(CM.toBlob(photos.get(id)))).canvas, p = photos.add(await CM.encode(c)); if (!G || G.id !== g) return { n: 0, bad: 0 }; raws().filter((x) => x.photo === id).forEach((x) => { x.photo = p; x.raw = ''; }); } catch (e) { bad++; }
+      n++;
+    }
+    if (ids.length) { if (bad < ids.length) touch(); if (!stop && !$('dialog[open]')) render(); } return { n: ids.length, bad };
+  }
+  async function addFiles(files) {
+    const rows = [], row = (a, b) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`; let body, acts, closed = false;
+    const v = open(`<h2 id="dlg-h">Adding student files</h2><div class="dbody" id="af" aria-live="polite"><p class="soft">Reading files…</p></div><div class="dacts" id="aa"></div>`, '', () => { body = $('#af'); acts = $('#aa'); });
+    v.then((x) => { closed = true; if (G && here().s !== 'review' && x === 'go') go('review'); else if (!stop) render(); });
+    for (const file of files) {
+      let d = null; try { d = CM.readFile(await file.text()); } catch (e) { /* shown below */ }
+      if (!d || d.kind !== 'finds' || !Array.isArray(d.finds)) { rows.push(row(file.name, 'Not a finds file')); continue; }
+      const r = takeIn(d), bits = [r.fresh ? `${r.fresh} new` : '', r.changed ? `${r.changed} changed` : '', r.same ? `${r.same} already here` : ''].filter(Boolean); rows.push(row(`${r.by}, ${plural(r.total, 'find')}`, (bits.join(', ') || 'Nothing in it') + (d.collection !== G.id ? '. From another collection' : ''))); if (!closed) body.innerHTML = `<ul class="files">${rows.join('')}</ul>`;
+    }
+    touch(); if (!queue().some((f) => f.id === cur)) cur = null; const list = `<ul class="files">${rows.join('')}</ul>`;
+    const c = await convertAll((n, all) => { if (!closed) body.innerHTML = `<p>Converting iPhone photos: ${n + 1} of ${all}</p><div class="meter"><i style="width: ${n / all * 100}%"></i></div>${list}`; }); if (closed) return;
+    body.innerHTML = list + (c.bad ? `<div class="note w"><b>${plural(c.bad, 'iPhone photo')} can’t be shown in this browser.</b><br>Save your collection, then open it in Chrome, which can convert them on most computers. You can still review everything here.</div>` : ''); acts.innerHTML = `${c.bad ? '<button type="button" class="btn" id="afs">Save collection</button>' : ''}<button type="button" class="btn btn-primary" data-v="go" autofocus>${queue().length ? 'Review finds' : 'Done'}</button>`; if (c.bad) $('#afs').onclick = save; $('[data-v]', acts).focus();
+  }
+
+  /* ---------------- 3. DRAFTS ---------------- */
+  async function flush() {
+    if (!timer) return; clearTimeout(timer); timer = 0; if (!G) return;
+    try { await keep.put(G.id, G, { name: title(), about: `${plural(G.finds.length, 'find')}${queue().length ? `, ${queue().length} to review` : ''}` }, photos); }
+    catch (e) { if (keep.works) toast('This browser can’t keep a draft. Use Save collection to keep your work.'); keep.works = false; }
+  }
+  window.addEventListener('beforeunload', (e) => { if (G && dirty && (!keep.works || timer)) { flush(); e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  async function leave(then) {
+    await flush();
+    if (G && dirty && !keep.works) { const r = await ask(`Leave ${title()}?`, '<p>It has changes that aren’t saved, and this browser can’t keep a draft.</p>', [['', 'Keep working'], ['go', 'Leave without saving']]); if (r !== 'go') return; }
+    then();
+  }
+  function use(g, h) { G = g; handle = h || null; dirty = false; cur = null; smaller = null; vs = V.start(); go(queue().length ? 'review' : inn().length ? 'class' : 'setup'); }
+
+  /* ---------------- 4. GETTING AROUND ----------------
+     The address ends in #setup, #review and so on, so the Back button works. */
+  const here = () => { const [s, k] = location.hash.slice(1).split('/'); let n = ''; try { n = decodeURIComponent(k || ''); } catch (e) { /* not ours */ } return { s, k: n }; };
+  function go(s) { if (location.hash.slice(1) === s) render(); else location.hash = s; }
+  window.addEventListener('hashchange', () => { if (stop) { const x = stop; stop = null; x(); } CM.closeWindow(); render(); window.scrollTo(0, 0); const h = $('h1[tabindex]', app); if (h) h.focus({ preventScroll: true }); });
+  const LOGO = '<a class="home-link" href="apps.html" aria-label="Back to Teach Apps"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a>';
+  function shell(tab, body) {
+    const n = queue().length, t = (s, l) => `<button type="button" data-act="tab" data-to="${s}" ${tab === s ? 'aria-current="page"' : ''}>${l}</button>`;
+    app.innerHTML = `<div class="stripe"></div><header class="bar">${LOGO}<span class="vr"></span><span class="tile">${ic('app')}</span><button type="button" class="nm" data-act="home">Collection Maker</button><span class="sl">/</span><span class="cn">${esc(title())}</span><nav class="tabs" aria-label="Sections">${t('setup', 'Set up')}${t('review', `Review finds${n ? ` · ${n}` : ''}`)}${t('class', 'Class collection')}</nav><span class="sp"></span>${btn('save', 'Save collection')}</header>${body}`;
+  }
+  function render() {
+    if (stop) return; bind(); document.title = 'Collection Maker · Teach Apps'; const { s, k } = here();
+    if (!G || !s) home(); else if (s === 'review') review(); else if (s === 'left') left(); else if (s === 'class') klass(); else if (s === 'kind') kind(k); else if (s === 'share') share(); else setup();
+  }
+  async function home() {
+    drafts = await keep.list(); if (stop || (G && here().s)) return;
+    app.innerHTML = `<div class="stripe"></div><header class="bar">${LOGO}<span class="vr"></span><span class="tile">${ic('app')}</span><span class="nm">Collection Maker</span><span class="sp"></span><span class="priv">${ic('lock', 16)}Your work stays on this computer</span></header><main class="wrap"><div><h1>Build a collection with your class.</h1><p class="lede" style="margin-top: 10px; font-size: 1.125rem">Choose what to collect. Students go find it, take photos and write what they learned. You bring it all together.</p></div>
+      ${drafts.length ? `<div class="list">${drafts.slice(0, 6).map((d, i) => `<div class="draft"><span><b>${i ? '' : 'Pick up where you left off: '}${esc(d.name)}</b>. ${esc(d.about)}</span>${btn('draft', 'Keep working', '', `data-id="${esc(d.id)}" aria-label="Keep working on ${esc(d.name)}"`)}<button type="button" class="ib" data-act="undraft" data-id="${esc(d.id)}" aria-label="Remove ${esc(d.name)} from this browser">${ic('x')}</button></div>`).join('')}</div>` : ''}
+      <div class="two"><button type="button" class="go p" data-act="new"><b>New collection</b><span>Name it and choose what students write down.</span></button><button type="button" class="go" data-act="open"><b>Open a collection</b><span class="soft">Keep working on one you saved.</span></button></div>
+      <h2 style="margin-top: 14px; font-size: 1.3125rem">Or start from an idea</h2><ul class="ideas">${IDEAS.map((x, i) => `<li><div class="a" style="background: ${ART[i][0]}">${ART[i][1]}</div><b>${x[0]}</b><p>${x[3]}</p>${btn('idea', 'Start with this', '', `data-i="${i}" aria-label="Start with ${x[0]}"`)}</li>`).join('')}</ul>
+      <p class="soft">Students: if your teacher’s file won’t open on its own, ${link('open', 'open it here')}</p></main>`;
+  }
+
+  /* ---------------- 5. SET UP ---------------- */
+  const TYPES = { short: 'Short answer', long: 'Long answer', choice: 'Pick from a list' };
+  function preview() {
+    const box = $('#mini'); if (!box) return; const d = forStudents();
+    box.innerHTML = d.mode === 'list' ? `<strong>${esc(d.name)}</strong><span>0 of ${d.list.length} found</span>${d.list.slice(0, 9).map((t) => `<span class="o">${esc(t.name)}</span>`).join('')}` : `<strong>Add a find</strong><i class="p">Take a photo</i><p>What is it?<i></i></p>${d.questions.slice(0, 6).map((q) => `<p>${esc(q.label)}<i class="${q.type === 'long' ? 'l' : ''}"></i></p>`).join('')}`;
+  }
+  function setup() {
+    const ls = G.mode === 'list';
+    shell('setup', `<div class="su"><main><h1 class="sr-only" tabindex="-1">Set up</h1><div class="pair"><label class="f">Collection name<input class="in" data-g="name" value="${esc(G.name)}" maxlength="80" autocomplete="off" placeholder="Such as Schoolyard birds"></label><label class="f">Directions for students<input class="in" data-g="directions" value="${esc(G.directions)}" maxlength="400" autocomplete="off"></label></div>
+      <section><h2 id="mh">What are students looking for?</h2><div class="modes" role="radiogroup" aria-labelledby="mh">${[['any', 'Anything that fits', 'Students add whatever they find.'], ['list', 'A list of things', 'Students find the things you name.']].map(([v, a, b]) => `<button type="button" role="radio" aria-checked="${G.mode === v}" data-act="mode" data-val="${v}"><span><b>${a}</b><small>${b}</small></span></button>`).join('')}</div></section>
+      ${ls ? `<section><h2>Things to find${G.list.length ? ` <span class="soft" style="font-weight: 400; font-size: 0.9375rem">· ${G.list.length}</span>` : ''}</h2>${G.list.length ? `<ol class="items">${G.list.map((t) => `<li><span>${esc(t.name)}</span><button type="button" class="ib" data-act="unitem" data-id="${t.id}" aria-label="Remove ${esc(t.name)}">${ic('x', 18)}</button></li>`).join('')}</ol>` : ''}<div class="row">${btn('items', G.list.length ? 'Edit the list' : 'Add things to find', G.list.length ? '' : 'btn-primary')}<label class="ck"><input type="checkbox" data-g="extra" ${G.extra ? 'checked' : ''}>Students can also add things not on the list</label></div></section>` : ''}
+      <section><h2>What do students fill in?</h2><ul class="card qs"><li><b>Photo</b><small>Picture</small><small class="al">Always</small></li><li><b>What is it?</b><small>Short answer</small><small class="al">Always</small></li>${G.questions.map((q) => `<li><b>${esc(q.label)}</b><small>${TYPES[q.type]}</small>${link('question', 'Edit', `data-id="${q.id}" style="width: 84px" aria-label="Edit the question ${esc(q.label)}"`)}</li>`).join('')}</ul><div>${btn('question', 'Add a question')}</div></section>
+      <p class="note"><b>Using iPhones?</b> Set Camera &gt; Formats to Most Compatible in Settings before students go out.</p></main>
+      <aside aria-label="Student file"><h2 style="font-size: 1rem">What students see</h2><div class="mini" id="mini" aria-hidden="true"></div>${btn('try', 'Try it as a student')}${btn('makestudent', 'Make the student file', 'btn-primary btn-big')}<p class="soft" style="font-size: 0.875rem; text-align: center">One file to share with your class. It works without the internet.</p></aside></div>`); preview();
+  }
+  async function editQuestion(id) {
+    const i = G.questions.findIndex((q) => q.id === id), q = i >= 0 ? structuredClone(G.questions[i]) : { id: uid(), label: '', type: 'short', options: [] };
+    const v = await open(`<h2 id="dlg-h">${i >= 0 ? 'Edit the question' : 'Add a question'}</h2><div class="dbody"><label class="f">Question<input class="in" id="ql" value="${esc(q.label)}" maxlength="120" autocomplete="off" ${i < 0 ? 'autofocus' : ''} placeholder="Such as How big is it?"></label><div class="f"><span>How do students answer?</span><div class="seg" style="align-self: flex-start">${Object.entries(TYPES).map(([k, l]) => `<button type="button" data-t="${k}" aria-pressed="${q.type === k}">${l}</button>`).join('')}</div></div><label class="f" id="qo" ${q.type === 'choice' ? '' : 'hidden'}>Choices, one on each line<textarea class="in" id="qot">${esc(q.options.join('\n'))}</textarea></label>${i >= 0 ? `<div class="row"><button type="button" class="btn" data-v="up" ${i ? '' : 'disabled'}>${ic('up', 16)}Move up</button><button type="button" class="btn" data-v="down" ${i < G.questions.length - 1 ? '' : 'disabled'}>${ic('down', 16)}Move down</button><button type="button" class="btn" data-v="del">Delete</button></div>` : ''}</div><div class="dacts"><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" id="qk">Done</button></div>`, '', (end, dlg) => {
+      $$('[data-t]', dlg).forEach((b) => { b.addEventListener('click', () => { q.type = b.dataset.t; $$('[data-t]', dlg).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('#qo').hidden = q.type !== 'choice'; }); });
+      $('#qk').onclick = () => { q.label = $('#ql').value.trim(); q.options = q.type === 'choice' ? [...new Set($('#qot').value.split('\n').map((s) => s.trim().slice(0, 40)).filter(Boolean))].slice(0, 24) : []; if (!q.label) { $('#ql').focus(); return; } if (q.type === 'choice' && q.options.length < 2) { $('#qot').focus(); toast('Add at least two choices.'); return; } end('ok'); };
+    });
+    if (v === 'ok') { if (i >= 0) G.questions[i] = q; else if (G.questions.length < 20) G.questions.push(q); else toast('Twenty questions is the most a collection can have.'); touch(); render(); }
+    if (v === 'del') undoable('Question deleted.', () => G.questions.splice(i, 1));
+    if (v === 'up' || v === 'down') { G.questions.splice(i + (v === 'up' ? -1 : 1), 0, G.questions.splice(i, 1)[0]); touch(); render(); }
+  }
+  async function editItems() {
+    let text = ''; const v = await open(`<h2 id="dlg-h">Things to find</h2><div class="dbody"><label class="f">One on each line<textarea class="in" id="il" style="min-height: 280px" autofocus>${esc(G.list.map((t) => t.name).join('\n'))}</textarea></label></div><div class="dacts"><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" id="ik">Done</button></div>`, 'sm', (end) => { $('#ik').onclick = () => { text = $('#il').value; end('ok'); }; });
+    if (v !== 'ok') return; const seen = new Set(); G.list = text.split('\n').map((s) => s.trim().slice(0, 80)).filter((s) => s && !seen.has(key(s)) && seen.add(key(s))).slice(0, 200).map((name) => G.list.find((t) => key(t.name) === key(name) && t.name === name) || { id: uid(), name }); touch(); render();
+  }
+  function makeStudent() {
+    if (!G.name.trim()) { toast('Give your collection a name first.'); $('[data-g="name"]').focus(); return; }
+    if (G.mode === 'list' && !G.list.length) { toast('Add the things students should find first.'); return; }
+    const n = `${stem()} - student file.html`; CM.download(studentFile(), n); toast(`${n} is in your downloads. Share it with your class.`);
+  }
+
+  /* ---------------- 6. REVIEW ---------------- */
+  const wrote = (f) => ({ orig: f.orig, who: first(f) });
+  const near = (a, b) => { if (!a || !b) return false; if (a.split(' ').some((w) => w.length > 3 && b.split(' ').includes(w))) return true; const m = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length] <= Math.max(1, Math.floor(b.length / 4)); };
+  /* What the collection already holds, for the find being reviewed. */
+  function have(f) {
+    const d = classData(), k = d.kinds.find((x) => x.key === key(f.name)), top = (t) => `<div class="row"><h2>In your collection now</h2><span class="soft">${esc(t)}</span></div>`, all = `<div>${link('tab', 'See the whole collection', 'data-to="class"')}</div>`;
+    if (k) return top(`${k.name}, ${plural(k.finds.length, 'find')}`) + `<ul class="mine">${k.finds.map((x) => `<li>${CM.pic(photos, x)}<div class="row"><b>${esc(x.by)}</b>${link('takeout', 'Remove', `data-id="${x.id}" aria-label="Remove the find from ${esc(x.by)}"`)}</div></li>`).join('')}</ul>${all}`;
+    if (!d.kinds.length) return top('Nothing yet') + '<p>This would be the first thing in your collection.</p>';
+    const maybe = d.kinds.filter((x) => near(key(f.name), x.key)).slice(0, 3);
+    return top(V.counts(d)) + `<p>${f.name.trim() ? `<b>No ${esc(f.name.trim())} yet.</b> This would be the first one.` : '<b>This one needs a name.</b>'}</p><div class="row"><span>${f.name.trim() ? 'Is it really one of these?' : 'Is it one of these?'}</span>${maybe.map((x) => btn('sameas', `${esc(x.name)} · ${x.finds.length}`, '', `data-name="${esc(x.name)}"`)).join('')}<select class="in" data-same aria-label="Choose something in your collection" style="width: auto; max-width: 240px"><option value="">Choose one</option>${d.kinds.sort((a, b) => a.name.localeCompare(b.name)).map((x) => `<option>${esc(x.name)}</option>`).join('')}</select></div>${all}`;
+  }
+  const addLabel = (f) => (inn().some((x) => key(x.name) === key(f.name)) && f.name.trim() ? 'Add with the others' : 'Add to the collection');
+  function photoTools(f) { return `<div class="row">${btn('replace', f.photo ? 'Replace photo' : 'Add a photo')}${f.photo && !f.raw ? btn('crop', 'Crop') : ''}${f.raw ? btn('original', 'Save original') + btn('pastepic', 'Paste a picture') : ''}</div>`; }
+  function review() {
+    const q = queue(); let f = q.find((x) => x.id === cur); if (!f && q.length) { f = q[0]; cur = f.id; }
+    const keepScroll = ($('.queue') || {}).scrollTop, done = G.finds.length - q.length;
+    const side = `<aside><button type="button" class="drop" data-act="addfiles"><strong>Add student files</strong>Drop them all here at once</button><div class="row"><div class="sp"><b>${q.length ? `${q.length} to review` : 'Nothing to review'}</b>${done ? `<p class="soft" style="font-size: 0.875rem">${done} already reviewed.</p>` : ''}</div>${q.filter((x) => x.state === 'new' && x.name.trim()).length > 1 ? link('addall', 'Add all') : ''}</div><ul class="queue">${q.map((x) => `<li><button type="button" data-act="pickfind" data-id="${x.id}" ${x === f ? 'aria-current="true"' : ''}>${CM.pic(photos, x)}<span><b>${esc((x.state === 'new' && x.orig.name) || x.name || 'Not sure yet')}</b><small>${esc(x.by)}</small></span>${x.next ? '<em>Changed</em>' : ''}</button></li>`).join('')}</ul>${out().length ? `<div>${link('tab', `Left out · ${out().length}`, 'data-to="left"')}</div>` : ''}</aside>`;
+    let m;
+    if (!f) m = `<main style="padding-bottom: 40px"><h1 tabindex="-1">${G.finds.length ? 'All reviewed' : 'Add your students’ finds'}</h1><p class="lede">${G.finds.length ? `${plural(inn().length, 'find')} in your collection.` : 'When students turn in their finds files, add them here. You choose what goes in the collection.'}</p><div class="row">${btn('addfiles', 'Add student files', G.finds.length ? '' : 'btn-primary btn-big')}${inn().length ? btn('tab', 'See the class collection', 'btn-primary', 'data-to="class"') : ''}</div></main>`;
+    else if (f.next) m = changed(f);
+    else m = `<main><div class="row"><h1 tabindex="-1">${esc(f.by)} found this</h1><span class="soft">Change anything you like before you add it.</span></div><div class="now"><div>${CM.pic(photos, f, 'big')}${photoTools(f)}<section class="card have" id="have">${have(f)}</section></div><div id="fz">${CM.fields(G.questions, f, wrote(f))}</div></div><div class="stick">${btn('leaveout', 'Leave it out', 'btn-big')}${btn('later', 'Decide later', 'btn-big')}<span class="sp"></span>${btn('approve', addLabel(f), 'btn-primary btn-big', 'id="ap"')}</div></main>`;
+    shell('review', `<div class="rv">${side}${m}</div>`); if (keepScroll) $('.queue').scrollTop = keepScroll;
+  }
+  function changed(f) {
+    const n = f.next, isOut = f.state === 'out', diff = (a, b) => (a || '') !== (b || '');
+    const ver = (t, sub, x, hl) => `<section class="card"><div><h2>${esc(t)}</h2><p class="soft">${esc(sub)}</p></div>${CM.pic(photos, x, 'big')}<dl><dt>Name</dt><dd>${hl && diff(f.name, n.name) ? `<mark>${esc(n.name || '(blank)')}</mark>` : esc(x.name)}</dd>${G.questions.map((q) => `<dt>${esc(q.label)}</dt><dd>${hl && diff(f.answers[q.id], n.answers[q.id]) ? `<mark>${esc(n.answers[q.id] || '(blank)')}</mark>` : esc(x.answers[q.id] || '')}</dd>`).join('')}</dl></section>`;
+    return `<main><div><h1 tabindex="-1">${esc(f.by)} changed a find you ${isOut ? 'left out' : 'already have'}</h1><p class="lede">Nothing changes in your collection unless you choose it.</p></div><div class="vers">${ver(isOut ? 'The one you left out' : 'In your collection now', 'Your version', f)}${ver(`${first(f)}’s new version`, 'What’s different is highlighted', n, true)}</div><div class="stick"><span class="sp"></span>${btn('usenew', isOut ? 'Review the new version' : `Use ${esc(first(f))}’s version`, 'btn-big')}${btn('keepmine', isOut ? 'Keep it out' : 'Keep mine', 'btn-primary btn-big')}</div></main>`;
+  }
+  const byId = (id) => G.finds.find((f) => f.id === id);
+  const step = () => { const q = queue(), i = q.findIndex((f) => f.id === cur); return (q[i + 1] || q[i - 1] || {}).id || null; };
+  function approve(f) { const same = inn().find((x) => x !== f && key(x.name) === key(f.name)); f.name = same ? same.name : f.name.trim(); f.state = 'in'; f.why = ''; }
+  const toTop = () => { window.scrollTo(0, 0); const h = $('h1[tabindex]', app); if (h) h.focus({ preventScroll: true }); };
+  async function newPhoto(f, file) { const p = await CM.takePhoto(file, photos); if (!p) return false; Object.assign(f, p); return true; }
+  function left() {
+    shell('review', `<main class="main" style="max-width: 920px"><div><h1 tabindex="-1">Left out</h1><p class="lede">These are not in the class collection. Students can’t see this list.</p></div>${out().length ? `<ul class="list">${out().map((f) => `<li class="card line">${CM.pic(photos, f)}<span><b>${esc(f.name || 'Not sure yet')}</b><br>${esc(f.by)} · ${esc(f.why || 'left out')}</span>${btn('bringback', 'Bring it back', '', `data-id="${f.id}"`)}${btn('delete', 'Delete', '', `data-id="${f.id}"`)}</li>`).join('')}</ul>` : '<p class="soft">Nothing here.</p>'}<div>${btn('tab', 'Back to review', '', 'data-to="review"')}</div></main>`);
+  }
+
+  /* ---------------- 7. CLASS COLLECTION AND SHARING ---------------- */
+  function klass() {
+    const d = classData();
+    shell('class', d.kinds.length ? `<main class="main"><div class="row"><div class="sp"><h1 tabindex="-1">${esc(d.name)}</h1><p class="lede">${V.counts(d)}</p></div>${btn('board', 'Show on the board')}${btn('tab', 'Share with the class', 'btn-primary', 'data-to="share"')}</div>${V.tools(d, vs)}<div id="cards">${V.cards(d, vs, photos)}</div>${V.missing(d)}</main>` : `<main class="main"><h1 tabindex="-1">Nothing in the collection yet</h1><p class="lede">Finds show up here after you add them under Review finds.</p><div>${btn('tab', 'Go to Review finds', 'btn-primary', 'data-to="review"')}</div></main>`);
+  }
+  const cards = () => { $('#cards').innerHTML = V.cards(classData(), vs, photos); };
+  function kind(k) {
+    const d = classData(), x = d.kinds.find((y) => y.key === k); if (!x) { go('class'); return; } const a = V.filtered(d, vs), i = a.findIndex((y) => y.key === k), nav = (y, l) => (y ? btn('kind', l, '', `data-key="${esc(y.key)}"`) : '');
+    shell('class', `<main class="main"><div class="row">${link('tab', 'Back to the collection', 'data-to="class"')}<span class="sp"></span>${i >= 0 ? nav(a[i - 1], 'Previous') + nav(a[i + 1], 'Next') : ''}${btn('editpage', 'Edit this page', 'btn-primary', `data-key="${esc(k)}"`)}</div>${V.kindPage(d, x, photos, true)}</main>`);
+  }
+  async function editPage(k) {
+    const x = classData().kinds.find((y) => y.key === k); let cover = x.cover.id, name = '', about = '';
+    const v = await open(`<h2 id="dlg-h">Edit this page</h2><div class="dbody"><label class="f">Name<input class="in" id="en" value="${esc(x.name)}" maxlength="80" autocomplete="off"></label><label class="f">About it<textarea class="in" id="ea" maxlength="3000" style="min-height: 130px">${esc(x.about)}</textarea></label>${x.finds.length > 1 ? `<div class="f"><span>Main photo</span><div class="covers">${x.finds.filter((f) => f.photo && !photos.raw(f.photo)).map((f) => `<button type="button" data-c="${f.id}" aria-pressed="${f.id === cover}" aria-label="Photo from ${esc(f.by)}">${CM.pic(photos, f)}</button>`).join('')}</div></div>` : ''}</div><div class="dacts"><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" id="ek">Done</button></div>`, '', (end, dlg) => {
+      $$('[data-c]', dlg).forEach((b) => { b.onclick = () => { cover = b.dataset.c; $$('[data-c]', dlg).forEach((c) => c.setAttribute('aria-pressed', String(c === b))); }; }); $('#ek').onclick = () => { name = $('#en').value.trim(); about = $('#ea').value.trim(); if (!key(name)) { $('#en').focus(); return; } end('ok'); };
+    });
+    if (v !== 'ok') return; const old = page(x.name), into = key(name) !== k && inn().find((f) => key(f.name) === key(name)), p = { ...old, cover }; if (about !== x.about) p.about = about;
+    inn().filter((f) => key(f.name) === k).forEach((f) => { f.name = into ? into.name : name; }); if (key(name) !== k) delete G.kinds['k:' + k]; if (!into) G.kinds[K(name)] = p; touch(); if (key(name) === k) render(); else go('kind/' + encodeURIComponent(key(name))); if (into) toast(`Moved in with the other ${into.name} finds.`);
+  }
+  async function editFind(id) {
+    const f = byId(id), w = structuredClone({ name: f.name, photo: f.photo, raw: f.raw, answers: f.answers }), html = () => `<h2 id="dlg-h">Edit ${esc(f.by)}’s find</h2><div class="dbody"><div class="now"><div>${CM.pic(photos, w, 'big')}<div class="row">${btn('dreplace', w.photo ? 'Replace photo' : 'Add a photo')}</div></div><div>${CM.fields(G.questions, w, wrote(f))}</div></div></div><div class="dacts"><button type="button" class="btn" data-v="">Cancel</button><button type="button" class="btn btn-primary" data-v="ok">Done</button></div>`;
+    for (;;) {
+      const v = await open(html(), 'lg', (end, dlg) => { dlg.oninput = (e) => CM.readField(e, w); $$('[data-act]', dlg).forEach((b) => { b.onclick = () => { const a = b.dataset.act; if (a === 'choose') CM.choose(b, w); if (a === 'putback') { putBack(b.dataset.k, w, f.orig); end('again'); } if (a === 'dreplace') end('photo'); }; }); });
+      if (v === 'photo') { const x = (await CM.pickFiles('image/*,.heic,.heif'))[0]; if (x) await newPhoto(w, x); continue; } if (v === 'again') continue; if (v !== 'ok') return; break;
+    }
+    if (!key(w.name)) { toast('A find in the collection needs a name, so nothing was changed.'); return; } Object.assign(f, w); approve(f); touch(); const k = key(f.name); if (here().k !== k) go('kind/' + encodeURIComponent(k)); else render();
+  }
+  const putBack = (k, f, o) => { if (k === 'name') f.name = o.name; else f.answers[k] = o.answers[k] || ''; };
+  const weight = () => { const p = new Set(inn().map((f) => f.photo)); let n = 90000; p.forEach((x) => { if (x && !photos.raw(x)) n += photos.get(x).length; }); return n; };
+  function share() {
+    const d = classData(G.names), w = weight(); if (smaller === null) smaller = w > 25e6; const lost = inn().filter((f) => f.raw).length;
+    shell('class', `<main class="main" style="max-width: 920px; gap: 22px"><div><h1 tabindex="-1">Share with the class</h1><p class="lede">Make one file with everything in the collection. Post it where your class gets files, and each student opens it on their own device.</p></div>
+      <div class="f"><span>Names on finds</span><div class="seg" style="align-self: flex-start" role="group" aria-label="Names on finds">${[['first', 'First name'], ['initials', 'Initials'], ['none', 'No names']].map(([v, l]) => `<button type="button" data-act="names" data-val="${v}" aria-pressed="${G.names === v}">${l}</button>`).join('')}</div><p class="soft" style="font-weight: 400">Choose No names if families or others will see it.</p></div>
+      <label class="ck"><input type="checkbox" id="small" ${smaller ? 'checked' : ''}><span>Use smaller photos <span class="soft">The file opens faster on phones.</span></span></label>
+      ${lost ? `<p class="note w">${plural(lost, 'iPhone photo')} can’t be shown here, so ${lost === 1 ? 'it' : 'they'} won’t be in the class file. Open your saved collection in Chrome to convert ${lost === 1 ? 'it' : 'them'}.</p>` : ''}
+      <div class="card line" style="padding: 18px 20px">${d.kinds[0] ? CM.pic(photos, d.kinds[0].cover) : ''}<span><b>${esc(d.name)}, class collection</b><br><span id="wt">${V.counts(d)} · ${smaller ? `under ${CM.mb(w)}` : `about ${CM.mb(w)}`}</span></span>${btn('makeclass', 'Make the class file', 'btn-primary btn-big', d.kinds.length ? '' : 'disabled')}</div>
+      <div class="card line" style="padding: 18px 20px"><span><b>Print it</b><br>A page for each thing, for a class book or the wall.</span>${btn('print', 'Print or save as PDF', 'btn-big', d.kinds.length ? '' : 'disabled')}</div>
+      <p class="note">If you add more finds later, make a new class file and share that one.</p><div>${btn('tab', 'Back to the collection', '', 'data-to="class"')}</div></main>`);
+  }
+
+  /* ---------------- 8. CLICKS AND TYPING ---------------- */
+  const f0 = () => byId(cur), redo = () => { touch(); render(); };
+  const ACT = {
+    home: () => leave(() => go('')), new: () => leave(() => { photos.clear(); use(fresh()); }), idea: (b) => leave(() => { photos.clear(); use(fresh(IDEAS[b.dataset.i])); touch(); }), tab: (b) => go(b.dataset.to), save,
+    open: async () => {
+      if (window.showOpenFilePicker) { try { const h = (await window.showOpenFilePicker({ types: [{ description: 'Collection Maker files', accept: { 'application/json': ['.json'], 'text/html': ['.html'] } }] }))[0]; openAny(await h.getFile(), h.name.endsWith('.json') ? h : null); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+      const f = (await CM.pickFiles('.json,.html,application/json,text/html'))[0]; if (f) openAny(f);
+    },
+    draft: (b) => leave(async () => { try { photos.clear(); const g = await keep.get(b.dataset.id, photos); if (!g) throw new Error('gone'); use(g); dirty = true; convertAll(); } catch (e) { toast('That collection couldn’t be opened.'); } }),
+    undraft: async (b) => { const d = drafts.find((x) => x.id === b.dataset.id), r = await ask(`Remove ${d.name} from this browser?`, '<p>Your saved collection file isn’t affected. If you haven’t saved one, this can’t be undone.</p>', [['', 'Keep it'], ['go', 'Remove it']]); if (r !== 'go') return; if (G && G.id === d.id) { clearTimeout(timer); timer = 0; G = null; dirty = false; } await keep.drop(d.id).catch(() => {}); home(); },
+    mode: (b) => { G.mode = b.dataset.val; redo(); const e = $(`[data-act="mode"][data-val="${G.mode}"]`); if (e) e.focus(); if (G.mode === 'list' && !G.list.length) editItems(); }, items: editItems, unitem: (b) => undoable('Removed from the list.', () => { G.list = G.list.filter((t) => t.id !== b.dataset.id); }),
+    question: (b) => editQuestion(b.dataset.id), try: () => runStudent(forStudents(), true), makestudent: makeStudent,
+    addfiles: async () => { const f = await CM.pickFiles('.json,application/json', true); if (f.length) addFiles(f); }, pickfind: (b) => { cur = b.dataset.id; render(); toTop(); },
+    choose: (b) => { CM.choose(b, f0()); touch(); }, putback: (b) => { putBack(b.dataset.k, f0(), f0().orig); redo(); }, sameas: (b) => { f0().name = b.dataset.name; redo(); },
+    approve: () => { const f = f0(); if (!key(f.name)) { toast('Give it a name first.'); $('[data-k="name"]').focus(); return; } undoable(`${f.name.trim()} is in the collection.`, () => { const n = step(); approve(f); cur = n; }); toTop(); },
+    addall: async () => { const a = G.finds.filter((f) => f.state === 'new' && key(f.name)), r = await ask(`Add all ${a.length} finds?`, '<p>They go in just as students wrote them. You can still edit or remove any of them later.</p>', [['', 'Cancel'], ['go', 'Add all', 'btn-primary']]); if (r === 'go') undoable(`${plural(a.length, 'find')} added.`, () => { a.forEach(approve); cur = null; }); },
+    leaveout: () => { undoable('Left out.', () => { const f = f0(), n = step(); f.state = 'out'; f.was = ''; f.why = 'left out during review'; cur = n; }); toTop(); }, later: () => { const f = f0(), n = step(); G.finds.push(G.finds.splice(G.finds.indexOf(f), 1)[0]); cur = n && n !== f.id ? n : null; redo(); toTop(); },
+    keepmine: () => { undoable('Kept your version.', () => { const f = f0(), n = step(); f.sig = f.next.sig; delete f.next; cur = n; }); toTop(); },
+    usenew: () => { undoable(f0().state === 'out' ? 'Ready to review.' : 'Using the new version.', () => { const f = f0(), n = f.next, was = f.state, go2 = step(), nm = n.name || f.name; delete f.next; Object.assign(f, { name: nm, photo: n.photo, raw: n.raw, answers: n.answers, sig: n.sig, orig: { name: n.name, photo: n.photo, raw: n.raw, answers: { ...n.answers } } }); if (was === 'out') f.state = 'new'; else { approve(f); cur = go2; } }); toTop(); },
+    takeout: (b) => undoable('Removed from the collection. It’s under Left out.', () => { const f = byId(b.dataset.id); f.state = 'out'; f.was = 'in'; f.why = 'removed from the collection'; delete f.next; }),
+    bringback: (b) => { const f = byId(b.dataset.id), inside = f.was === 'in' && key(f.name); undoable(inside ? 'Back in the collection.' : 'Back under Review finds.', () => { f.state = inside ? 'in' : 'new'; f.was = f.why = ''; if (inside) approve(f); }); }, delete: (b) => undoable('Deleted.', () => { const f = byId(b.dataset.id); G.gone[f.id] = f.sig; G.finds.splice(G.finds.indexOf(f), 1); }),
+    replace: async () => { const f = f0(), x = (await CM.pickFiles('image/*,.heic,.heif'))[0]; if (x && await newPhoto(f, x)) redo(); }, crop: async () => { const f = f0(), c = await CM.crop(await CM.canvasOf(photos.get(f.photo))); if (c) { f.photo = photos.add(await CM.encode(c)); redo(); } },
+    original: () => { const f = f0(); CM.download(CM.toBlob(photos.get(f.photo)), CM.fileName(/\.hei[cf]$/i.test(f.raw) ? f.raw : f.raw + '.heic')); },
+    pastepic: async () => { try { for (const i of await navigator.clipboard.read()) { const t = i.types.find((x) => x.startsWith('image/')); if (t) { if (await newPhoto(f0(), await i.getType(t))) redo(); return; } } toast('Copy a picture first, such as a screenshot of the photo.'); } catch (e) { toast('Copy a picture, then press Ctrl+V or Cmd+V here.'); } },
+    kind: (b) => go('kind/' + encodeURIComponent(b.dataset.key)), editpage: (b) => editPage(b.dataset.key), editfind: (b) => editFind(b.dataset.id), zoom: (b) => V.zoom(photos, byId(b.dataset.id)),
+    board: () => { const e = document.documentElement; stop = CM.show(app, classData(G.names), photos, { back: () => { stop = null; render(); } }); if (e.requestFullscreen) e.requestFullscreen().catch(() => {}); }, names: (b) => { G.names = b.dataset.val; redo(); const e = $(`[data-act="names"][data-val="${G.names}"]`); if (e) e.focus(); },
+    makeclass: async (b) => { const n = `${stem()} - class collection.html`, t = b.textContent; b.disabled = true; try { CM.download(await classFile((x) => { b.textContent = x; }), n); toast(`${n} is in your downloads. Share it with your class.`); } catch (e) { toast('The file couldn’t be made. Try using smaller photos.'); } b.disabled = false; b.textContent = t; }, print: () => V.print(classData(G.names), photos),
+  };
+  let ht = 0; const freshen = () => { clearTimeout(ht); ht = setTimeout(() => { const f = f0(), h = $('#have'); if (f && h) { h.innerHTML = have(f); $('#ap').textContent = addLabel(f); } }, 250); };
+  function bind() {
+    app.onclick = (e) => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; if (here().s === 'class' && V.press(b, vs, cards)) return; if (ACT[b.dataset.act]) ACT[b.dataset.act](b); };
+    app.oninput = (e) => {
+      const t = e.target, g = t.dataset && t.dataset.g; if (g) { G[g] = t.type === 'checkbox' ? t.checked : t.value; if (g === 'name') $('.cn').textContent = title(); touch(); preview(); return; }
+      if (t.dataset && 'same' in t.dataset) { if (t.value) { f0().name = t.value; redo(); } return; } if (t.id === 'small') { smaller = t.checked; share(); $('#small').focus(); return; } if (here().s === 'class' && V.wire(e, vs, cards)) return;
+      const f = f0(); if (f && here().s === 'review' && CM.readField(e, f)) { touch(); if (t.dataset.k === 'name') freshen(); }
+    };
+    app.ondragover = (e) => { e.preventDefault(); app.classList.add('over'); }; app.ondragleave = () => app.classList.remove('over');
+    app.ondrop = async (e) => { e.preventDefault(); app.classList.remove('over'); const fs = [...e.dataTransfer.files]; if (!fs.length) return; if (!G || !here().s) { openAny(fs[0]); return; } const j = fs.filter((f) => /\.json$/i.test(f.name) || f.type === 'application/json'); if (j.length) addFiles(j); else if (here().s === 'review' && f0() && !f0().next && await newPhoto(f0(), fs[0])) redo(); };
+  }
+  document.addEventListener('paste', async (e) => { const f = CM.pasted(e); if (f && !stop && G && here().s === 'review' && f0() && !f0().next && !$('dialog[open]')) { e.preventDefault(); if (await newPhoto(f0(), f)) redo(); } });
+  if (location.hash && !G) history.replaceState(null, '', location.pathname + location.search); render();
+};
+</script>
+<script>CM.teacher(document.getElementById('app'));</script>
+</body>
+</html>
