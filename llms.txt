@@ -32,7 +32,6 @@ Teach Apps is also a resource for teachers learning to build their own classroom
 
 - Open any app at its link above and it runs right away in the browser.
 - To use one offline, open it and choose Download. Double-click the saved file any time to open it.
-- On iPhone and iPad, use the apps from the website in Safari. Downloaded files do not run there.
 
 ## About
 
