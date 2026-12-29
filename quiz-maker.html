@@ -309,10 +309,14 @@ QM.student = function (root, quiz, trial) {
   const answered = (q) => { const a = S.answers[q.id]; return Array.isArray(a) ? a.length > 0 : !!String(a || '').trim(); };
   const count = () => list().filter(answered).length;
 
-  /* Answers are kept in this browser, so closing the page by accident loses nothing. */
-  function keep() { if (trial) return; try { localStorage.setItem(KEEP, JSON.stringify(S)); } catch (e) { /* The browser said no. The quiz still works. */ } }
+  /* Answers are kept in this browser, so closing the page by accident loses nothing.
+     They're kept in two places, because a browser can lose the first one when a
+     downloaded file is reloaded. */
+  const PLACES = ['localStorage', 'sessionStorage'];
+  const each = (fn) => PLACES.map((p) => { try { return fn(window[p]); } catch (e) { return null; /* The browser said no. The quiz still works. */ } });
+  function keep() { if (!trial) each((s) => s.setItem(KEEP, JSON.stringify(S))); }
   if (!trial) try {
-    const old = JSON.parse(localStorage.getItem(KEEP));
+    const old = JSON.parse(each((s) => s.getItem(KEEP)).find(Boolean) || 'null');
     if (old && old.id && old.name && old.order && old.answers) found = old;
   } catch (e) { found = null; }
 
@@ -394,7 +398,7 @@ QM.student = function (root, quiz, trial) {
     exit: () => { stop(); trial.exit(); },
     start: () => { if (S.name.trim()) { S.name = QM.oneLine(S.name); keep(); go(0); } },
     resume: () => { S = found; found = null; go(S.done ? 'done' : count() ? Math.max(0, list().findIndex((q) => !answered(q))) : 0); },
-    other: () => { if (found.done || confirm(`This clears ${found.name}’s answers from this device. Go on?`)) { found = null; S = fresh(); try { localStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ } render(); const w = $('#who', root); if (w) w.focus(); } },
+    other: () => { if (found.done || confirm(`This clears ${found.name}’s answers from this device. Go on?`)) { found = null; S = fresh(); each((s) => s.removeItem(KEEP)); render(); const w = $('#who', root); if (w) w.focus(); } },
     go: (b) => go(+b.dataset.i),
     back: () => go(at > 0 ? at - 1 : 'open'),
     next: () => go(at < quiz.questions.length - 1 ? at + 1 : 'review'),
