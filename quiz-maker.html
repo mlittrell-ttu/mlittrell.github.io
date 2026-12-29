@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Offline lock: the browser refuses every network request from this file, even if a line of code tried. Only what's inside the file can load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Maker · Teach Apps</title>
+<meta name="description" content="Make a quiz and share it as one file. Students answer offline and send back their answers. Quiz Maker scores them and shows you what to reteach.">
+<link rel="canonical" href="https://teachapps.org/quiz-maker.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Teach Apps">
+<meta property="og:title" content="Quiz Maker">
+<meta property="og:description" content="Make a quiz and share it as one file. Students answer offline and send back their answers. Quiz Maker scores them and shows you what to reteach.">
+<meta property="og:url" content="https://teachapps.org/quiz-maker.html">
+<meta property="og:image" content="https://teachapps.org/images/og-teach-apps.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Teach Apps: small apps for your classroom. Free, offline, private.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231C2730'/%3E%3Crect x='8' y='8' width='10.5' height='10.5' rx='3' fill='%237FA6F0'/%3E%3Ccircle cx='26.75' cy='13.25' r='5.25' fill='%235FC49A'/%3E%3Crect x='8' y='21.5' width='10.5' height='10.5' rx='3' fill='%23E2AB4C'/%3E%3Crect x='21.5' y='21.5' width='10.5' height='10.5' rx='3' fill='%23EEF2F1'/%3E%3C/svg%3E">
+<!--
+  QUIZ MAKER
+  One file that works without the internet. A teacher writes a quiz and
+  hands out a student quiz. Students send back an answers file, and this
+  app scores it. Nothing is sent anywhere.
+
+  How this file is put together:
+    1. css-base      the look shared by the teacher and the students
+    2. css-teacher   the look of the teacher's screens, and printing
+    3. js-shared     small helpers both sides use
+    4. js-student    taking the quiz
+    5. js-files      how files get into the app (a good place to start reading)
+    6. js-teacher    writing, giving and scoring the quiz
+
+  The student quiz is made of parts 1, 3 and 4, plus the questions. The
+  right answers are never put in it.
+-->
+<style id="css-base">
+/* Used by the teacher's app and by the student quiz. */
+/* 1. COLORS AND SHAPES. Change one here and it changes everywhere. */
+:root {
+  --paper: #F5F7F6; --surface: #FFFFFF; --soft: #EEF2F1; --ink: #1C2730; --ink-2: #4A5862; --line: #D3DBDA; --edge: #85918F; --focus: #1D5FD1;
+  --app: #7B2FA6; --app-dark: #58207A; --app-bg: #F1E6F8; --app-line: #D2B4E4; --app-soft: #F7F1FB; --has: #DCC3EC;
+  --card: 18px; --field: 14px; --btn: 999px; --thin: 1px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* 2. BASICS */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink-2); font-family: var(--font); line-height: 1.45; accent-color: var(--app); }
+#app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } ul, ol { list-style: none; }
+h1, h2, strong, b, legend { color: var(--ink); }
+h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.015em; overflow-wrap: anywhere; white-space: pre-line; } h2 { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
+button, input, textarea, select { font: inherit; color: inherit; } button { cursor: pointer; } button:disabled { cursor: default; opacity: .5; }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--app); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } [tabindex="-1"]:focus { outline: none; }
+svg, img { flex: none; } [hidden] { display: none !important; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sp { flex: 1; } .soft { font-size: 0.9375rem; } .mid { text-align: center; } .wrap-any { overflow-wrap: anywhere; }
+.lede { font-size: 1.125rem; white-space: pre-line; overflow-wrap: anywhere; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 18px; border: var(--thin) solid var(--edge); border-radius: var(--btn); background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: center; }
+.btn:hover:not(:disabled) { background: var(--soft); }
+.btn-primary { background: var(--app); border-color: var(--app); color: #FFFFFF; } .btn-primary:hover:not(:disabled) { background: var(--app-dark); border-color: var(--app-dark); }
+.btn-big { min-height: 56px; font-size: 1.0625rem; }
+.link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--app-dark); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 2px; }
+.f { display: block; margin-bottom: 6px; color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
+.in { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border: var(--thin) solid var(--edge); border-radius: var(--field); background: #FFFFFF; color: var(--ink); font-size: 1rem; } textarea.in { height: auto; padding: 10px 14px; resize: vertical; display: block; } .in::placeholder { color: #64717B; opacity: 1; }
+.card { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--card); background: var(--surface); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card > .link { align-self: flex-start; padding: 0; }
+.note { padding: 11px 16px; border-radius: var(--field); background: var(--app-bg); font-size: 0.9375rem; color: var(--ink-2); }
+.stripe { height: 4px; flex: none; background: var(--app); }
+.tile { width: 32px; height: 32px; flex: none; border-radius: 9px; background: var(--app-bg); color: var(--app); display: inline-flex; align-items: center; justify-content: center; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; width: max-content; max-width: min(620px, calc(100vw - 32px)); padding: 12px 20px; border-radius: 16px; background: #1C2730; color: #FFFFFF; box-shadow: 0 12px 32px rgba(28,39,48,.3); }
+
+/* 3. TAKING THE QUIZ */
+.shead { min-height: 60px; padding: 8px 20px; display: flex; align-items: center; gap: 12px; background: var(--surface); border-bottom: 1px solid var(--line); } .shead strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.trial { padding: 8px 20px; background: #1C2730; color: #FFFFFF; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.hello, .swrap { flex: 1; display: flex; flex-direction: column; }
+.cover { padding: 44px 24px 30px; display: flex; flex-direction: column; align-items: center; } .cover > * { width: 100%; max-width: 560px; } .cover h1 { margin: 14px 0 8px; font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.15; }
+.cover p { font-size: 1.0625rem; } .cover .big { height: 60px; } .cover .big svg { width: 60px; height: 60px; padding: 11px; border-radius: 17px; background: #FFFFFF; color: var(--app); display: block; }
+.cover { background: var(--app); color: #FFFFFF; } .cover h1 { color: #FFFFFF; }
+.smain { flex: 1; width: 100%; padding: 22px 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; } .narrow { max-width: 600px; margin: 0 auto; } .mid-w { max-width: 760px; margin: 0 auto; }
+.smain .btn-big { width: 100%; } .smain h1 { font-size: 1.625rem; } .ask { white-space: pre-line; font-size: 1.375rem; line-height: 1.3; }
+.meter { height: 8px; border-radius: 4px; background: #DFE5E4; overflow: hidden; } .meter i { display: block; height: 100%; border-radius: 4px; background: var(--app); }
+.qpic { display: block; max-width: 100%; max-height: min(52vh, 460px); object-fit: contain; align-self: flex-start; border-radius: var(--field); border: 1px solid var(--line); background: #FFFFFF; }
+.picks { display: flex; flex-direction: column; gap: 10px; } .pick { min-height: 56px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--field); background: #FFFFFF; color: var(--ink); display: flex; align-items: center; gap: 12px; cursor: pointer; overflow-wrap: anywhere; } .pick span { min-width: 0; }
+.pick:hover { border-color: var(--app); } .pick:has(input:checked) { border: 2px solid var(--app); padding: 11px 15px; background: var(--app-bg); font-weight: 600; } .pick:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; } .pick input { outline: none; }
+.smain .in { height: 54px; } .smain .in.code { height: 130px; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.pair { display: flex; gap: 12px; } .pair > .btn { flex: 1; } .smain .pair > .btn-primary { flex: 2; }
+.rows { border: 1px solid var(--line); border-radius: var(--card); background: #FFFFFF; } .rows li { min-height: 52px; padding: 2px 6px 2px 16px; display: flex; align-items: center; gap: 12px; } .rows li + li { border-top: 1px solid var(--line); } .rows strong { min-width: 20px; } .rows span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rows .none { color: var(--ink); font-weight: 700; }
+.num { width: 34px; height: 34px; margin-right: 10px; border-radius: 50%; background: var(--app-bg); color: var(--app-dark); font-style: normal; display: inline-flex; align-items: center; justify-content: center; }
+.side { display: none; }
+@media (min-width: 900px) {
+  .swrap { flex-direction: row; } .swrap .smain { padding: 32px 48px; max-width: 980px; } .swrap .meter { display: none; } .ask { font-size: 1.75rem; } .swrap .pair { max-width: 380px; } .swrap .in { max-width: 420px; }
+  .side { width: 250px; flex: none; padding: 20px; background: var(--app-soft); display: flex; flex-direction: column; gap: 12px; } .side p { font-size: 0.9375rem; }
+  .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .nums button { height: 44px; border: 1px solid var(--line); border-radius: var(--field); background: #FFFFFF; color: var(--ink); font-weight: 700; } .nums .has { background: var(--has); } .nums [aria-current] { border: 2px solid var(--app); }
+}
+@media (max-width: 899px) { .smain .btn-primary.btn-big { min-height: 58px; } }
+</style>
+<style id="css-teacher">
+/* Only the teacher's screens use these. */
+/* 1. TOP BAR AND LAYOUT */
+.home-link { display: inline-flex; border-radius: 10px; } .logo { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo i:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; } .logo i:nth-child(2) { background: #5FC49A; border-radius: 50%; } .logo i:nth-child(3) { background: #E2AB4C; border-radius: 3px; } .logo i:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
+.bar { min-height: 64px; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; background: var(--surface); border-bottom: 1px solid var(--line); } .bar .vr { width: 1px; height: 24px; background: var(--line); }
+.nm { padding: 4px 0; border: 0; background: none; color: var(--ink); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 12px; } .cn { max-width: 260px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabs { display: flex; } .tabs button { height: 64px; padding: 3px 12px 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; } .tabs [aria-current] { border-color: var(--app); color: var(--app-dark); font-weight: 700; }
+.priv { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; } .priv svg { color: var(--app); }
+.main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px; } .main h1 { font-size: 1.625rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .nw { flex-wrap: nowrap; } .end { justify-content: flex-end; } .between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .three.first { grid-template-columns: 1.7fr 1fr 1fr; } .wide { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; } .even { grid-template-columns: 1.1fr 1fr; } .stack { display: flex; flex-direction: column; gap: 16px; } .gap { gap: 16px; }
+.cols { display: flex; flex-wrap: wrap; gap: 12px 16px; } .cols > div { flex: 1 1 100px; } .cols > .w260 { flex: 0 1 260px; } .cols > .w100 { flex: 0 0 110px; } .w64 { width: 72px; } .w110 { width: 110px; } .w200 { width: 200px; } .w300 { width: min(300px, 100%); } .w320 { width: min(320px, 100%); }
+legend { padding: 0; margin-bottom: 4px; font-weight: 700; } legend span { margin-left: 8px; color: var(--ink-2); font-weight: 400; font-size: 0.9375rem; }
+.ck { min-height: 42px; padding: 4px 0; display: flex; align-items: center; gap: 12px; color: var(--ink); overflow-wrap: anywhere; } .ck span { min-width: 0; color: var(--ink-2); }
+.ib { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; display: inline-flex; align-items: center; justify-content: center; } .ib:hover { background: rgba(28,39,48,.08); }
+.note.w { background: #FBEBCB; color: #5E430F; }
+
+/* 2. FIRST SCREEN */
+.drafts { display: flex; flex-direction: column; gap: 8px; } .drafts li { padding: 8px 8px 8px 18px; border-radius: 16px; background: var(--app-bg); display: flex; align-items: center; gap: 10px; } .drafts li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 18px; } .wrap h1 { font-size: clamp(2rem, 4.5vw, 2.5rem); line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 8px; } h2.big { margin-top: 8px; font-size: 1.3125rem; }
+.go { padding: 20px 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); text-align: left; display: flex; flex-direction: column; gap: 4px; } .go b { font-size: 1.3125rem; } .go:hover { border-color: var(--app); } .go.p { background: var(--app); border-color: var(--app); color: #FFFFFF; } .go.p b { color: #FFFFFF; } .go.p:hover { background: var(--app-dark); }
+.ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; } .ideas li { padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; } .ideas .art { height: 104px; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; } .ideas p { flex: 1; font-size: 0.875rem; margin-bottom: 6px; } .ideas b { font-size: 1.0625rem; }
+
+/* 3. WRITING QUESTIONS */
+.main.two { max-width: none; padding: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 0; align-items: stretch; }
+.qside { padding: 18px 20px; background: var(--app-soft); display: flex; flex-direction: column; gap: 12px; } .qlist { display: flex; flex-direction: column; gap: 6px; }
+.qlist button { width: 100%; min-height: 58px; padding: 7px 12px; border: 1px solid var(--line); border-radius: var(--field); background: #FFFFFF; text-align: left; display: flex; align-items: center; gap: 12px; } .qlist button:hover { border-color: var(--app); } .qlist [aria-current] { border: 2px solid var(--app); padding: 6px 11px; }
+.qlist .t { flex: 1; min-width: 0; } .qlist b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .qlist small { font-size: 0.875rem; } .qlist em { font-style: normal; font-weight: 700; color: #7A4B00; }
+.qadd { position: sticky; bottom: 0; padding: 10px 0 6px; background: var(--app-soft); display: flex; flex-direction: column; gap: 10px; }
+.kind { width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--app-bg); color: var(--app-dark); font-size: 0.875rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.k-choice { background: #F1E6F8; color: #6A2790; } .k-multi { background: #DFE9FA; color: #2F57A6; } .k-tf { background: #DDF1E8; color: #1F6A4C; } .k-short { background: #FBEBCB; color: #7A5514; } .k-number { background: #FAE3DC; color: #9A3F22; }
+.qedit { padding: 20px 32px 28px; display: flex; flex-direction: column; gap: 16px; max-width: 1000px; width: 100%; }
+.qtext { display: flex; gap: 16px; align-items: flex-end; } .qtext > div { flex: 1; min-width: 0; } .qtext .in { min-height: 72px; field-sizing: content; } .btn.dash { min-height: 72px; border-style: dashed; border-radius: var(--field); }
+.hasp { display: flex; flex-wrap: wrap; gap: 16px; } .hasp img { width: 220px; height: 150px; object-fit: contain; border: 1px solid var(--line); border-radius: var(--field); background: #FFFFFF; } .hasp > div { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; } .hasp .f { margin: 0; }
+.ans { display: flex; flex-direction: column; gap: 8px; } .ans > .btn { align-self: flex-start; } .arow { display: flex; align-items: center; gap: 12px; } .arow .is { width: 98px; flex: none; color: var(--ink); font-size: 0.9375rem; font-weight: 600; } .tf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; } .fs { display: flex; flex-direction: column; gap: 6px; }
+.tall { min-height: 300px; } .fixing { border: 2px solid #D9A441; background: #FFFBF1; gap: 14px; }
+
+/* 4. TABLES AND RESULTS */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--card); background: #FFFFFF; } .t { width: 100%; border-collapse: collapse; } .t th, .t td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .t tbody tr:last-child > * { border-bottom: 0; }
+.t thead th { background: var(--app-soft); color: var(--ink); white-space: nowrap; } .t tbody th { color: var(--ink); font-weight: 600; min-width: 130px; } .t td { min-width: 60px; } .t tbody tr { height: 52px; }
+.chip { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; }
+.chip.r, .mk.r { background: #DDF1E8; color: #1F6A4C; } .chip.c, .mk.w { background: #FBE3B8; color: #6B4608; } .chip.w { background: #FAE3DC; color: #8C3519; } .chip.q, .mk.q { background: var(--app-bg); color: var(--app-dark); } .mk.n { background: #E8ECEB; color: #4A5862; }
+.drop { min-height: 96px; padding: 12px; border: 2px dashed var(--app-line); border-radius: var(--field); background: var(--app-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 12px; } .drop.over { background: var(--app-bg); border-color: var(--app); }
+.yn { display: inline-flex; gap: 8px; } .yn button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--field); background: #FFFFFF; color: var(--ink); } .yn [aria-pressed="true"] { border: 2px solid var(--app); padding: 0 17px; background: var(--app-bg); font-weight: 700; }
+.plist { padding: 4px 18px; gap: 0; } .plist li { min-height: 56px; padding: 6px 0; display: grid; grid-template-columns: 26px minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 4px 14px; } .plist li + li { border-top: 1px solid var(--line); } .picks2 { gap: 0 18px; }
+.sub { display: flex; gap: 6px; } .sub button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--field); background: none; color: var(--ink); } .sub [aria-current] { background: var(--app-bg); font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .stats div { padding: 12px 20px; border-radius: 16px; background: var(--app-bg); } .stats b { display: block; font-size: 1.625rem; line-height: 1.25; }
+.marks .m { padding: 8px 4px; text-align: center; min-width: 40px; } .marks thead .m { text-align: center; } .mk { width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; } .marks .link { padding: 0; text-align: left; color: var(--ink); font-weight: 600; } .marks td:nth-last-child(-n+2) { white-space: nowrap; }
+.byq { grid-template-columns: 1.5fr 1fr; flex: 1; } .byq > section { display: flex; flex-direction: column; gap: 10px; } .qbars { padding: 6px; border: 1px solid var(--line); border-radius: var(--card); background: #FFFFFF; } .qbars button { width: 100%; min-height: 54px; padding: 6px 12px; border: 2px solid transparent; border-radius: 12px; background: none; text-align: left; display: flex; align-items: center; gap: 14px; } .qbars button:hover { background: var(--app-soft); } .qbars [aria-current] { border-color: var(--app); } .qbars .t { flex: 1; min-width: 0; width: auto; overflow-wrap: anywhere; } .qbars .track { width: 130px; flex: none; } .qbars .n { width: 72px; text-align: right; }
+.track { display: block; height: 20px; border-radius: 6px; background: #E6EBEA; overflow: hidden; } .track i { display: block; height: 100%; border-radius: 6px; background: var(--app); } .qh { font-size: 1.375rem; white-space: pre-line; }
+.bars { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 8px 12px; align-items: center; } .bars dt { color: var(--ink); overflow-wrap: anywhere; } .bars dt.ok { font-weight: 700; } .bars dd { display: flex; align-items: center; gap: 12px; } .bars .track { flex: 1; height: 26px; } .bars dd b { min-width: 72px; }
+.track i.low { background: #D9942B; } .bars i { background: #C9B5D6; } .bars i.ok { background: #2E8F68; }
+.who { width: min(420px, 100%); font-size: 1.375rem; font-weight: 700; } .score { font-size: 1.375rem; }
+.class-view { width: min(1100px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 32px 40px; border: 0; border-radius: 24px; } .class-view h2 { margin: 16px 0 24px; font-size: clamp(1.6rem, 4vw, 2.6rem); white-space: pre-line; } .class-view img { display: block; max-width: 100%; max-height: 36vh; margin-bottom: 24px; } .class-view .bars { font-size: 1.375rem; gap: 14px 20px; } .class-view .track { height: 40px; } .class-view .bars dd b { min-width: 100px; } .class-view::backdrop { background: rgba(28,39,48,.6); }
+
+/* 5. SMALLER SCREENS */
+@media (max-width: 1060px) { .main.two { grid-template-columns: minmax(0, 1fr); } .qlist { max-height: 300px; overflow-y: auto; padding: 2px; } .qadd { position: static; } .three.first { grid-template-columns: 1fr 1fr; } .three.first > :first-child { grid-column: 1 / -1; } .byq { grid-template-columns: minmax(0, 1fr); } .bar { padding: 8px 16px 0; row-gap: 4px; } .tabs { order: 9; width: 100%; } .tabs button { height: 46px; } }
+@media (max-width: 760px) { .main { padding: 18px 16px 28px; } .qedit { padding: 18px 16px 28px; } .three, .three.first, .wide, .even { grid-template-columns: minmax(0, 1fr); } .plist li { grid-template-columns: 26px minmax(0, 1fr); } .plist li > :last-child { grid-column: 2; } .stats { gap: 8px; } .stats div { padding: 10px 12px; font-size: 0.875rem; } .stats b { font-size: 1.125rem; } .bar .sl, .bar .cn { display: none; } .tabs button { flex: 1; } .qtext { flex-direction: column; align-items: stretch; } .btn.dash { min-height: 44px; } .arow .is:empty { display: none; } .arow { flex-wrap: wrap; } .arow .in { flex: 1; } .arow .is { width: auto; } .qbars .track { width: 60px; } .drafts li { flex-wrap: wrap; } .class-view { padding: 20px; } }
+
+/* 6. PRINTING */
+#print { display: none; }
+@media print {
+  @page { margin: 0.7in; } body { background: #FFFFFF; } #app, .toast, dialog { display: none !important; }
+  #print { display: block; color: #000000; font-size: 12pt; line-height: 1.4; } #print * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } #print b { color: #000000; } #print .sh { display: flex; align-items: baseline; justify-content: space-between; gap: 16pt; } #print h1 { font-size: 20pt; color: #000000; } #print .sh b { font-size: 14pt; white-space: nowrap; }
+  #print .nd { display: flex; align-items: flex-end; gap: 8pt; margin: 14pt 0 10pt; } #print .nd i { flex: 1; border-bottom: 1px solid #000000; } #print .nd .d { flex: 0 0 110pt; }
+  #print .qs li { break-inside: avoid; margin-top: 15pt; } #print .qq { display: flex; gap: 6pt; } #print .qt { flex: 1; white-space: pre-line; } #print .qt span { font-weight: 400; } #print img { display: block; max-width: 60%; max-height: 1.8in; margin: 7pt 0 0 20pt; }
+  #print .op { display: flex; flex-wrap: wrap; gap: 5pt 20pt; padding: 6pt 0 0 20pt; } #print .op > span { display: inline-flex; align-items: center; gap: 6pt; } #print .op .on { font-weight: 700; } #print .bx { width: 11pt; height: 11pt; flex: none; border: 1.2pt solid #000000; border-radius: 2pt; } #print .bx.o { border-radius: 50%; } #print .bx.on { background: #000000; }
+  #print .ln { display: flex; align-items: flex-end; gap: 6pt; padding: 22pt 0 0 20pt; } #print .ln i { flex: 1; border-bottom: 1px solid #000000; } #print .ln .sm { flex: 0 0 140pt; } #print .ka { padding: 5pt 0 0 20pt; font-weight: 700; } #print .ft { margin-top: 20pt; font-size: 10pt; }
+  #print table { width: 100%; margin-top: 12pt; border-collapse: collapse; font-size: 10.500pt; } #print th, #print td { padding: 5pt 6pt; border: 1px solid #777777; text-align: left; } #print tr { break-inside: avoid; } #print .c { text-align: center; padding: 5pt 2pt; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>Quiz Maker needs JavaScript to run. Turn it on in your browser settings, then reload this page.</noscript>
+<script id="js-shared">
+/* =================================================================
+   SHARED: used by the teacher's app and by the student quiz.
+     1. Small helpers       3. The code for pasted answers
+     2. Messages            4. Reading numbers
+     5. Sealing answers files
+   ================================================================= */
+const QM = (() => {
+  'use strict';
+
+  /* ---------------- 1. SMALL HELPERS ---------------- */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  /* Makes typed text safe to put on a page, so a < or a quote shows as itself. */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* A short random id. Every quiz, question and choice has one. */
+  const uid = () => [...crypto.getRandomValues(new Uint8Array(9))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 12);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  /* Any value from a file, turned into text no longer than n characters. */
+  const str = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').slice(0, n);
+  /* Letters computers don't allow in file names are taken out. */
+  const fileName = (s) => s.replace(/[\\/:*?"<>|#%&\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Quiz';
+  const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const btn = (act, label, cls, x) => `<button type="button" class="btn ${cls || ''}" data-act="${act}" ${x || ''}>${label}</button>`;
+  const link = (act, label, x) => `<button type="button" class="link" data-act="${act}" ${x || ''}>${label}</button>`;
+
+  /* Saves a file. The browser puts it wherever downloads go. */
+  function download(data, name, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  /* Copies text. Some browsers refuse, so the answer says whether it worked. */
+  async function copy(text) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; } }
+
+  /* Small icons, drawn in code so there are no picture files to load. */
+  const ICON = {
+    app: '<path d="M3.500 7l2.300 2.300L10 4.800M13.500 7H21M13.500 17H21"/><circle cx="6.700" cy="17" r="3.200"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  };
+  const ic = (n, z = 20) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+  /* ---------------- 2. MESSAGES ---------------- */
+  let toastEl, toastT = 0;
+  function toast(text) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.setAttribute('role', 'status'); document.body.appendChild(toastEl); }
+    clearTimeout(toastT); toastEl.hidden = !text; toastEl.textContent = text;
+    toastT = setTimeout(() => { toastEl.hidden = true; }, 6000);
+  }
+
+  /* ---------------- 3. THE CODE FOR PASTED ANSWERS ----------------
+     A student who can't save a file copies a code instead. The code is the
+     same information as the file, written with only letters, numbers and a
+     few signs so that email and chat apps don't change it. */
+  const toB64 = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s); };
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const toCode = (file) => `[quiz-answers ${toB64(new TextEncoder().encode(JSON.stringify(file)))} end]`;
+  /* Finds every code in a pasted message and hands back the text inside each one. */
+  function fromCodes(text) {
+    return [...String(text).matchAll(/\[quiz-answers\s([\s\S]*?)end\]/g)].map((m) => {
+      try { return new TextDecoder().decode(fromB64(m[1].replace(/[^A-Za-z0-9+/=]/g, ''))); } catch (e) { return ''; }
+    });
+  }
+
+  /* ---------------- 4. READING NUMBERS ----------------
+     Students write 2.5, 2 1/2, 1,000 or "2.5 inches". All of them work.
+     Hands back NaN when there is no number to read. */
+  function number(v) {
+    let s = oneLine(v).replace(/[\u2212\u2013]/g, '-').replace(/^[$€£]\s*/, '');
+    const vulgar = { '¼': '1/4', '½': '1/2', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅛': '1/8' };
+    s = s.replace(/[¼½¾⅓⅔⅛]/g, (c) => ' ' + vulgar[c]).trim();
+    let m = s.match(/^(-?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)(?![\d/])/);
+    if (m && +m[4]) return (m[1] ? -1 : 1) * ((+m[2] || 0) + m[3] / m[4]);
+    m = s.match(/^-?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?/);
+    return m && /\d/.test(m[0]) && !/^[\d,.]/.test(s.slice(m[0].length)) ? parseFloat(m[0].replace(/,/g, '')) : NaN;
+  }
+
+  /* ---------------- 5. SEALING ANSWERS FILES ----------------
+     Each quiz has two matching keys. The student quiz carries the one that can
+     only lock. The one that opens stays in the teacher's quiz file. So students
+     can't read each other's answers, and a file that was changed won't open. */
+  const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
+  const canSeal = () => !!(window.crypto && crypto.subtle);
+  async function makeKeys() {
+    if (!canSeal()) return null;
+    const k = await crypto.subtle.generateKey({ ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
+    return { lock: await crypto.subtle.exportKey('jwk', k.publicKey), open: await crypto.subtle.exportKey('jwk', k.privateKey) };
+  }
+  /* Locks the answers with a one-time key, then locks that key with the quiz's key. */
+  async function seal(data, lock, quizId) {
+    const pub = await crypto.subtle.importKey('jwk', lock, RSA, false, ['encrypt']);
+    const once = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const aes = await crypto.subtle.importKey('raw', once, 'AES-GCM', false, ['encrypt']);
+    const box = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(quizId) }, aes, new TextEncoder().encode(JSON.stringify(data)));
+    return { key: toB64(new Uint8Array(await crypto.subtle.encrypt(RSA, pub, once))), iv: toB64(iv), box: toB64(new Uint8Array(box)) };
+  }
+  async function unseal(s, open, quizId) {
+    const priv = await crypto.subtle.importKey('jwk', open, RSA, false, ['decrypt']);
+    const aes = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(RSA, priv, fromB64(s.key)), 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(s.iv), additionalData: new TextEncoder().encode(quizId) }, aes, fromB64(s.box))));
+  }
+
+  return { $, $$, esc, uid, plural, str, fileName, oneLine, btn, link, download, copy, ic, toast, toCode, fromCodes, number, canSeal, makeKeys, seal, unseal };
+})();
+</script>
+<script id="js-student">
+/* =================================================================
+   STUDENT: what students use to take the quiz.
+   The teacher's app copies this part into the student quiz, along with
+   the questions. The right answers are never copied, so there is
+   nothing in the file to find.
+   ================================================================= */
+QM.student = function (root, quiz, trial) {
+  'use strict';
+  const { $, $$, esc, uid, plural, btn, link } = QM;
+  const KEEP = 'quiz-' + quiz.id;                 // where this browser keeps the answers
+  const points = quiz.questions.reduce((n, q) => n + q.points, 0);
+  let S = fresh(), at = 'open', found = null, saved = false, code = '';
+
+  /* A new, blank try at the quiz. "order" remembers how things were mixed for this student. */
+  function fresh() {
+    const mix = (a, on) => { a = a.slice(); if (on) for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const order = { q: mix(quiz.questions.map((q) => q.id), quiz.mixQuestions), c: {} };
+    quiz.questions.forEach((q) => { if (q.choices) order.c[q.id] = mix(q.choices.map((c) => c.id), quiz.mixAnswers); });
+    return { id: uid(), name: '', answers: {}, order, when: '', done: false };
+  }
+  const list = () => S.order.q.map((id) => quiz.questions.find((q) => q.id === id)).filter(Boolean);
+  const answered = (q) => { const a = S.answers[q.id]; return Array.isArray(a) ? a.length > 0 : !!String(a || '').trim(); };
+  const count = () => list().filter(answered).length;
+
+  /* Answers are kept in this browser, so closing the page by accident loses nothing. */
+  function keep() { if (trial) return; try { localStorage.setItem(KEEP, JSON.stringify(S)); } catch (e) { /* The browser said no. The quiz still works. */ } }
+  if (!trial) try {
+    const old = JSON.parse(localStorage.getItem(KEEP));
+    if (old && old.id && old.name && old.order && old.answers) found = old;
+  } catch (e) { found = null; }
+
+  /* ---------------- THE SCREENS ---------------- */
+  const top = (left, right) => `<div class="stripe"></div>${trial ? `<div class="trial"><span>Trying it as a student. Nothing is saved.</span>${btn('exit', 'Back to my quiz')}</div>` : ''}<header class="shead"><span class="tile">${QM.ic('app')}</span><strong>${left}</strong><span>${right}</span></header>`;
+  const pic = (q) => (q.picture ? `<img class="qpic" src="${esc(q.picture.src)}" alt="${esc(q.picture.alt || 'Picture for this question')}">` : '');
+  const sideList = () => `<nav class="side" aria-label="Questions"><strong>${count()} of ${quiz.questions.length} answered</strong><div class="nums">${list().map((q, i) => `<button type="button" data-act="go" data-i="${i}" id="n${i}" class="${answered(q) ? 'has' : ''}" ${at === i ? 'aria-current="true"' : ''} aria-label="Question ${i + 1}${answered(q) ? ', answered' : ''}">${i + 1}</button>`).join('')}</div><p>Shaded ones have an answer.</p><span class="sp"></span>${btn('review', 'Check my answers')}</nav>`;
+
+  /* The place to answer, which depends on the kind of question. */
+  function field(q) {
+    const a = S.answers[q.id], id = 'a-' + q.id;
+    if (q.kind === 'short' || q.kind === 'number') {
+      const unit = q.kind === 'number' && q.unit ? `, in ${esc(q.unit)}` : '';
+      return `<label class="f" for="${id}">Your answer${unit}</label><input class="in" id="${id}" data-q="${q.id}" value="${esc(a || '')}" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" ${q.kind === 'number' ? 'inputmode="decimal"' : ''}>`;
+    }
+    const many = q.kind === 'multi', opts = q.kind === 'tf' ? [{ id: 'true', text: 'True' }, { id: 'false', text: 'False' }] : (S.order.c[q.id] || q.choices.map((c) => c.id)).map((c) => q.choices.find((x) => x.id === c)).filter(Boolean);
+    return `<div class="picks" role="group" aria-label="Answers">${opts.map((o) => `<label class="pick"><input type="${many ? 'checkbox' : 'radio'}" name="${id}" id="${id}-${o.id}" data-q="${q.id}" value="${o.id}" ${many ? ((a || []).includes(o.id) ? 'checked' : '') : a === o.id ? 'checked' : ''}><span>${esc(o.text)}</span></label>`).join('')}</div>`;
+  }
+  const ask = (q, i, tag) => `${tag === 'h2' ? `<p>Question ${i + 1}, ${plural(q.points, 'point')}</p>` : ''}<${tag} tabindex="-1" class="ask">${esc(q.text)}</${tag}>${q.kind === 'multi' ? '<p>Mark all that fit.</p>' : ''}${pic(q)}${field(q)}`;
+  const show = (a) => esc(a).trim();
+  function said(q) {
+    const a = S.answers[q.id];
+    if (!answered(q)) return '';
+    if (q.kind === 'tf') return a === 'true' ? 'True' : 'False';
+    if (q.kind === 'choice' || q.kind === 'multi') return [].concat(a).map((id) => { const c = q.choices.find((x) => x.id === id); return c ? esc(c.text) : ''; }).filter(Boolean).join(', ');
+    return show(a) + (q.kind === 'number' && q.unit && QM.number(a) === Number(a) ? ' ' + esc(q.unit) : '');
+  }
+
+  const SCREEN = {
+    open() {
+      return `${trial ? top(esc(quiz.title), '') : ''}<div class="hello"><div class="cover"><span class="big">${QM.ic('app', 38)}</span><h1 tabindex="-1">${esc(quiz.title)}</h1><p>${plural(quiz.questions.length, 'question')}, ${plural(points, 'point')}</p></div><main class="smain narrow">
+        ${quiz.directions ? `<p class="lede">${esc(quiz.directions)}</p>` : ''}
+        ${found ? `<div class="card"><h2>${esc(found.name)} ${found.done ? 'finished' : 'started'} this quiz here</h2>${btn('resume', found.done ? 'Get my answers file again' : 'Keep going', 'btn-primary btn-big')}${btn('other', 'I’m someone else')}</div>`
+        : `<div class="card"><label class="f" for="who">Your first and last name</label><input class="in" id="who" value="${esc(S.name)}" maxlength="80" autocomplete="off" spellcheck="false"><p class="soft">Your name is saved with your answers so your teacher knows they’re yours.</p></div><span class="sp"></span><p class="soft mid">Your answers stay on this device until you turn them in.</p>${btn('start', 'Start', 'btn-primary btn-big', S.name.trim() ? '' : 'disabled')}`}</main></div>`;
+    },
+    question() {
+      const q = list()[at], n = quiz.questions.length;
+      return `${top(`Question ${at + 1} of ${n}`, plural(q.points, 'point'))}<div class="swrap">${sideList()}<main class="smain"><div class="meter"><i style="width: ${(at + 1) / n * 100}%"></i></div>${ask(q, at, 'h1')}<span class="sp"></span><div class="pair">${btn('back', 'Back', 'btn-big')}${btn('next', at === n - 1 ? 'Check my answers' : 'Next', 'btn-primary btn-big')}</div></main></div>`;
+    },
+    all() {
+      return `${top(esc(quiz.title), esc(S.name))}<main class="smain mid-w"><h1 tabindex="-1" class="sr-only">Questions</h1>${list().map((q, i) => `<section class="card" id="q-${q.id}">${ask(q, i, 'h2')}</section>`).join('')}${btn('review', 'Check my answers', 'btn-primary btn-big')}</main>`;
+    },
+    review() {
+      const skipped = list().map((q, i) => (answered(q) ? 0 : i + 1)).filter(Boolean);
+      return `${top('Check your answers', `${count()} of ${quiz.questions.length}`)}<main class="smain mid-w"><h1 tabindex="-1" class="sr-only">Check your answers</h1><p>${skipped.length ? `You skipped question${skipped.length > 1 ? 's' : ''} ${skipped.join(', ')}. You can still answer.` : 'You answered every question.'}</p><ul class="rows">${list().map((q, i) => `<li><strong>${i + 1}</strong><span class="${answered(q) ? '' : 'none'}">${said(q) || 'No answer yet'}</span>${link('go', answered(q) ? 'Change' : 'Answer', `data-i="${i}" aria-label="${answered(q) ? 'Change' : 'Answer'} question ${i + 1}"`)}</li>`).join('')}</ul><span class="sp"></span><p class="soft mid">After you finish, you can’t change your answers.</p>${btn('finish', 'I’m finished', 'btn-primary btn-big')}</main>`;
+    },
+    done() {
+      return `${top('Turn it in', esc(S.name))}<main class="smain narrow"><h1 tabindex="-1">One more step, ${esc(S.name.trim().split(/\s+/)[0])}</h1><p class="lede">Your teacher doesn’t have your answers yet.</p>
+        <section class="card"><h2><i class="num">1</i>Save your answers</h2>${btn('save', saved ? 'Save it again' : 'Save my answers file', 'btn-primary btn-big')}<p class="soft wrap-any">${saved ? 'Saved. Look in your downloads for ' : ''}${esc(answersName())}</p></section>
+        <section class="card"><h2><i class="num">2</i>Send the file to your teacher</h2><p>${quiz.turnIn ? esc(quiz.turnIn) : 'Turn it in the way your teacher asked.'}</p></section>
+        <span class="sp"></span><p class="note mid">Your teacher will share your score.</p>
+        ${code ? `<label class="f" for="code">Copy all of this and paste it in a message to your teacher</label><textarea class="in code" id="code" readonly>${esc(code)}</textarea>` : ''}${btn('copy', 'Can’t save it? Copy my answers instead')}</main>`;
+    },
+  };
+  function render(focus) {
+    const s = typeof at === 'number' ? (quiz.show === 'all' ? 'all' : 'question') : at;
+    const y = focus ? 0 : scrollY, id = document.activeElement && document.activeElement.id;
+    root.className = 'student';
+    root.innerHTML = SCREEN[s]();
+    if (!focus) { const el = id && document.getElementById(id); if (el) el.focus({ preventScroll: true }); }
+    else if (s !== 'open' || trial) { const h = $('h1', root); if (h) h.focus({ preventScroll: true }); }
+    scrollTo(0, y);
+    if (s === 'all' && focus && at > 0) { const q = document.getElementById('q-' + list()[at].id); if (q) { q.scrollIntoView(); const h = $('.ask', q); if (h) h.focus({ preventScroll: true }); } }
+  }
+  const go = (to) => { at = to; render(true); };
+
+  /* ---------------- TURNING IT IN ---------------- */
+  const answersName = () => QM.fileName(`${S.name}, ${quiz.title}`) + '.json';
+  /* The answers file: which quiz this is, who took it, and what they answered. */
+  async function answersFile() {
+    const about = { app: 'Quiz Maker', kind: 'answers', version: 1, quiz: quiz.id, title: quiz.title };
+    const mine = { id: S.id, name: QM.oneLine(S.name), when: S.when, answers: S.answers };
+    if (quiz.lock && QM.canSeal()) return { ...about, sealed: await QM.seal(mine, quiz.lock, quiz.id) };
+    return { ...about, ...mine };
+  }
+
+  /* ---------------- WHAT THE BUTTONS DO ---------------- */
+  const ACT = {
+    exit: () => { stop(); trial.exit(); },
+    start: () => { if (S.name.trim()) { S.name = QM.oneLine(S.name); keep(); go(0); } },
+    resume: () => { S = found; found = null; go(S.done ? 'done' : count() ? Math.max(0, list().findIndex((q) => !answered(q))) : 0); },
+    other: () => { if (found.done || confirm(`This clears ${found.name}’s answers from this device. Go on?`)) { found = null; S = fresh(); try { localStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ } render(); const w = $('#who', root); if (w) w.focus(); } },
+    go: (b) => go(+b.dataset.i),
+    back: () => go(at > 0 ? at - 1 : 'open'),
+    next: () => go(at < quiz.questions.length - 1 ? at + 1 : 'review'),
+    review: () => go('review'),
+    finish: () => { S.done = true; S.when = new Date().toISOString(); keep(); go('done'); },
+    save: async () => { if (trial) { QM.toast('Students save their file here.'); return; } QM.download(JSON.stringify(await answersFile()), answersName(), 'application/json'); saved = true; render(); },
+    copy: async () => { if (trial) { QM.toast('Students copy their answers here.'); return; } code = QM.toCode(await answersFile()); const ok = await QM.copy(code); render(); const c = $('#code', root); if (c) { c.focus(); c.select(); } if (ok) QM.toast('Copied. Paste it in a message to your teacher.'); },
+  };
+  const click = (e) => { const b = e.target.closest('[data-act]'); if (b && root.contains(b) && ACT[b.dataset.act]) ACT[b.dataset.act](b); };
+  /* Typing and marking go straight into the answers. */
+  const input = (e) => {
+    const t = e.target;
+    if (t.id === 'who') { S.name = t.value; $('[data-act="start"]', root).disabled = !t.value.trim(); return; }
+    if (!t.dataset.q || S.done) return;
+    if (t.type === 'checkbox') S.answers[t.dataset.q] = $$('input:checked', t.closest('.picks')).map((x) => x.value);
+    else S.answers[t.dataset.q] = t.value;
+    keep();
+    const s = $('.side strong', root); if (s) { s.textContent = `${count()} of ${quiz.questions.length} answered`; $('#n' + at, root).classList.toggle('has', answered(list()[at])); }
+  };
+  const key = (e) => { if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.isComposing) return; if (e.target.id === 'who') ACT.start(); else if (typeof at === 'number' && quiz.show !== 'all' && e.target.type !== 'checkbox' && e.target.type !== 'radio') ACT.next(); };
+  function stop() { root.removeEventListener('click', click); root.removeEventListener('input', input); root.removeEventListener('keydown', key); }
+  root.addEventListener('click', click); root.addEventListener('input', input); root.addEventListener('keydown', key);
+  document.title = quiz.title;
+  render(true);
+  return stop;
+};
+</script>
+<script id="js-files">
+/* =================================================================
+   FILES: how files get into this app.
+
+   If you want to learn one thing from this app, this is a good part to
+   read. It goes in the order things happen:
+
+     1. Asking for a file        chooseFiles()
+     2. Reading what's inside    readText()
+     3. Checking it              readQuizFile() and cleanQuestion()
+     4. Other kinds of files     readCsv(), readTyped() and readPicture()
+     5. Students' answers        readAnswers()
+
+   Nothing here sends a file anywhere. "Loading" a file means the browser
+   hands this page a copy of what's in it, and the page keeps that copy in
+   memory. The file on your computer is not changed.
+   ================================================================= */
+const FILES = (() => {
+  'use strict';
+  const { uid, str, oneLine } = QM;
+
+  /* ---------------- 1. ASKING FOR A FILE ----------------
+     A web page can't look through your computer. It has to ask, and you have
+     to pick. The browser's own "choose a file" window is opened by an
+     <input type="file">, so we make one, click it, and wait for an answer.
+
+       accept   which files to offer, such as ".json" or ".csv"
+       many     true to let someone pick more than one
+       folder   true to pick a whole folder at once
+
+     This hands back a Promise, which is a way of saying "I'll have the answer
+     later." Code that uses it writes:  const files = await chooseFiles('.json'); */
+  function chooseFiles(accept, many, folder) {
+    return new Promise((done) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.multiple = !!many;
+      if (folder) input.webkitdirectory = true;
+      input.style.display = 'none';
+      input.onchange = () => { done([...input.files]); input.remove(); };  // they picked something
+      input.oncancel = () => { done([]); input.remove(); };                // they closed the window
+      document.body.appendChild(input);
+      input.click();
+    });
+  }
+
+  /* ---------------- 2. READING WHAT'S INSIDE ----------------
+     What we get from step 1 is a File: a name, a size, and a promise of what's
+     inside. file.arrayBuffer() reads it as raw numbers (bytes), and TextDecoder
+     turns those numbers into letters.
+
+     Why not just file.text()? That works for most files. But Excel sometimes
+     saves CSV files in an older style, and then an accent or a curly quote
+     comes out as a strange mark. So we try the modern style first (utf-8) and
+     use the older one only if that fails. */
+  const TOO_BIG = 60 * 1024 * 1024;   // 60 MB. A quiz file is never this large.
+  async function readText(file) {
+    if (file.size > TOO_BIG) throw new Error('This file is too big to be a quiz.');
+    const bytes = await file.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (e) { text = new TextDecoder('windows-1252').decode(bytes); }
+    return text.replace(/^\uFEFF/, '');   // some programs put an invisible mark at the start
+  }
+
+  /* ---------------- 3. CHECKING IT ----------------
+     A quiz file is JSON, which is plain text that describes information. You
+     can open one in Notepad and read it. A small one looks like this:
+
+       {
+         "app": "Quiz Maker",
+         "kind": "quiz",
+         "title": "Weather",
+         "questions": [
+           { "kind": "tf", "text": "Rain is water.", "points": 1, "right": "true" }
+         ]
+       }
+
+     JSON.parse turns that text into something code can use. It stops with an
+     error if the text isn't JSON, so it goes inside try and catch. Then we
+     check that it really is one of our files. */
+  function parse(text) {
+    let data;
+    try { data = JSON.parse(text); }
+    catch (e) { return null; }                                   // not JSON at all
+    if (!data || typeof data !== 'object') return null;          // JSON, but not a quiz
+    if (data.app !== 'Quiz Maker') return null;                  // someone else's file
+    return data;
+  }
+  function readQuizFile(text) {
+    const data = parse(text);
+    if (!data) throw new Error('This isn’t a Quiz Maker file.');
+    if (data.kind === 'answers') throw new Error('This is a student’s answers file. Add it under Results.');
+    return cleanQuiz(data);
+  }
+
+  /* Never trust a file just because it opened. Someone may have changed it, or
+     it may be damaged. These "clean" steps build a new copy, keep only the
+     parts we know, and make sure each part is the right kind of thing. */
+  const KINDS = ['choice', 'multi', 'tf', 'short', 'number'];
+  const cleanId = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) && v !== '__proto__' ? v : uid());
+  function cleanQuestion(q) {
+    if (!q || typeof q !== 'object') return null;
+    const kind = KINDS.includes(q.kind) ? q.kind : 'short', points = parseFloat(q.points);
+    const out = { id: cleanId(q.id), kind, text: str(q.text, 2000), points: points >= 0 && points <= 1000 ? points : 1, note: str(q.note, 1000), picture: cleanPicture(q.picture) };
+    if (kind === 'choice' || kind === 'multi') {
+      const ids = new Set();
+      out.choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 26).filter((c) => c && typeof c === 'object').map((c) => { let id = cleanId(c.id); if (ids.has(id)) id = uid(); ids.add(id); return { id, text: str(c.text, 500), right: c.right === true }; });
+    }
+    if (kind === 'multi') out.partial = q.partial === true;
+    if (kind === 'tf') out.right = q.right === 'true' || q.right === 'false' ? q.right : '';
+    if (kind === 'short') out.accept = (Array.isArray(q.accept) ? q.accept : []).map((a) => str(a, 300).trim()).filter(Boolean).slice(0, 50);
+    if (kind === 'number') { out.low = str(q.low, 40); out.high = str(q.high, 40); out.unit = str(q.unit, 40); }
+    return out;
+  }
+  /* Pictures are kept inside the quiz file as text. The text starts with
+     "data:image/" and then spells out the whole picture in letters and numbers.
+     That is how one file can carry everything. */
+  const cleanPicture = (p) => (p && typeof p.src === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p.src) ? { src: p.src, alt: str(p.alt, 300) } : null);
+  function cleanQuestions(list) {
+    const ids = new Set();
+    return (Array.isArray(list) ? list : []).slice(0, 300).map(cleanQuestion).filter(Boolean).map((q) => { if (ids.has(q.id)) q.id = uid(); ids.add(q.id); return q; });
+  }
+  function cleanAnswerSet(a) {
+    const out = {};
+    if (a && typeof a === 'object') Object.keys(a).slice(0, 400).forEach((k) => { if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__') out[k] = Array.isArray(a[k]) ? a[k].map((x) => str(x, 40)).slice(0, 26) : str(a[k], 500); });
+    return out;
+  }
+  const cleanStudent = (r) => {
+    const points = {};
+    if (r.points && typeof r.points === 'object') Object.keys(r.points).forEach((k) => { const n = parseFloat(r.points[k]); if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__' && n >= 0) points[k] = n; });
+    return { id: cleanId(r.id), name: oneLine(str(r.name, 80)) || 'No name', when: str(r.when, 40), how: r.how === 'paper' ? 'paper' : 'file', answers: cleanAnswerSet(r.answers), points };
+  };
+  function cleanQuiz(d) {
+    const decided = {};
+    if (d.decided && typeof d.decided === 'object') Object.keys(d.decided).forEach((k) => { if (/^[\w-]{1,40}$/.test(k) && k !== '__proto__' && d.decided[k] && typeof d.decided[k] === 'object') { decided[k] = Object.create(null); Object.keys(d.decided[k]).forEach((w) => { decided[k][str(w, 500)] = d.decided[k][w] === true; }); } });
+    return {
+      id: cleanId(d.id), title: str(d.title, 120), directions: str(d.directions, 1000), turnIn: str(d.turnIn, 300),
+      show: d.show === 'all' ? 'all' : 'one', mixQuestions: d.mixQuestions === true, mixAnswers: d.mixAnswers === true,
+      questions: cleanQuestions(d.questions), decided,
+      students: (Array.isArray(d.students) ? d.students : []).slice(0, 2000).filter((r) => r && typeof r === 'object').map(cleanStudent),
+      keys: d.keys && d.keys.lock && d.keys.open ? { lock: d.keys.lock, open: d.keys.open } : null,
+    };
+  }
+
+  /* ---------------- 4. OTHER KINDS OF FILES ---------------- */
+
+  /* SPREADSHEETS. A CSV file is a table written as plain text: each line is a
+     row, with commas between the boxes. The tricky part is a comma inside a
+     box. Spreadsheets put quotes around those, like "Paris, France", so we go
+     one letter at a time and remember whether we're inside quotes. */
+  function csvRows(text) {
+    const first = text.split(/\r?\n/, 1)[0];
+    const comma = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];   // some countries use ; and pasted tables use tabs
+    const rows = []; let row = [], box = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { box += '"'; i++; }   // two quotes together mean one real quote
+        else if (c === '"') quoted = false;
+        else box += c;
+      } else if (c === '"' && box === '') quoted = true;
+      else if (c === comma) { row.push(box); box = ''; }
+      else if (c === '\n') { row.push(box); rows.push(row); row = []; box = ''; }
+      else if (c !== '\r') box += c;
+    }
+    row.push(box); rows.push(row);
+    return rows.map((r) => r.map((b) => b.trim().replace(/^'(?=[=+\-@])/, ''))).filter((r) => r.some(Boolean));
+  }
+  /* Then each row becomes a question. The first row holds the column names, so
+     the columns can be in any order. */
+  function readCsv(text) {
+    const rows = csvRows(text), names = (rows.shift() || []).map((n) => n.toLowerCase().replace(/[^a-z]/g, ''));
+    const col = (...want) => names.findIndex((n) => want.includes(n));
+    const at = { text: col('question', 'questiontext', 'prompt'), kind: col('kind', 'type', 'questiontype'), points: col('points', 'point'), right: col('rightanswer', 'answer', 'correctanswer', 'correct'), unit: col('unit', 'units'), note: col('note', 'notes') };
+    if (at.text < 0) throw new Error('We couldn’t find a column named Question. Try our blank spreadsheet.');
+    const choiceCols = names.map((n, i) => (/^(choice|option)[a-z]?$/.test(n) ? i : -1)).filter((i) => i >= 0);
+    return rows.filter((r) => r[at.text]).map((r) => {
+      const get = (i) => (i >= 0 && r[i] ? r[i] : '');
+      return build({ text: get(at.text), kind: get(at.kind), points: get(at.points), right: get(at.right), unit: get(at.unit), note: get(at.note), choices: choiceCols.map(get), split: /;/ });
+    });
+  }
+
+  /* TYPED TEXT. Questions are split wherever there's a blank line. Inside each
+     one, we look at how every line starts to decide what it is. */
+  function readTyped(text) {
+    text = text.replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/\*\*/g, '').replace(/^\s*(---+|```.*)\s*$/gm, '');
+    return text.split(/\n\s*\n/).map((part) => part.split('\n').map((l) => l.trim()).filter(Boolean)).filter((l) => l.length).reduce((all, lines) => {
+      /* An AI chat may put a blank line between a question and its choices. Join those back together. */
+      const loose = /^[*✓]?\s*\(?[A-Za-z][.)]\s/.test(lines[0]) || /^(right |correct )?answers?:/i.test(lines[0]);
+      if (loose && all.length) all[all.length - 1].push(...lines); else all.push(lines);
+      return all;
+    }, []).map((lines) => {
+      const d = { text: '', kind: '', points: '', right: '', unit: '', note: '', choices: [], stars: [], split: /[;,]|\s+and\s+/ };
+      lines.forEach((line) => {
+        const c = line.match(/^([*✓]?)\s*(?:[-•]\s+)?\(?([A-Za-z])[.)]\s+(.+)$/), f = line.match(/^(right answers?|correct answers?|answers?|points?|note|unit|kind)\s*:\s*(.*)$/i);
+        if (c && d.text) {
+          d.choices.push(c[3].replace(/\s*[*✓]$/, '')); d.stars.push(!!c[1] || /[*✓]$/.test(c[3]));
+        } else if (f && d.text) {
+          const k = f[1].toLowerCase();
+          if (/answer/.test(k)) d.right = f[2]; else if (/point/.test(k)) d.points = f[2]; else d[k] = f[2];
+        } else d.text += (d.text ? '\n' : '') + line.replace(d.text ? /^$/ : /^(?:question\s*)?\d+\s*[.):]\s+/i, '');
+      });
+      if (d.stars.length > 1 && d.stars.every(Boolean)) d.stars = [];   // a star on every line is a bullet list, not an answer
+      return build(d);
+    });
+  }
+
+  /* Both of those end here. This turns the words into a question, and works out
+     what kind it is when nobody said. If it can't tell which answer is right, it
+     leaves that blank, and the next screen asks the teacher. */
+  function build(d) {
+    const words = { multiplechoice: 'choice', choice: 'choice', multipleselect: 'multi', selectall: 'multi', multipleanswer: 'multi', multi: 'multi', truefalse: 'tf', trueorfalse: 'tf', tf: 'tf', shortanswer: 'short', short: 'short', number: 'number', numeric: 'number' };
+    const right = oneLine(d.right), low = right.toLowerCase(), choices = []; const stars = [];
+    d.choices.forEach((c, i) => { if (oneLine(c)) { choices.push(oneLine(c)); stars.push(!!(d.stars && d.stars[i])); } });
+    let marks = stars;
+    if (choices.length && right && !stars.some(Boolean)) {
+      const hit = (w) => { w = w.trim().toLowerCase().replace(/^\(?([a-z])[.)]\s+.*$/, '$1').replace(/^\(?([a-z])[.)]$/, '$1'); let i = choices.findIndex((c) => c.toLowerCase() === w); if (i < 0 && /^[a-z]$/.test(w)) i = w.charCodeAt(0) - 97; return i; };
+      const whole = hit(right), picks = whole >= 0 && whole < choices.length ? [whole] : right.split(d.split).filter((x) => x.trim()).map(hit);
+      marks = choices.map((c, i) => picks.includes(i) && picks.every((x) => x >= 0 && x < choices.length));
+    }
+    let kind = words[d.kind.toLowerCase().replace(/[^a-z]/g, '')] || '';
+    const range = right.match(/^(-?[\d.,/ ]*\d)\s*(?:to|–|—|\s-\s)\s*(-?[\d.,/ ]*\d)\s*(.*)$/i), one = right.match(/^(-?[\d.,/ ]*\d)\s*(.*)$/);
+    const isTf = /^(true|false|t|f)$/.test(low);
+    if (!kind) {
+      const c = choices.map((x) => x.toLowerCase()).sort().join();
+      if (c === 'false,true') kind = 'tf';
+      else if (choices.length) kind = marks.filter(Boolean).length > 1 ? 'multi' : 'choice';
+      else kind = isTf ? 'tf' : range || (one && !Number.isNaN(QM.number(one[1])) && one[2].length < 15 && !/\d/.test(one[2])) ? 'number' : 'short';
+    }
+    const q = { kind, text: d.text.trim(), points: oneLine(d.points) === '' ? 1 : parseFloat(d.points), note: d.note, unit: oneLine(d.unit) };
+    if (kind === 'choice' || kind === 'multi') q.choices = choices.map((text, i) => ({ text, right: !!marks[i] }));
+    if (kind === 'tf') { const s = choices.findIndex((c, i) => stars[i]), v = s >= 0 ? choices[s].toLowerCase() : isTf ? low : choices.length && marks.some(Boolean) ? choices[marks.indexOf(true)].toLowerCase() : ''; q.right = v ? (v[0] === 't' ? 'true' : 'false') : ''; }
+    if (kind === 'short') q.accept = right.split(d.split.test(';') && right.includes(';') ? ';' : d.split.source === ';' ? ';' : ',').map((x) => x.trim()).filter(Boolean);
+    if (kind === 'number') { if (range) { q.low = range[1].trim(); q.high = range[2].trim(); } else if (one) q.low = q.high = one[1].trim(); if (!q.unit) q.unit = (range ? range[3] : one ? one[2] : '').trim(); }
+    return cleanQuestion(q);
+  }
+
+  /* PICTURES. A photo from a phone can be 5 MB or more, and it has to fit inside
+     the quiz file. So we load the picture, draw it smaller on a canvas (a
+     drawing area the page can use), and save what was drawn. */
+  const LONGEST = 1000;   // the longest side, in dots
+  async function readPicture(file) {
+    const url = URL.createObjectURL(file);   // a short address for a file that's only in memory
+    try {
+      const img = new Image();
+      img.src = url;
+      try { await img.decode(); }
+      catch (e) { throw new Error('This browser can’t open that picture. Save it as a JPG or PNG and try again.'); }
+      return drawSmaller(img, img.naturalWidth || LONGEST, img.naturalHeight || LONGEST);
+    } finally { URL.revokeObjectURL(url); }  // we're done with that address
+  }
+  function drawSmaller(img, w, h) {
+    const scale = Math.min(1, LONGEST / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
+    const pen = canvas.getContext('2d');
+    pen.fillStyle = '#FFFFFF'; pen.fillRect(0, 0, canvas.width, canvas.height);   // see-through parts turn white
+    pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+    /* WebP files are small. A browser that can't make one hands back PNG, which
+       is large, so in that case we ask for JPEG. */
+    let src = canvas.toDataURL('image/webp', 0.85);
+    if (!src.startsWith('data:image/webp')) src = canvas.toDataURL('image/jpeg', 0.88);
+    return { src, alt: '' };
+  }
+
+  /* ---------------- 5. STUDENTS' ANSWERS ----------------
+     An answers file is JSON too. It says which quiz it goes with, who took it,
+     and what they answered:
+
+       { "app": "Quiz Maker", "kind": "answers", "quiz": "k3j9x...",
+         "name": "Maya Lopez", "answers": { "q1id": "true", "q2id": "the sun" } }
+
+     The name inside the file is how the app knows whose it is, so it doesn't
+     matter if the file itself gets renamed. */
+  async function readAnswers(text, quiz) {
+    const data = parse(text);
+    if (!data) return { problem: 'bad', what: 'This isn’t an answers file' };
+    if (data.kind !== 'answers') return { problem: 'bad', what: 'This is a quiz file. Open it from the first screen.' };
+    if (data.quiz !== quiz.id) return { problem: 'quiz', name: oneLine(str(data.name, 80)), what: `Answers for a different quiz${data.title ? ', ' + str(data.title, 120) : ''}` };
+    if (data.sealed) {
+      if (!quiz.keys) return { problem: 'locked', what: 'This file is sealed, and this quiz has no key. Open the quiz file you saved when you gave the quiz.' };
+      if (!QM.canSeal()) return { problem: 'locked', what: 'This browser can’t open sealed files. Try Chrome, Edge or Firefox.' };
+      try { return { student: cleanStudent(await QM.unseal(data.sealed, quiz.keys.open, quiz.id)) }; }
+      catch (e) { return { problem: 'locked', what: 'This file won’t open. It may have been changed or damaged.' }; }
+    }
+    if (quiz.keys) return { student: cleanStudent(data), unsealed: true };
+    return { student: cleanStudent(data) };
+  }
+
+  return { chooseFiles, readText, readQuizFile, readCsv, readTyped, readPicture, drawSmaller, readAnswers, cleanQuiz, cleanQuestion, cleanQuestions, cleanStudent };
+})();
+</script>
+<script id="js-teacher">
+/* =================================================================
+   SAMPLES: four ready-made quizzes teachers can start from.
+   They use the same typed pattern teachers can paste, so they are also
+   good examples of it.
+   ================================================================= */
+const SAMPLES = [
+  { title: 'Weather and the water cycle', name: 'Weather', about: '8 questions with a rain gauge to read', tint: '#DCECF7',
+    art: '<circle cx="70" cy="22" r="11" fill="#F0B93F"/><path d="M24 46c-13 0-13-17 0-17 4-12 23-11 27 0 13-1 14 17 1 17z" fill="#fff" stroke="#7FA9C6" stroke-width="1.6"/><path d="M27 53l-3 8M39 53l-3 8M51 53l-3 8" stroke="#4E93CC" stroke-width="3" stroke-linecap="round"/>',
+    text: `What is it called when water vapor turns into liquid water?
+A. Evaporation
+*B. Condensation
+C. Precipitation
+D. Runoff
+Note: They mix this up with evaporation.
+
+Which of these are precipitation?
+*A. Rain
+*B. Snow
+C. Wind
+*D. Hail
+E. Clouds
+Points: 2
+
+Water can evaporate without boiling.
+Answer: True
+
+What gives the water cycle its energy?
+Answer: the sun, sun, sunlight
+
+How many inches of rain are in the gauge?
+Answer: 2.4 to 2.6 inches
+Points: 2
+
+Where is most of Earth’s water found?
+A. Rivers
+*B. Oceans
+C. Glaciers
+
+Clouds are made of water vapor.
+Answer: False
+Note: Clouds are tiny drops of liquid water and ice.
+
+What do we call water that flows over land into streams?
+Answer: runoff, surface runoff`,
+    picture: [4, 'Rain gauge marked in inches from 0 to 4, with water partway up'] },
+  { title: 'Fractions check', name: 'Fractions', about: '6 questions, some with number answers', tint: '#FAE6DA',
+    art: '<circle cx="48" cy="36" r="27" fill="#fff" stroke="#B5581F" stroke-width="1.8"/><path d="M48 36V9a27 27 0 0 1 0 54z" fill="#E98B52"/><path d="M48 36H21a27 27 0 0 0 27 27z" fill="#F6C3A0"/><path d="M48 9V63M21 36H75" stroke="#B5581F" stroke-width="1.8"/>',
+    text: `Which fraction is the same as one half?
+A. 2/3
+*B. 3/6
+C. 1/4
+D. 4/10
+
+Mark every fraction that is more than one half.
+*A. 3/4
+B. 2/5
+*C. 5/8
+D. 1/3
+
+1/3 is bigger than 1/2.
+Answer: False
+
+What is 1/4 + 2/4?
+Answer: 0.75 to 0.75
+Note: 3/4 and 0.75 both count.
+
+A pizza has 8 slices. You eat 2. What fraction of the pizza is left?
+Answer: 0.75 to 0.75
+Points: 2
+
+What do we call the bottom number of a fraction?
+Answer: denominator, the denominator` },
+  { title: 'Map skills', name: 'Map skills', about: '7 questions, true or false and more', tint: '#E0F0E3',
+    art: '<path d="M14 16l22-7 24 7 22-7v47l-22 7-24-7-22 7z" fill="#fff" stroke="#3E7D55" stroke-width="1.8"/><path d="M36 9v47M60 16v47" stroke="#3E7D55" stroke-width="1.4"/><path d="M20 44c10-14 20 6 30-8s14 4 26-12" fill="none" stroke="#4E93CC" stroke-width="3"/><path d="M66 22c-7 0-9 9 0 17 9-8 7-17 0-17z" fill="#D8574A"/><circle cx="66" cy="29" r="2.6" fill="#fff"/>',
+    text: `What does a map key tell you?
+A. Who made the map
+*B. What the symbols mean
+C. How old the map is
+
+What are the four main directions on a compass?
+*A. North
+*B. South
+C. Up
+*D. East
+*E. West
+F. Down
+
+The equator is halfway between the North Pole and the South Pole.
+Answer: True
+
+Lines of longitude run from the North Pole to the South Pole.
+Answer: True
+
+On a map, 1 inch stands for 10 miles. Two towns are 3 inches apart. How many miles apart are they?
+Answer: 30 miles
+Points: 2
+
+If you face north, which direction is on your right?
+A. South
+B. West
+*C. East
+
+What do we call a round model of Earth?
+Answer: globe, a globe` },
+  { title: 'Vocabulary check', name: 'Vocabulary', about: '6 questions with short answers', tint: '#F1E6F8',
+    art: '<rect x="13" y="13" width="44" height="30" rx="7" fill="#fff" stroke="#7B2FA6" stroke-width="1.8"/><rect x="38" y="30" width="46" height="31" rx="7" fill="#7B2FA6"/><text x="26" y="34" font-size="17" font-weight="700" fill="#7B2FA6" text-anchor="middle">Aa</text><path d="M47 41h28M47 50h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    text: `What word means the opposite of ancient?
+Answer: modern, new, recent
+
+What word means very, very big?
+Answer: enormous, huge, gigantic, massive, giant
+
+Which word means to look at something closely?
+A. Ignore
+*B. Examine
+C. Borrow
+
+Mark every word that means happy.
+*A. Cheerful
+B. Gloomy
+*C. Joyful
+D. Weary
+
+Fragile things break easily.
+Answer: True
+
+Finish the sentence. A person who writes books is called an
+Answer: author, an author, writer` },
+];
+const GAUGE = (() => {
+  const marks = Array.from({ length: 9 }, (_, i) => `<path d="M60 ${110 - i * 10}h${i % 2 ? 9 : 16}"/>`).join(''), nums = Array.from({ length: 5 }, (_, i) => `<text x="80" y="${114 - i * 20}" font-family="Arial, sans-serif" font-size="12" font-weight="700" fill="#1C2730" stroke="none">${i}</text>`).join('');
+  const drops = [[4, 38], [14, 58], [106, 34], [116, 58], [102, 78], [0, 82]].map(([x, y]) => `<path d="M${x} ${y}c3 4 4 6 0 7c-4-1-3-3 0-7z" fill="#6FA8D6" stroke="none"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="-42.500 4 183 122" fill="none" stroke="#28465C" stroke-width="1.6" stroke-linecap="round"><rect x="-50" y="0" width="220" height="130" fill="#DCECF7" stroke="none"/><rect x="-50" y="115" width="220" height="30" fill="#9CC58A" stroke="none"/>${drops}<path d="M4 22c-9 0-9-12 0-12 3-8 16-7 18 0 9-1 10 12 1 12z" fill="#fff" stroke="none"/><path d="M100 24c-8 0-8-11 0-11 3-7 14-6 16 0 8-1 9 11 1 11z" fill="#fff" stroke="none"/><path d="M30 18L36 26V110H60V26L66 18" fill="#F7FBFE" stroke="none"/><rect x="36" y="60" width="24" height="50" fill="#4E93CC" stroke="none"/><path d="M36 60h24" stroke="#2B6CA3"/><path d="M30 18L36 26V110H60V26L66 18"/>${marks}${nums}</svg>`;
+})();
+
+/* =================================================================
+   TEACHER: writing the quiz, giving it, and seeing the results.
+     1. The quiz and scoring     5. Give it, and printing
+     2. Drafts in this browser   6. Adding answers
+     3. First screen             7. Results
+     4. Writing questions        8. Buttons and typing
+   ================================================================= */
+(() => {
+  'use strict';
+  const { $, $$, esc, uid, plural, oneLine, btn, link, download, fileName, ic, toast } = QM;
+  const app = $('#app');
+
+  /* ---------------- 1. THE QUIZ AND SCORING ----------------
+     Q is the open quiz. T is what's on the screen right now. */
+  let Q = null, T = {};
+  const KIND = { choice: 'Multiple choice', multi: 'Multiple select', tf: 'True or false', short: 'Short answer', number: 'Number' };
+  const LETTER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const blank = (kind = 'choice') => FILES.cleanQuestion({ kind, points: 1, choices: [{}, {}, {}, {}] });
+  const newQuiz = (x) => FILES.cleanQuiz({ id: uid(), directions: 'Answer every question. You can go back and change answers.', mixAnswers: true, ...x });
+  const title = () => oneLine(Q.title) || 'My quiz';
+  const total = () => Q.questions.reduce((n, q) => n + q.points, 0);
+  const round = (n) => Math.round(n * 100) / 100;
+  const names = (list) => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
+
+  /* What still needs fixing before a question can be used. Blank means it's ready. */
+  function problem(q) {
+    if (!q.text.trim() && !q.picture) return 'No question yet';
+    if (q.choices) {
+      const c = q.choices.filter((x) => x.text.trim()), t = c.map((x) => x.text.trim().toLowerCase());
+      if (c.length < 2) return 'Needs two answers';
+      if (new Set(t).size < t.length) return 'Two answers match';
+      if (!c.some((x) => x.right)) return 'None marked';
+    }
+    if (q.kind === 'tf' && !q.right) return 'None marked';
+    if (q.kind === 'short' && !q.accept.length) return 'No right answer';
+    if (q.kind === 'number') { const [a, b] = range(q); if (Number.isNaN(a) || Number.isNaN(b)) return 'Needs a number'; if (a > b) return 'Lowest is too high'; }
+    return '';
+  }
+  const range = (q) => { const a = QM.number(q.low), b = QM.number(q.high); return [Number.isNaN(a) ? b : a, Number.isNaN(b) ? a : b]; };
+  function rightAnswer(q) {
+    if (q.choices) return q.choices.filter((c) => c.right).map((c) => c.text).join(', ');
+    if (q.kind === 'tf') return q.right === 'true' ? 'True' : q.right ? 'False' : '';
+    if (q.kind === 'short') return q.accept.join(', ');
+    return (oneLine(q.low) === oneLine(q.high) || !oneLine(q.high) ? oneLine(q.low) : oneLine(q.low) ? `${oneLine(q.low)} to ${oneLine(q.high)}` : oneLine(q.high)) + (q.unit ? ' ' + q.unit : '');
+  }
+
+  /* Short answers are compared without capitals, extra spaces, or marks at the end. */
+  const plain = (s) => oneLine(s).normalize('NFKC').toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/^["'(]+|["').,!?;:]+$/g, '').trim();
+  /* How many letters you'd have to change to turn one word into another. */
+  function changes(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+    return row[b.length];
+  }
+  function guess(q, text) {
+    const t = plain(text), ok = q.accept.map(plain).filter(Boolean);
+    if (ok.includes(t)) return 'right';
+    return ok.some((a) => (a.length > 2 && t.length < 120 && changes(t, a) <= (a.length < 5 ? 1 : 2)) || (a.length > 2 && t.includes(a)) || (t.length > 3 && a.includes(t))) ? 'close' : 'wrong';
+  }
+  const decision = (q, text) => { const d = Q.decided[q.id], t = plain(text); return d && t in d ? d[t] : guess(q, text) === 'right' ? true : null; };
+
+  /* One student's mark on one question. state is right, wrong, part, none (no answer) or wait (the teacher hasn't decided). */
+  function mark(q, r) {
+    const a = r.answers[q.id], none = Array.isArray(a) ? !a.length : !oneLine(a);
+    let got = 0, wait = false;
+    if (!none) {
+      if (q.kind === 'choice') got = q.choices.some((c) => c.id === a && c.right) ? q.points : 0;
+      if (q.kind === 'tf') got = a === q.right ? q.points : 0;
+      if (q.kind === 'multi') {
+        const right = q.choices.filter((c) => c.right).map((c) => c.id), picks = [].concat(a), hit = picks.filter((x) => right.includes(x)).length, miss = picks.length - hit;
+        got = hit === right.length && !miss ? q.points : q.partial ? round(q.points * Math.max(0, hit - miss) / right.length) : 0;
+      }
+      if (q.kind === 'number') { const n = QM.number(a), [low, high] = range(q); got = n >= low - 1e-9 && n <= high + 1e-9 ? q.points : 0; }
+      if (q.kind === 'short') { const d = decision(q, a); wait = d === null; got = d ? q.points : 0; }
+    }
+    if (r.points[q.id] != null) { got = r.points[q.id]; wait = false; if (none && !got) return { got, state: 'none' }; return { got, state: got >= q.points ? 'right' : got > 0 ? 'part' : 'wrong' }; }
+    return { got, state: none ? 'none' : wait ? 'wait' : got >= q.points ? 'right' : got > 0 ? 'part' : 'wrong' };
+  }
+  const score = (r) => round(Q.questions.reduce((n, q) => n + mark(q, r).got, 0));
+  const percent = (r) => (total() ? Math.round(score(r) / total() * 100) : 0);
+  function said(q, r) {
+    const a = r.answers[q.id];
+    if (Array.isArray(a) ? !a.length : !oneLine(a)) return '';
+    if (q.choices) return [].concat(a).map((id) => (q.choices.find((c) => c.id === id) || { text: '(answer no longer in the quiz)' }).text).join(', ');
+    if (q.kind === 'tf') return a === 'true' ? 'True' : a === 'false' ? 'False' : '';
+    return oneLine(a) + (q.kind === 'number' && q.unit && QM.number(a) === Number(a) ? ' ' + q.unit : '');
+  }
+  const split = (name) => { const p = oneLine(name).split(' '); return p.length < 2 ? ['', p[0]] : [p[p.length - 1], p.slice(0, -1).join(' ')]; };
+  const byLast = (a, b) => split(a.name).join(' ').localeCompare(split(b.name).join(' '), undefined, { sensitivity: 'base' });
+  const students = () => Q.students.slice().sort(byLast);
+  /* Different short answers to one question, with everyone who wrote the same thing together. */
+  function groups(q) {
+    const g = new Map();
+    Q.students.forEach((r) => { const a = r.answers[q.id]; if (!oneLine(a) || r.points[q.id] != null) return; const k = plain(a); if (!g.has(k)) g.set(k, { key: k, text: oneLine(a), n: 0 }); g.get(k).n++; });
+    const rank = { right: 0, close: 1, wrong: 2 };
+    return [...g.values()].map((x) => ({ ...x, guess: guess(q, x.text), on: decision(q, x.text) })).sort((a, b) => rank[a.guess] - rank[b.guess] || b.n - a.n);
+  }
+  const shorts = () => Q.questions.filter((q) => q.kind === 'short');
+  const waiting = () => shorts().reduce((n, q) => n + groups(q).filter((g) => g.on === null).length, 0);
+
+  /* ---------------- 2. DRAFTS IN THIS BROWSER ----------------
+     The open quiz is kept on this computer as you work, so closing the page
+     by accident loses nothing. It never leaves the computer. */
+  const drafts = {
+    db: null, works: true,
+    open() { return this.db || (this.db = new Promise((ok, no) => { const r = indexedDB.open('quiz-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('quizzes', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction('quizzes', mode), r = fn(t.objectStore('quizzes')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); },
+    async list() { try { return (await this.run('readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at); } catch (e) { this.works = false; return []; } },
+    async put(quiz) { try { await this.run('readwrite', (s) => s.put({ id: quiz.id, at: Date.now(), quiz: JSON.stringify(quiz) })); } catch (e) { if (this.works) toast('This browser can’t keep a draft. Use Save quiz before you leave.'); this.works = false; } },
+    async drop(id) { try { await this.run('readwrite', (s) => s.delete(id)); } catch (e) { /* nothing kept */ } },
+  };
+  let keepT = 0;
+  function changed() { clearTimeout(keepT); keepT = setTimeout(flush, 400); }
+  function flush() { clearTimeout(keepT); keepT = 0; if (Q && (Q.title || Q.students.length || Q.questions.some((q) => q.text || q.picture))) drafts.put(Q); }
+  addEventListener('pagehide', () => { if (keepT) flush(); });
+  addEventListener('beforeunload', (e) => { if (!drafts.works && Q) e.preventDefault(); });
+
+  async function openQuiz(quiz, screen) {
+    Q = quiz; T = { sel: Q.questions.length ? Q.questions[0].id : '', issues: [], shortAt: 0 };
+    if (!Q.keys) { try { Q.keys = await QM.makeKeys(); } catch (e) { Q.keys = null; } }
+    if (!Q.questions.length) { Q.questions.push(blank()); T.sel = Q.questions[0].id; }
+    flush(); go(screen || 'edit');
+  }
+
+  /* ---------------- 3. FIRST SCREEN ---------------- */
+  const LOGO = '<a class="home-link" href="apps.html" aria-label="Back to Teach Apps"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span></a><span class="vr"></span>';
+  const TABS = [['edit', 'Questions'], ['give', 'Give it'], ['student', 'Results']];
+  const PART = { edit: 0, import: 0, check: 0, export: 0, give: 1, add: 2, short: 2, paper: 2, student: 2, question: 2, one: 2, csv: 2 };
+  const shell = (body, cls) => `<div class="stripe"></div><header class="bar">${LOGO}<button type="button" class="nm" data-act="home"><span class="tile">${ic('app')}</span>Quiz Maker</button><span class="sl">/</span><span class="cn" id="cn">${esc(title())}</span><nav class="tabs" aria-label="Quiz">${TABS.map(([s, l], i) => `<button type="button" data-act="tab" data-to="${s}" id="tab-${s}" ${PART[T.at] === i ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav><span class="sp"></span>${btn('savequiz', 'Save quiz')}</header><main class="main ${cls || ''}">${body}</main>`;
+  const h1 = (t) => `<h1 tabindex="-1">${t}</h1>`;
+
+  async function home() {
+    flush(); Q = null; T = { at: 'home' };
+    const kept = await drafts.list();
+    if (T.at !== 'home') return;
+    const about = (d) => { let q; try { q = JSON.parse(d.quiz); } catch (e) { return null; } return { id: d.id, title: q.title || 'My quiz', about: `${plural(q.questions.length, 'question')}${q.students.length ? `, ${plural(q.students.length, 'student')} turned it in` : ''}` }; };
+    const rows = kept.map(about).filter(Boolean).slice(0, 12);
+    document.title = 'Quiz Maker · Teach Apps';
+    app.className = '';
+    const list = rows.length ? `<ul class="drafts">${rows.map((d) => `<li><span><strong>${esc(d.title)}</strong>, ${esc(d.about)}</span>${btn('draft', 'Keep working', '', `data-id="${d.id}" aria-label="Keep working on ${esc(d.title)}"`)}<button type="button" class="ib" data-act="undraft" data-id="${d.id}" data-name="${esc(d.title)}" aria-label="Remove ${esc(d.title)} from this browser">${ic('x')}</button></li>`).join('')}</ul>` : '';
+    app.innerHTML = `<div class="stripe"></div><header class="bar">${LOGO}<span class="nm"><span class="tile">${ic('app')}</span>Quiz Maker</span><span class="sp"></span><span class="priv">${ic('lock', 16)}Your work stays on this computer</span></header><main class="wrap"><div><h1 tabindex="-1">Make a quiz. Get the scores back.</h1><p class="lede">Write the questions and share one file with your class. Students send back their answers, and Quiz Maker scores them.</p></div>
+      <div class="three"><button type="button" class="go p" data-act="new"><b>New quiz</b><span>Start with a blank quiz.</span></button><button type="button" class="go" data-act="open"><b>Open a quiz</b><span>Keep working, or add answers.</span></button><button type="button" class="go" data-act="newimport"><b>Import questions</b><span>From a file, a CSV or typed text.</span></button></div>${list}
+      <h2 class="big">Or start from a sample</h2><ul class="ideas">${SAMPLES.map((s, i) => `<li><div class="art" style="background: ${s.tint}"><svg width="112" height="84" viewBox="0 0 96 72" aria-hidden="true">${s.art}</svg></div><b>${s.name}</b><p>${s.about}</p>${btn('sample', 'Start with this', '', `data-i="${i}" aria-label="Start with ${s.name}"`)}</li>`).join('')}</ul>
+      <p class="soft">Good for quick checks and class quizzes. Quiz Maker can’t lock a device or tell who is typing.<br>Students: if your teacher’s file won’t open on its own, ${link('open', 'open it here')}</p></main>`;
+    scrollTo(0, 0);
+  }
+
+  /* ---------------- 4. WRITING QUESTIONS ---------------- */
+  const GLYPH = { choice: '<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9" r="3.400" fill="currentColor"/></svg>', multi: '<svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="2" width="14" height="14" rx="3.500" fill="currentColor"/><path d="M5.200 9.200l2.600 2.600 5-5.400" fill="none" stroke="#fff" stroke-width="1.9"/></svg>', tf: 'T/F', short: 'Aa', number: '12' };
+  const badge = (k) => `<span class="kind k-${k}" aria-hidden="true">${GLYPH[k]}</span>`;
+  const find = (id) => Q.questions.find((q) => q.id === id) || (T.found || []).map((f) => f.q).find((q) => q.id === id);
+  const input = (label, k, q, v, x) => `<label class="f" for="${k}-${q.id}">${label}</label><input class="in" id="${k}-${q.id}" data-q="${q.id}" data-k="${k}" value="${esc(v)}" autocomplete="off" ${x || ''}>`;
+
+  /* The editor for one question. The same one is used for imported questions. */
+  function editor(q) {
+    let a = '';
+    if (q.choices) {
+      const many = q.kind === 'multi';
+      a = `<fieldset class="ans"><legend>Answers <span>${many ? 'Mark every right one.' : 'Mark the right one.'}</span></legend>${q.choices.map((c, i) => `<div class="arow"><input type="${many ? 'checkbox' : 'radio'}" name="r-${q.id}" id="r-${c.id}" data-q="${q.id}" data-k="mark" data-c="${c.id}" ${c.right ? 'checked' : ''} aria-label="Answer ${LETTER[i]} is right"><input class="in" id="c-${c.id}" data-q="${q.id}" data-k="ctext" data-c="${c.id}" value="${esc(c.text)}" maxlength="500" autocomplete="off" aria-label="Answer ${LETTER[i]}"><span class="is">${c.right ? 'Right answer' : ''}</span>${link('delchoice', 'Remove', `data-q="${q.id}" data-c="${c.id}" aria-label="Remove answer ${LETTER[i]}" ${q.choices.length < 3 ? 'disabled' : ''}`)}</div>`).join('')}${q.choices.length < 26 ? btn('addchoice', 'Add an answer', '', `data-q="${q.id}" id="addc-${q.id}"`) : ''}</fieldset>`;
+      if (many) a += `<fieldset class="ans"><legend>Scoring</legend><label class="ck"><input type="radio" name="p-${q.id}" id="p0-${q.id}" data-q="${q.id}" data-k="partial" value="" ${q.partial ? '' : 'checked'}>All right answers needed for the points</label><label class="ck"><input type="radio" name="p-${q.id}" id="p1-${q.id}" data-q="${q.id}" data-k="partial" value="1" ${q.partial ? 'checked' : ''}>Give part of the points</label></fieldset>`;
+    } else if (q.kind === 'tf') a = `<fieldset class="ans"><legend>Answer <span>Mark the right one.</span></legend><div class="tf">${['true', 'false'].map((v) => `<label class="pick"><input type="radio" name="t-${q.id}" id="t${v}-${q.id}" data-q="${q.id}" data-k="right" value="${v}" ${q.right === v ? 'checked' : ''}><span>${v === 'true' ? 'True' : 'False'}</span></label>`).join('')}</div></fieldset>`;
+    else if (q.kind === 'short') a = `<div class="fs">${input('Answers that count as right', 'accept', q, q.accept.join(', '), 'maxlength="2000"')}<p class="soft">Put a comma between answers. Capital letters and extra spaces don’t matter. The app suggests a match, and you decide.</p></div>`;
+    else a = `<div class="fs"><div class="cols"><div>${input('Lowest', 'low', q, q.low, 'inputmode="decimal" maxlength="40"')}</div><div>${input('Highest', 'high', q, q.high, 'inputmode="decimal" maxlength="40"')}</div><div>${input('Unit (optional)', 'unit', q, q.unit, 'maxlength="40"')}</div></div><p class="soft">Any number from the lowest to the highest is right. Use the same number twice for one exact answer.</p></div>`;
+    return `<div class="cols top"><div class="w260"><label class="f" for="kind-${q.id}">Kind of question</label><select class="in" id="kind-${q.id}" data-q="${q.id}" data-k="kind">${Object.keys(KIND).map((k) => `<option value="${k}" ${k === q.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select></div><div class="w100">${input('Points', 'points', q, q.points, 'type="number" min="0" max="1000" step="0.5"')}</div></div>
+      <div class="qtext"><div><label class="f" for="text-${q.id}">Question</label><textarea class="in" id="text-${q.id}" data-q="${q.id}" data-k="text" maxlength="2000" rows="2">${esc(q.text)}</textarea></div>${q.picture ? '' : btn('addpic', 'Add a picture', 'dash', `data-q="${q.id}"`)}</div>
+      ${q.picture ? `<div class="hasp"><img src="${esc(q.picture.src)}" alt=""><div>${input('What the picture shows', 'alt', q, q.picture.alt, 'maxlength="300"')}<p class="soft">Read aloud to students who can’t see it. Don’t give away the answer.</p><div class="row">${btn('addpic', 'Change picture', '', `data-q="${q.id}"`)}${btn('delpic', 'Remove picture', '', `data-q="${q.id}"`)}</div></div></div>` : ''}${a}<div>${input('Note for you (optional)', 'note', q, q.note, 'maxlength="1000"')}</div>`;
+  }
+  const sideItem = (q, i) => { const p = problem(q); return `${badge(q.kind)}<span class="t"><b>${i + 1}. ${esc(oneLine(q.text)) || 'New question'}</b><small>${KIND[q.kind]}, ${p ? `<em>${p}</em>` : plural(q.points, 'point')}</small></span>`; };
+
+  const VIEW = {
+    edit() {
+      let i = Q.questions.findIndex((q) => q.id === T.sel); if (i < 0) { i = 0; T.sel = Q.questions[0].id; }
+      const q = Q.questions[i], n = Q.questions.length;
+      return shell(`<aside class="qside" aria-label="Questions"><div><label class="f" for="qtitle">Quiz name</label><input class="in" id="qtitle" data-g="title" value="${esc(Q.title)}" maxlength="120" autocomplete="off" placeholder="Such as Weather quiz"></div><div class="between"><strong id="qn">${plural(n, 'question')}</strong><span id="qp">${plural(total(), 'point')}</span></div><ol class="qlist">${Q.questions.map((x, j) => `<li><button type="button" data-act="sel" data-id="${x.id}" id="s-${x.id}" ${x.id === q.id ? 'aria-current="true"' : ''}>${sideItem(x, j)}</button></li>`).join('')}</ol><div class="qadd">${btn('add', 'Add a question', 'btn-primary')}<div class="pair">${btn('import', 'Import')}${btn('export', 'Export')}</div></div></aside>
+        <section class="qedit"><div class="between"><h1 tabindex="-1">Question ${i + 1}</h1><div class="row">${link('up', 'Move up', i ? '' : 'disabled')}${link('down', 'Move down', i < n - 1 ? '' : 'disabled')}${link('dup', 'Copy')}${link('del', 'Delete')}</div></div>${editor(q)}<span class="sp"></span><div class="between"><p class="soft">Students never get the note or the right answer.</p>${btn('give', 'Next: give it', 'btn-primary')}</div></section>`, 'two');
+    },
+
+    import() {
+      return shell(`${h1('Import questions')}<p>They’re added to this quiz. You check them before anything goes in.</p><div class="three"><section class="card"><h2>Quiz Maker file</h2><p>Everything comes in, with pictures and points. Student scores stay out.</p><span class="sp"></span>${btn('impfile', 'Choose a file')}</section><section class="card"><h2>Spreadsheet</h2><p>A CSV file with one question in each row. Start with our blank one if you like.</p><span class="sp"></span><div class="row">${btn('impcsv', 'Choose a CSV')}${link('blankcsv', 'Get a blank one')}</div></section><section class="card"><h2>Typed text</h2><p>Paste questions from a document, an email or an AI chat.</p><span class="sp"></span>${btn('topaste', 'Paste below')}</section></div>
+        <div class="wide"><div><label class="f" for="typed">Paste questions here<span id="typedn">${T.typed ? typedCount() : ''}</span></label><textarea class="in tall" id="typed" data-k="typed" spellcheck="false" placeholder="${esc('Where is most of Earth’s water found?\nA. Rivers\n*B. Oceans\nC. Glaciers\n\nClouds are made of water vapor.\nAnswer: False')}">${esc(T.typed || '')}</textarea></div><section class="card"><h2>How to type them</h2><p>Leave a blank line between questions.</p><p>Put a star in front of each right answer.</p><p>For the rest, type <strong>Answer:</strong> and the right answer.</p><p>For a number range, type <strong>Answer: 2.4 to 2.6</strong></p>${link('copyhow', 'Copy these directions')}</section></div><span class="sp"></span><div class="row end">${btn('edit', 'Cancel')}${btn('imptext', 'Next: check them', 'btn-primary')}</div>`);
+    },
+
+    check() {
+      const f = T.found, bad = f.filter((x) => problem(x.q)).length;
+      const open = f.find((x) => x.q.id === T.fix);
+      return shell(`${h1(`We found ${plural(f.length, 'question')}`)}<p>${bad ? `${f.length - bad ? `${f.length - bad} ${f.length - bad === 1 ? 'is' : 'are'} ready. ` : ''}${bad} ${bad === 1 ? 'needs' : 'need'} a fix first. ` : ''}Uncheck any you don’t want.</p><div id="foundt">${foundTable()}</div>
+        ${open ? `<section class="card fixing" id="fixing"><h2>Question ${f.indexOf(open) + 1}</h2>${editor(open.q)}<div class="row end">${btn('fix', 'Done', 'btn-primary', `data-id="${open.q.id}"`)}</div></section>` : ''}${T.from === 'file' ? '' : '<p class="note">Text and CSV files can’t carry pictures. Add those in the editor.</p>'}<span class="sp"></span><div class="between">${btn('import', 'Back')}<span id="addf">${addFound()}</span></div>`);
+    },
+
+    export() {
+      const n = Q.questions.filter((q) => !T.skip.has(q.id)).length;
+      return shell(`${h1('Export questions')}<p>Keep them for next year, use them in another quiz or share them with another teacher.</p><div class="wide even"><section class="card"><div class="between"><h2>Which questions</h2>${link('skipall', n ? 'Uncheck all' : 'Check all')}</div>${Q.questions.map((q, i) => `<label class="ck"><input type="checkbox" id="x-${q.id}" data-k="skip" data-id="${q.id}" ${T.skip.has(q.id) ? '' : 'checked'}><span>${i + 1}. ${esc(oneLine(q.text)) || 'New question'}</span></label>`).join('')}</section><div class="stack"><fieldset class="card"><legend class="sr-only">Save them as</legend><h2 aria-hidden="true">Save them as</h2>${[['json', 'Quiz Maker file', 'Keeps pictures and points.'], ['csv', 'Spreadsheet (CSV)', 'Opens in Excel and Google Sheets. No pictures.'], ['txt', 'Typed text', 'Copy it into a document. No pictures.']].map(([v, a, b]) => `<label class="ck"><input type="radio" name="as" id="as-${v}" data-k="as" value="${v}" ${T.as === v ? 'checked' : ''}><span><strong>${a}</strong><br>${b}</span></label>`).join('')}</fieldset><p class="note"><strong>The right answers are in this file.</strong> Don’t send it to students. For them, use Give it.</p><p class="note">Student names and scores are never in an export of questions.</p></div></div><span class="sp"></span><div class="between">${btn('edit', 'Back')}${btn('doexport', `Download ${plural(n, 'question')}`, 'btn-primary', n ? '' : 'disabled')}</div>`);
+    },
+
+    /* ---------------- 5. GIVE IT, AND PRINTING ---------------- */
+    give() {
+      const bad = Q.questions.map((q, i) => [q, i, problem(q)]).filter((x) => x[2]);
+      const radio = (k, v, l) => `<label class="ck"><input type="radio" name="${k}" id="${k}-${v}" data-g="${k}" value="${v}" ${Q[k] === v ? 'checked' : ''}>${l}</label>`, box = (k, l) => `<label class="ck"><input type="checkbox" id="g-${k}" data-g="${k}" ${Q[k] ? 'checked' : ''}>${l}</label>`;
+      return shell(`${h1('Give it to your class')}${bad.length ? `<section class="card fixing"><h2>${plural(bad.length, 'question')} to fix first</h2>${bad.map(([q, i, p]) => `<div class="row"><span class="chip c">${p}</span>${link('sel', `Question ${i + 1}`, `data-id="${q.id}"`)}</div>`).join('')}</section>` : ''}<div class="wide even"><section class="card gap"><h2>Set it up</h2><div><label class="f" for="gd">Directions for students</label><textarea class="in" id="gd" data-g="directions" maxlength="1000" rows="2">${esc(Q.directions)}</textarea></div><fieldset><legend>Show</legend>${radio('show', 'one', 'One question at a time')}${radio('show', 'all', 'All on one page')}</fieldset><fieldset><legend>Mix them up</legend>${box('mixQuestions', 'Mix the order of questions')}${box('mixAnswers', 'Mix the order of answers')}</fieldset><div><label class="f" for="gt">Where should students turn it in?</label><input class="in" id="gt" data-g="turnIn" value="${esc(Q.turnIn)}" maxlength="300" autocomplete="off" placeholder="Such as Upload it to the Week 6 assignment."><p class="soft">Students see this on the last screen.</p></div></section>
+        <div class="stack"><section class="card"><h2>Student quiz</h2><p>One HTML file for the whole class. It opens in a browser and works without the internet. Share it the way you share any file.</p>${btn('dlstudent', 'Download the student quiz', 'btn-primary btn-big', bad.length ? 'disabled' : '')}<p>The right answers aren’t in it.</p></section><section class="card"><h2>Paper</h2><p>Print the quiz, with an answer key for you.</p><div class="row">${btn('printquiz', 'Print the quiz')}${btn('printkey', 'Print the answer key')}</div></section><p class="note"><strong>Save your quiz file too.</strong> You need it to open your students’ answers. If it’s lost, they stay locked. ${link('savequiz', 'Save it now')}</p></div></div><span class="sp"></span><div class="between">${btn('try', 'Try it as a student', '', bad.length ? 'disabled' : '')}<p class="soft">Changing a question after you give the quiz? Give students the new file.</p></div>`);
+    },
+
+    /* ---------------- 6. ADDING ANSWERS ---------------- */
+    add() {
+      const folder = 'webkitdirectory' in document.createElement('input'), n = Q.students.length;
+      return shell(`${h1('Add answers from your class')}<div class="three first"><section class="card"><h2>Answers files</h2><p>Choose all of them at once${folder ? ', or a whole folder' : ''}.</p><div class="drop" id="drop"><span>Drop files here</span>${btn('addfiles', 'Choose files', 'btn-primary')}${folder ? btn('addfolder', 'Choose a folder') : ''}</div></section><section class="card"><h2>Pasted answers</h2><p>For students who couldn’t save a file.</p>${btn('showpaste', 'Paste answers', '', `aria-expanded="${!!T.pasting}"`)}</section><section class="card"><h2>Paper</h2><p>Type in answers from a printed quiz.</p>${btn('paper', 'Type in a paper quiz')}</section></div>
+        ${T.pasting ? `<section class="card"><label class="f" for="pasted">Paste one message, or many</label><textarea class="in" id="pasted" data-k="pasted" rows="4" spellcheck="false">${esc(T.pasted || '')}</textarea><div class="row end">${btn('addpasted', 'Add these answers', 'btn-primary')}</div></section>` : ''}
+        <h2 role="status">${T.read ? `${plural(T.read, 'file')} added. ${T.issues.length ? `${T.issues.length === 1 ? 'One needs' : T.issues.length + ' need'} a look.` : 'They all look good.'}` : n ? `${plural(n, 'student')} so far` : 'No answers yet'}</h2>
+        ${T.issues.length ? `<div class="scroll"><table class="t"><thead><tr><th scope="col">Name on the file</th><th scope="col">What we found</th><th scope="col">What to do</th></tr></thead><tbody>${T.issues.map((x) => `<tr><th scope="row">${esc(x.name)}</th><td>${esc(x.what)}</td><td><div class="row">${x.kind === 'name' ? `<input class="in w200" id="nm-${x.id}" value="${esc(x.name)}" maxlength="80" aria-label="Name for this student" autocomplete="off">${btn('fixname', 'Save name', '', `data-id="${x.id}"`)}` : x.kind === 'same' ? btn('newer', 'Use the newer one', '', `data-id="${x.id}"`) + btn('both', 'Two students', '', `data-id="${x.id}"`) : x.kind === 'ok' ? btn('unissue', 'Keep it', '', `data-id="${x.id}"`) + btn('dropone', 'Leave it out', '', `data-id="${x.id}"`) : btn('unissue', 'Leave it out', '', `data-id="${x.id}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : ''}
+        <p class="note"><strong>Whose file is it?</strong> Students type their name before they start, and the name is saved inside the file. You can fix a name any time.</p><span class="sp"></span><div class="between">${n ? btn('student', 'See results') : '<span></span>'}${n && shorts().length ? btn('short', 'Next: check short answers', 'btn-primary') : ''}</div>`);
+    },
+
+    short() {
+      const list = shorts();
+      if (!list.length) return shell(`${h1('Check short answers')}<p>This quiz has no short answers to check.</p><div class="row">${btn('student', 'See results', 'btn-primary')}</div>`);
+      T.shortAt = Math.min(T.shortAt, list.length - 1);
+      const q = list[T.shortAt], g = groups(q), left = g.filter((x) => x.on === null).length, last = T.shortAt === list.length - 1;
+      const word = { right: ['r', 'Right, it matches'], close: ['c', 'Maybe right, it’s close'], wrong: ['w', 'Wrong, no match'] };
+      return shell(`<div><p>Short answer ${T.shortAt + 1} of ${list.length}</p>${h1(esc(q.text))}<p>You said these count: ${esc(q.accept.join(', ')) || 'nothing yet'}</p></div><p>Answers that are the same are grouped, so you decide once for everyone who wrote it.</p>${g.length ? `<div class="scroll"><table class="t"><thead><tr><th scope="col">Students wrote</th><th scope="col">How many</th><th scope="col">App’s suggestion</th><th scope="col">You decide</th></tr></thead><tbody>${g.map((x, i) => `<tr><th scope="row">${esc(x.text)}</th><td>${plural(x.n, 'student')}</td><td><span class="chip ${word[x.guess][0]}">${word[x.guess][1]}</span></td><td><div class="row"><span class="yn" role="group" aria-label="${esc(x.text)}">${[[true, 'Right'], [false, 'Wrong']].map(([v, l]) => `<button type="button" id="d-${i}-${v}" data-act="decide" data-i="${i}" data-v="${v}" aria-pressed="${x.on === v}">${l}</button>`).join('')}</span>${x.on === true && x.guess !== 'right' ? link('always', 'Count it next time too', `data-i="${i}" aria-label="Count ${esc(x.text)} as right next time too"`) : ''}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Nobody has answered this one yet.</p>'}
+        <span class="sp"></span><div class="between">${T.shortAt ? btn('shortback', 'Back') : btn('addmore', 'Back')}<div class="row"><strong role="status">${left ? `${left} left to decide` : 'All decided'}</strong>${btn(last ? 'student' : 'shortnext', last ? 'See results' : 'Next question', 'btn-primary')}</div></div>`);
+    },
+
+    paper() {
+      const p = T.paper, f = (q) => {
+        const a = p.answers[q.id];
+        if (q.choices || q.kind === 'tf') return `<div class="row picks2">${(q.choices || [{ id: 'true', text: 'True' }, { id: 'false', text: 'False' }]).map((c) => `<label class="ck"><input type="${q.kind === 'multi' ? 'checkbox' : 'radio'}" name="w-${q.id}" id="w-${q.id}-${c.id}" data-k="paper" data-id="${q.id}" value="${c.id}" ${[].concat(a || []).includes(c.id) ? 'checked' : ''}>${esc(c.text)}</label>`).join('')}</div>`;
+        return `<div class="row"><input class="in ${q.kind === 'number' ? 'w110' : 'w300'}" id="w-${q.id}" data-k="paper" data-id="${q.id}" value="${esc(a || '')}" maxlength="500" autocomplete="off" aria-label="Answer to question ${Q.questions.indexOf(q) + 1}">${q.kind === 'number' ? esc(q.unit) : ''}</div>`;
+      };
+      return shell(`${h1('Type in a paper quiz')}<div class="w320"><label class="f" for="pname">Student’s name</label><input class="in" id="pname" data-k="pname" value="${esc(p.name)}" maxlength="80" autocomplete="off"></div><ol class="card plist">${Q.questions.map((q, i) => `<li><strong>${i + 1}</strong><span>${esc(oneLine(q.text))}</span>${f(q)}</li>`).join('')}</ol><span class="sp"></span><div class="between">${btn('addmore', 'Back')}<div class="row">${btn('papersave', 'Save')}${btn('papermore', 'Save and type in another', 'btn-primary')}</div></div>`);
+    },
+
+    /* ---------------- 7. RESULTS ---------------- */
+    student() {
+      if (!Q.students.length) return nothing('student');
+      const s = students(), avg = round(s.reduce((n, r) => n + score(r), 0) / s.length), worst = hardest()[0], w = waiting();
+      const sign = { right: ['✓', 'right', 'r'], wrong: ['✗', 'wrong', 'w'], part: ['½', 'part of the points', 'w'], none: ['–', 'no answer', 'n'], wait: ['?', 'waiting for you', 'q'] };
+      return shell(`${subtabs('student')}<div class="stats"><div><b>${s.length}</b>${s.length === 1 ? 'student' : 'students'} turned it in</div><div><b>${Math.round(avg * 10) / 10} of ${total()}</b>average score</div><div><b>${worst.right < s.length ? `Question ${worst.i + 1}` : 'None'}</b>missed most often</div></div>${w ? waitNote(w) : ''}
+        <div class="scroll"><table class="t marks"><thead><tr><th scope="col">Student</th>${Q.questions.map((q, i) => `<th scope="col" class="m">${i + 1}</th>`).join('')}<th scope="col">Score</th><th scope="col">Percent</th></tr></thead><tbody>${s.map((r) => `<tr><th scope="row"><button type="button" class="link" data-act="one" data-id="${r.id}">${esc(r.name)}</button></th>${Q.questions.map((q) => { const m = sign[mark(q, r).state]; return `<td class="m"><span class="mk ${m[2]}" role="img" aria-label="${m[1]}">${m[0]}</span></td>`; }).join('')}<td><strong>${score(r)} of ${total()}</strong></td><td>${percent(r)}%</td></tr>`).join('')}</tbody></table></div><div class="between"><p>Pick a name to see that student’s answers.</p>${btn('printall', 'Print')}</div>`);
+    },
+    question() {
+      if (!Q.students.length) return nothing('question');
+      const n = Q.students.length, list = T.inOrder ? hardest().sort((a, b) => a.i - b.i) : hardest(), sel = list.find((x) => x.q.id === T.qsel) || list[0], q = sel.q;
+      const missed = students().filter((r) => ['wrong', 'part', 'none'].includes(mark(q, r).state)), few = T.allNames ? missed : missed.slice(0, 5), w = waiting();
+      return shell(`${subtabs('question')}${w ? waitNote(w) : ''}<div class="wide byq"><section><div class="between"><h2>${T.inOrder ? 'Quiz order' : 'Missed most first'}</h2>${link('order', T.inOrder ? 'Put missed most first' : 'Put in quiz order')}</div><ol class="qbars">${list.map((x) => `<li><button type="button" data-act="qsel" data-id="${x.q.id}" id="qb-${x.q.id}" ${x.q.id === q.id ? 'aria-current="true"' : ''}><strong>${x.i + 1}</strong><span class="t">${esc(oneLine(x.q.text))}</span><span class="track"><i class="${x.right / n < 0.5 ? 'low' : ''}" style="width: ${x.right / n * 100}%"></i></span><strong class="n">${x.right} of ${n}</strong></button></li>`).join('')}</ol></section>
+        <section class="card"><p>Question ${sel.i + 1}, ${KIND[q.kind].toLowerCase()}</p><h2 class="qh">${esc(q.text)}</h2>${bars(q)}${missed.length ? `<div><strong>Who missed it</strong><p>${esc(names(few.map((r) => r.name)))}${few.length < missed.length ? ` and ${missed.length - few.length} more` : ''}</p>${missed.length > 5 ? link('allnames', T.allNames ? 'See fewer' : `See all ${missed.length}`) : ''}</div>` : '<p>Nobody missed it.</p>'}${q.note ? `<div><strong>Your note</strong><p>${esc(q.note)}</p></div>` : ''}<span class="sp"></span>${btn('showclass', 'Show the class')}<p class="soft">Shows the question and the bars, with no names.</p></section></div>`);
+    },
+    one() {
+      const s = students(), i = s.findIndex((r) => r.id === T.who), r = s[i];
+      if (!r) return VIEW.student();
+      return shell(`<div class="between">${link('student', 'Back to all students')}<div class="row">${btn('one', 'Previous', '', i ? `data-id="${s[i - 1].id}"` : 'disabled')}${btn('one', 'Next student', '', i < s.length - 1 ? `data-id="${s[i + 1].id}"` : 'disabled')}</div></div><div class="between"><h1 tabindex="-1" class="sr-only">${esc(r.name)}</h1><input class="in who" id="who-${r.id}" data-k="rename" data-id="${r.id}" value="${esc(r.name)}" maxlength="80" aria-label="Student’s name" autocomplete="off"><span class="score" id="score"><strong>${score(r)} of ${total()}</strong>, ${percent(r)}%</span></div>
+        <div class="scroll"><table class="t"><thead><tr><th scope="col">Question</th><th scope="col">Answer</th><th scope="col">Right answer</th><th scope="col">Points</th></tr></thead><tbody>${Q.questions.map((q, j) => { const m = mark(q, r), a = esc(said(q, r)) || 'No answer'; return `<tr><th scope="row">${j + 1}. ${esc(oneLine(q.text))}</th><td>${m.state === 'right' ? a : `<span class="chip ${m.state === 'wait' ? 'q' : 'c'}">${a}</span>`}</td><td>${esc(rightAnswer(q))}</td><td><div class="row nw"><input class="in w64" type="number" min="0" step="0.5" id="pt-${q.id}" data-k="give" data-id="${q.id}" value="${m.got}" aria-label="Points for question ${j + 1}">of ${q.points}</div></td></tr>`; }).join('')}</tbody></table></div><div class="between"><p>Change the points if you want to give credit.</p><div class="row">${btn('dropstudent', 'Remove these answers', '', `data-id="${r.id}"`)}${btn('printone', `Print for ${esc(oneLine(r.name).split(' ')[0])}`, 'btn-primary')}</div></div>`);
+    },
+    csv() {
+      const c = T.csv, box = (k, l) => `<label class="ck"><input type="checkbox" id="v-${k}" data-k="csv" data-id="${k}" ${c[k] ? 'checked' : ''}>${l}</label>`, rows = gradeRows();
+      return shell(`${h1('Download for your gradebook')}<p>A CSV file opens in Excel and Google Sheets, and most gradebooks can take one in.</p><div class="wide even"><section class="card"><h2>What to include</h2>${box('names', 'Last name and first name')}${box('score', 'Score')}${box('percent', 'Percent')}${box('each', 'Points for each question')}${box('wrote', 'What each student wrote')}</section><section class="card gap"><div><label class="f" for="v-col">Name of the score column</label><input class="in" id="v-col" data-k="csvcol" value="${esc(c.col)}" maxlength="120" autocomplete="off"></div><fieldset><legend>Put students in order by</legend><label class="ck"><input type="radio" name="by" id="by-last" data-k="csvby" value="last" ${c.by === 'last' ? 'checked' : ''}>Last name</label><label class="ck"><input type="radio" name="by" id="by-first" data-k="csvby" value="first" ${c.by === 'first' ? 'checked' : ''}>First name</label></fieldset></section></div><h2>What the file looks like</h2><div class="scroll" id="csvlook">${look(rows)}</div>${waiting() ? waitNote(waiting()) : ''}<div class="between">${btn('student', 'Back')}${btn('docsv', 'Download the CSV', 'btn-primary', rows[0].length ? '' : 'disabled')}</div>`);
+    },
+  };
+  /* The list of imported questions. It has its own function so it can be redrawn while a question is being fixed. */
+  const foundTable = () => `<div class="scroll"><table class="t"><thead><tr><th scope="col">Question</th><th scope="col">Kind</th><th scope="col">Right answer</th><th scope="col">Add it</th><th scope="col">Fix</th></tr></thead><tbody>${T.found.map((x, i) => { const p = problem(x.q); return `<tr><th scope="row">${esc(oneLine(x.q.text)) || '(no words)'}</th><td>${KIND[x.q.kind]}</td><td>${p ? `<span class="chip c">${p}</span>` : esc(rightAnswer(x.q))}</td><td><input type="checkbox" id="use-${i}" data-k="use" data-i="${i}" ${x.use && !p ? 'checked' : ''} ${p ? 'disabled' : ''} aria-label="Add question ${i + 1}"></td><td>${link('fix', T.fix === x.q.id ? 'Close' : p ? 'Fix it' : 'Edit', `data-id="${x.q.id}" id="fix-${i}" aria-label="${p ? 'Fix' : 'Edit'} question ${i + 1}"`)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const addFound = () => { const n = T.found.filter((x) => x.use && !problem(x.q)).length; return btn('addfound', `Add ${plural(n, 'question')}`, 'btn-primary', n ? '' : 'disabled'); };
+  const look = (rows) => (rows[0].length ? `<table class="t"><thead><tr>${rows[0].map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1, 4).map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="note">Pick at least one thing to include.</p>');
+  const typedCount = () => { const n = T.typed.trim() ? FILES.readTyped(T.typed).length : 0; return n ? ` (${n} found)` : ''; };
+  const waitNote = (n) => `<p class="note w"><strong>${plural(n, 'short answer')} still ${n === 1 ? 'needs' : 'need'} you.</strong> No points are given for ${n === 1 ? 'it' : 'them'} until you decide. ${link('short', 'Check short answers')}</p>`;
+  const subtabs = (on) => `<h1 tabindex="-1" class="sr-only">Results</h1><div class="between"><div class="sub">${[['student', 'By student'], ['question', 'By question']].map(([k, l]) => `<button type="button" data-act="${k}" id="sub-${k}" ${k === on ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</div><div class="row">${btn('addmore', 'Add answers')}${btn('csv', 'Download for gradebook', 'btn-primary')}</div></div>`;
+  const nothing = () => shell(`${h1('No results yet')}<p>When your students send back their answers, add them here.</p><div class="row">${btn('addmore', 'Add answers', 'btn-primary')}</div>`);
+  const hardest = () => Q.questions.map((q, i) => ({ q, i, right: Q.students.filter((r) => mark(q, r).state === 'right').length })).sort((a, b) => a.right - b.right || a.i - b.i);
+  /* How many students picked each answer. Typed answers show as right, or not yet. */
+  function bars(q) {
+    const n = Q.students.length || 1, rows = [], none = Q.students.filter((r) => mark(q, r).state === 'none' && !said(q, r)).length;
+    if (q.choices) q.choices.forEach((c) => rows.push([c.text, Q.students.filter((r) => [].concat(r.answers[q.id] || []).includes(c.id)).length, c.right]));
+    else if (q.kind === 'tf') ['true', 'false'].forEach((v) => rows.push([v === 'true' ? 'True' : 'False', Q.students.filter((r) => r.answers[q.id] === v).length, q.right === v]));
+    else { const st = Q.students.map((r) => mark(q, r).state), wait = st.filter((x) => x === 'wait').length; rows.push(['Right', st.filter((x) => x === 'right').length, true], ['Not right', st.filter((x) => x === 'wrong' || x === 'part').length, false]); if (wait) rows.push(['Not checked', wait, false]); }
+    if (none) rows.push(['Blank', none, false]);
+    return `<dl class="bars">${rows.map(([l, c, ok]) => `<dt class="${ok ? 'ok' : ''}">${esc(l)}</dt><dd><span class="track"><i class="${ok ? 'ok' : ''}" style="width: ${c / n * 100}%"></i></span><b>${c}${ok && l !== 'Right' ? ' (right)' : ''}</b></dd>`).join('')}</dl>`;
+  }
+
+  /* ---------------- MAKING FILES ---------------- */
+  /* Boxes with a comma, a quote or a new line need quotes around them. A box that
+     starts with = + - or @ could run as a formula, so it gets a ' in front. */
+  const cell = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(s) && Number.isNaN(Number(s))) s = "'" + s; return /[",\n\r;]/.test(s) || s !== s.trim() ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = (rows) => '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+  function gradeRows() {
+    const c = T.csv, s = Q.students.slice().sort(c.by === 'first' ? (a, b) => a.name.localeCompare(b.name) : byLast);
+    const on = (list) => list.filter((x) => x[0]).map((x) => x[1]);
+    return [on([[c.names, 'Last name'], [c.names, 'First name'], [c.score, oneLine(c.col) || 'Score'], [c.percent, 'Percent']]).concat(c.each ? Q.questions.map((q, i) => `Q${i + 1} points`) : [], c.wrote ? Q.questions.map((q, i) => `Q${i + 1} answer`) : [])]
+      .concat(s.map((r) => on([[c.names, split(r.name)[0]], [c.names, split(r.name)[1]], [c.score, score(r)], [c.percent, percent(r)]]).concat(c.each ? Q.questions.map((q) => mark(q, r).got) : [], c.wrote ? Q.questions.map((q) => said(q, r)) : [])));
+  }
+  function questionRows(list) {
+    const most = Math.max(4, ...list.map((q) => (q.choices || []).length));
+    return [['Kind', 'Question', 'Points', 'Right answer', ...Array.from({ length: most }, (_, i) => 'Choice ' + LETTER[i]), 'Unit', 'Note']].concat(list.map((q) => {
+      const right = q.choices ? q.choices.map((c, i) => (c.right ? LETTER[i] : '')).filter(Boolean).join('; ') : q.kind === 'short' ? q.accept.join('; ') : q.kind === 'number' ? rightAnswer({ ...q, unit: '' }) : rightAnswer(q);
+      return [KIND[q.kind], q.text, q.points, right, ...Array.from({ length: most }, (_, i) => (q.choices && q.choices[i] ? q.choices[i].text : '')), q.unit || '', q.note];
+    }));
+  }
+  const typedOut = (list) => list.map((q) => [q.text.replace(/\n\s*\n/g, '\n').trim(), ...(q.choices ? q.choices.map((c, i) => `${c.right ? '*' : ''}${LETTER[i]}. ${oneLine(c.text)}`) : [`Answer: ${rightAnswer(q)}`]), ...(q.kind === 'multi' && q.choices.filter((c) => c.right).length < 2 ? ['Kind: Multiple select'] : q.kind === 'short' && FILES.readTyped(`x\nAnswer: ${rightAnswer(q)}`)[0].kind !== 'short' ? ['Kind: Short answer'] : []), ...(q.points === 1 ? [] : [`Points: ${q.points}`]), ...(q.note ? [`Note: ${oneLine(q.note)}`] : [])].join('\r\n')).join('\r\n\r\n') + '\r\n';
+  const HOW = 'Write quiz questions as plain text, in this pattern:\n\nLeave a blank line between questions.\nFor multiple choice, put each choice on its own line as A. B. C. and put a star right before the letter of every right answer.\nFor other questions, write Answer: and the right answer on the next line.\nFor short answers, put a comma between answers that all count.\nFor a number that can be in a range, write Answer: 2.4 to 2.6\nTo give more than one point, add a line like Points: 2\n\nExample:\n\nWhere is most of Earth’s water found?\nA. Rivers\n*B. Oceans\nC. Glaciers\n\nClouds are made of water vapor.\nAnswer: False\n\nWhat gives the water cycle its energy?\nAnswer: the sun, sunlight';
+
+  /* What students get: the questions, with everything about the right answers left out. */
+  const forStudents = () => ({
+    app: 'Quiz Maker', kind: 'student', version: 1, id: Q.id, title: title(), directions: Q.directions.trim(), turnIn: Q.turnIn.trim(), show: Q.show, mixQuestions: Q.mixQuestions, mixAnswers: Q.mixAnswers,
+    lock: Q.keys ? Q.keys.lock : null,
+    questions: Q.questions.map((q) => ({ id: q.id, kind: q.kind, text: q.text.trim(), points: q.points, picture: q.picture, ...(q.unit ? { unit: q.unit } : {}), ...(q.choices ? { choices: q.choices.filter((c) => c.text.trim()).map((c) => ({ id: c.id, text: c.text.trim() })) } : {}) })),
+  });
+  /* The student quiz is a whole web page in one file: this page's own styles and
+     student code, plus the questions. */
+  function studentFile() {
+    const end = '</scr' + 'ipt>', lock = $('meta[http-equiv="Content-Security-Policy"]'), icon = $('link[rel="icon"]');
+    const data = JSON.stringify(forStudents()).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, ' ');
+    return new Blob([`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n${lock.outerHTML}\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(title())}</title>\n${icon ? icon.outerHTML : ''}\n<style>${$('#css-base').textContent}</style>\n</head>\n<body>\n<div id="app"><p style="padding: 24px; font-size: 1.25rem">If nothing happens, open this file in a web browser like Chrome, Edge or Safari. You can also go to teachapps.org/quiz-maker.html and open it there.</p></div>\n<script type="application/json" id="quiz-data">`, data, `${end}\n<script>${$('#js-shared').textContent}${end}\n<script>${$('#js-student').textContent}${end}\n<script>\nQM.student(document.getElementById('app'), JSON.parse(document.getElementById('quiz-data').textContent));\n${end}\n</body>\n</html>\n`], { type: 'text/html' });
+  }
+  /* A student can open the teacher's file from the first screen, for devices that won't open it alone. */
+  function studentData(text) {
+    const m = /^\s*</.test(text) && text.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/);
+    if (!m) return null;
+    let d; try { d = JSON.parse(m[1]); } catch (e) { return null; }
+    if (!d || d.app !== 'Quiz Maker' || d.kind !== 'student') return null;
+    const q = FILES.cleanQuiz(d);
+    if (!q.questions.length || q.id !== d.id) return null;
+    return { ...q, title: q.title || 'Quiz', lock: d.lock && typeof d.lock === 'object' ? d.lock : null };
+  }
+
+  /* ---------------- PRINTING ---------------- */
+  const paperBox = (on, round) => `<i class="bx ${round ? 'o' : ''} ${on ? 'on' : ''}"></i>`;
+  function sheet(key) {
+    return `<div class="sh"><h1>${esc(title())}</h1>${key ? '<b>Answer key</b>' : ''}</div>${key ? '' : `<div class="nd"><span>Name</span><i></i><span>Date</span><i class="d"></i></div>${Q.directions ? `<p>${esc(Q.directions.replace(/\s*You can go back and change answers\.?/, ''))}</p>` : ''}`}<ol class="qs">${Q.questions.map((q, i) => {
+      const opts = q.choices ? q.choices.filter((c) => c.text.trim()) : q.kind === 'tf' ? [{ text: 'True', right: q.right === 'true' }, { text: 'False', right: q.right === 'false' }] : null;
+      return `<li><div class="qq"><b>${i + 1}.</b><b class="qt">${esc(q.text)}${q.kind === 'multi' ? ' <span>Mark all that fit.</span>' : ''}</b><span>${plural(q.points, 'point')}</span></div>${q.picture ? `<img src="${esc(q.picture.src)}" alt="">` : ''}${opts ? `<div class="op">${opts.map((c) => `<span class="${key && c.right ? 'on' : ''}">${paperBox(key && c.right, q.kind !== 'multi')}${esc(c.text)}</span>`).join('')}</div>` : key ? `<p class="ka">${esc(rightAnswer(q))}</p>` : `<div class="ln"><i class="${q.kind === 'number' ? 'sm' : ''}"></i>${q.kind === 'number' ? esc(q.unit) : ''}</div>`}</li>`;
+    }).join('')}</ol><p class="ft">${plural(Q.questions.length, 'question')}, ${plural(total(), 'point')}</p>`;
+  }
+  const oneSheet = (r) => `<div class="sh"><h1>${esc(title())}</h1><b>${score(r)} of ${total()}</b></div><p><b>${esc(r.name)}</b></p><table><thead><tr><th>Question</th><th>Your answer</th><th>Right answer</th><th>Points</th></tr></thead><tbody>${Q.questions.map((q, i) => `<tr><td>${i + 1}. ${esc(oneLine(q.text))}</td><td>${esc(said(q, r)) || 'No answer'}</td><td>${esc(rightAnswer(q))}</td><td>${mark(q, r).got} of ${q.points}</td></tr>`).join('')}</tbody></table>`;
+  const allSheet = () => `<div class="sh"><h1>${esc(title())}</h1><b>${plural(Q.students.length, 'student')}</b></div><table><thead><tr><th>Student</th>${Q.questions.map((q, i) => `<th class="c">${i + 1}</th>`).join('')}<th>Score</th><th>Percent</th></tr></thead><tbody>${students().map((r) => `<tr><td>${esc(r.name)}</td>${Q.questions.map((q) => `<td class="c">${mark(q, r).got}</td>`).join('')}<td>${score(r)} of ${total()}</td><td>${percent(r)}%</td></tr>`).join('')}</tbody></table>`;
+  async function print(html, name) {
+    let p = $('#print'); if (!p) { p = document.createElement('div'); p.id = 'print'; document.body.appendChild(p); }
+    p.innerHTML = html; await Promise.all($$('img', p).map((i) => i.decode().catch(() => 0)));
+    const was = document.title; document.title = fileName(name); window.print(); document.title = was;
+  }
+
+  /* ---------------- PUTTING STUDENTS IN ---------------- */
+  const sameName = (a, b) => plain(a) === plain(b);
+  /* Adds one student, and makes a note when the teacher should take a look. */
+  function addStudent(r, extra) {
+    const again = Q.students.findIndex((x) => x.id === r.id);
+    if (again >= 0) { return 'again'; }
+    const twin = Q.students.find((x) => sameName(x.name, r.name));
+    Q.students.push(r);
+    const last = split(r.name)[0].replace(/[^\p{L}]/gu, '');
+    if (twin) { const gap = Math.abs(new Date(r.when) - new Date(twin.when)), min = Math.round(gap / 60000); T.issues.push({ id: uid(), kind: 'same', name: r.name, rid: r.id, old: twin.id, what: `Two with this name${gap >= 0 ? `, ${min < 60 ? plural(min, 'minute') : min < 2880 ? plural(Math.round(min / 60), 'hour') : plural(Math.round(min / 1440), 'day')} apart` : ''}` }); }
+    else if (last.length < 2) T.issues.push({ id: uid(), kind: 'name', name: r.name, rid: r.id, what: last ? 'The last name is only one letter' : 'There’s only one name' });
+    if (extra) T.issues.push({ id: uid(), kind: 'ok', name: r.name, rid: r.id, what: extra });
+    return 'added';
+  }
+  async function takeIn(list) {
+    let read = 0, again = 0;
+    for (const { text, label } of list) {
+      const got = await FILES.readAnswers(text, Q);
+      if (got.student) { if (addStudent(got.student, got.unsealed ? 'This file isn’t sealed, so it could have been changed' : '') === 'again') again++; else read++; }
+      else { read++; T.issues.push({ id: uid(), kind: got.problem, name: got.name || label, what: got.what }); }
+    }
+    T.read = (T.read || 0) + read; changed(); render();
+    if (again) toast(`${plural(again, 'file was', 'files were')} already here, so nothing changed.`);
+  }
+  async function takeFiles(files) {
+    const list = [];
+    for (const f of files) { if (/^\./.test(f.name)) continue; try { list.push({ text: await FILES.readText(f), label: f.name }); } catch (e) { T.issues.push({ id: uid(), kind: 'bad', name: f.name, what: e.message }); } }
+    if (list.length || files.length) await takeIn(list);
+  }
+
+  /* ---------------- 8. BUTTONS AND TYPING ---------------- */
+  function render(top) {
+    const el = document.activeElement, id = el && app.contains(el) ? el.id : '', pos = id && 'selectionStart' in el ? (() => { try { return [el.selectionStart, el.selectionEnd]; } catch (e) { return null; } })() : null, y = scrollY, qs = $('.qlist', app), qy = qs ? qs.scrollTop : 0;
+    const side = $$('.scroll', app).map((x) => x.scrollLeft);
+    app.className = 'teacher'; app.innerHTML = VIEW[T.at](); document.title = `${title()} · Quiz Maker`;
+    if (top) { scrollTo(0, 0); const h = $('h1', app); if (h) h.focus({ preventScroll: true }); }
+    else {
+      scrollTo(0, y); const l = $('.qlist', app); if (l) l.scrollTop = qy; $$('.scroll', app).forEach((x, i) => { x.scrollLeft = side[i] || 0; });
+      const n = id && document.getElementById(id); if (n) { n.focus({ preventScroll: true }); if (pos && pos[0] !== null) try { n.setSelectionRange(pos[0], pos[1]); } catch (e) { /* not a text box */ } }
+    }
+    const cur = $('.qlist [aria-current]', app); if (cur && top) cur.scrollIntoView({ block: 'nearest' });
+  }
+  function go(at) {
+    if (at === 'student' && !Q.students.length) at = 'add';
+    if (at === 'add' && T.at !== 'add' && T.at !== 'paper' && T.at !== 'short') T.read = 0;
+    if (at === 'csv' && !T.csv) T.csv = { names: true, score: true, percent: true, each: false, wrote: false, col: title(), by: 'last' };
+    toast(''); T.at = at; render(true);
+  }
+  const issue = (b) => T.issues.find((x) => x.id === b.dataset.id);
+  const clear = (x) => { T.issues = T.issues.filter((y) => y !== x); };
+  const removeStudent = (id) => { Q.students = Q.students.filter((r) => r.id !== id); T.issues = T.issues.filter((x) => x.rid !== id && x.old !== id); };
+  function showFound(list, from) {
+    if (!list.length) { toast('We couldn’t find any questions in that.'); return; }
+    T.found = list.map((q) => ({ q: { ...q, id: uid() }, use: true })); T.from = from;
+    const bad = T.found.find((x) => problem(x.q)); T.fix = bad ? bad.q.id : ''; go('check');
+  }
+  const cur = () => Q.questions.findIndex((q) => q.id === T.sel);
+  const savePaper = () => {
+    const p = T.paper; if (!oneLine(p.name)) { toast('Type the student’s name first.'); $('#pname').focus(); return false; }
+    addStudent({ id: uid(), name: oneLine(p.name), when: new Date().toISOString(), how: 'paper', answers: p.answers, points: {} }); T.read = (T.read || 0) + 1; T.paper = { name: '', answers: {} }; changed(); return true;
+  };
+  async function openFile() {
+    const [f] = await FILES.chooseFiles('.json,.html,.htm'); if (!f) return;
+    try {
+      const text = await FILES.readText(f);
+      const s = studentData(text); if (s) { QM.student(app, s); return; }
+      const quiz = FILES.readQuizFile(text);
+      const kept = (await drafts.list()).find((d) => d.id === quiz.id);
+      if (kept && kept.quiz !== JSON.stringify(quiz) && !confirm('This browser has its own copy of this quiz. Replace it with the file you chose?')) { openQuiz(FILES.cleanQuiz(JSON.parse(kept.quiz))); return; }
+      openQuiz(quiz, quiz.students.length ? 'student' : 'edit');
+    } catch (e) { toast(e.message); }
+  }
+
+  const ACT = {
+    home, open: openFile, new: () => openQuiz(newQuiz({})), newimport: () => openQuiz(newQuiz({}), 'import'),
+    draft: async (b) => { const d = (await drafts.list()).find((x) => x.id === b.dataset.id); if (d) { const q = FILES.cleanQuiz(JSON.parse(d.quiz)); openQuiz(q, q.students.length ? 'student' : 'edit'); } },
+    undraft: async (b) => { if (confirm(`Remove ${b.dataset.name} from this browser? Files you saved are not touched.`)) { await drafts.drop(b.dataset.id); home(); } },
+    sample: async (b) => {
+      const s = SAMPLES[+b.dataset.i], q = newQuiz({ title: s.title }); q.questions = FILES.readTyped(s.text);
+      if (s.picture) try { const img = new Image(); img.src = 'data:image/svg+xml,' + encodeURIComponent(GAUGE); await img.decode(); q.questions[s.picture[0]].picture = { ...FILES.drawSmaller(img, 900, 600), alt: s.picture[1] }; } catch (e) { q.questions.splice(s.picture[0], 1); }
+      openQuiz(q);
+    },
+    tab: (b) => go(b.dataset.to),
+    savequiz: () => { flush(); download(JSON.stringify({ app: 'Quiz Maker', kind: 'quiz', version: 1, ...Q, title: title() }), `${fileName(title())}, quiz.json`, 'application/json'); toast('Saved to your downloads. This file has the right answers, so keep it to yourself.'); },
+    sel: (b) => { T.sel = b.dataset.id; go('edit'); },
+    add: () => { const i = cur(), q = blank(i >= 0 ? Q.questions[i].kind : 'choice'); Q.questions.splice(i + 1, 0, q); T.sel = q.id; changed(); go('edit'); $('#text-' + q.id).focus(); },
+    up: () => move(-1), down: () => move(1),
+    dup: () => { const i = cur(), q = FILES.cleanQuestion(JSON.parse(JSON.stringify(Q.questions[i]))); q.id = uid(); if (q.choices) q.choices.forEach((c) => { c.id = uid(); }); Q.questions.splice(i + 1, 0, q); T.sel = q.id; changed(); render(true); },
+    del: () => { const i = cur(), q = Q.questions[i]; if ((oneLine(q.text) || q.picture) && !confirm(`Delete question ${i + 1}?`)) return; Q.questions.splice(i, 1); if (!Q.questions.length) Q.questions.push(blank()); T.sel = Q.questions[Math.min(i, Q.questions.length - 1)].id; changed(); render(true); },
+    addchoice: (b) => { const q = find(b.dataset.q), c = { id: uid(), text: '', right: false }; q.choices.push(c); changed(); render(); $('#c-' + c.id).focus(); },
+    delchoice: (b) => { const q = find(b.dataset.q); q.choices = q.choices.filter((c) => c.id !== b.dataset.c); changed(); render(); },
+    addpic: async (b) => { const [f] = await FILES.chooseFiles('image/*'); if (!f) return; const q = find(b.dataset.q); try { const p = await FILES.readPicture(f); if (q.picture) p.alt = q.picture.alt; q.picture = p; changed(); render(); const a = $('#alt-' + q.id); if (a) a.focus(); } catch (e) { toast(e.message); } },
+    delpic: (b) => { find(b.dataset.q).picture = null; changed(); render(); },
+    edit: () => go('edit'), give: () => go('give'), import: () => go('import'),
+    /* Bringing questions in. Each one asks for a file, reads it, and shows what was found. */
+    impfile: async () => { const [f] = await FILES.chooseFiles('.json'); if (!f) return; try { showFound(FILES.readQuizFile(await FILES.readText(f)).questions, 'file'); } catch (e) { toast(e.message); } },
+    impcsv: async () => { const [f] = await FILES.chooseFiles('.csv,.tsv,.txt'); if (!f) return; try { showFound(FILES.readCsv(await FILES.readText(f)), 'csv'); } catch (e) { toast(e.message); } },
+    imptext: () => { if (!(T.typed || '').trim()) { toast('Paste some questions first.'); $('#typed').focus(); return; } showFound(FILES.readTyped(T.typed), 'text'); },
+    topaste: () => { $('#typed').focus(); $('#typed').scrollIntoView({ block: 'center' }); },
+    copyhow: async () => { toast(await QM.copy(HOW) ? 'Copied. You can paste them to a coworker or an AI chat.' : 'This browser wouldn’t copy. Select the directions and copy them yourself.'); },
+    blankcsv: () => download(csv([['Kind', 'Question', 'Points', 'Right answer', 'Choice A', 'Choice B', 'Choice C', 'Choice D', 'Unit', 'Note'], ['Multiple choice', 'Where is most of Earth’s water found?', 1, 'B', 'Rivers', 'Oceans', 'Glaciers', '', '', 'Change or delete these examples'], ['Multiple select', 'Which of these are precipitation?', 2, 'A; B', 'Rain', 'Snow', 'Wind', '', '', ''], ['True or false', 'Clouds are made of water vapor.', 1, 'False', '', '', '', '', '', ''], ['Short answer', 'What gives the water cycle its energy?', 1, 'the sun; sunlight', '', '', '', '', '', ''], ['Number', 'How many inches are in a foot?', 1, '12', '', '', '', '', 'inches', '']]), 'Quiz questions, blank.csv', 'text/csv'),
+    fix: (b) => { T.fix = T.fix === b.dataset.id ? '' : b.dataset.id; render(); const c = $('#fixing'); if (c) c.scrollIntoView({ block: 'nearest' }); },
+    addfound: () => { const add = T.found.filter((x) => x.use && !problem(x.q)).map((x) => x.q); if (Q.questions.length === 1 && !oneLine(Q.questions[0].text) && !Q.questions[0].picture) Q.questions = []; Q.questions.push(...add); T.sel = add[0].id; T.found = null; T.typed = ''; changed(); go('edit'); toast(`Added ${plural(add.length, 'question')}.`); },
+    export: () => { T.skip = new Set(); T.as = T.as || 'json'; go('export'); },
+    skipall: () => { T.skip = new Set(T.skip.size < Q.questions.length ? Q.questions.map((q) => q.id) : []); render(); },
+    doexport: () => {
+      const list = Q.questions.filter((q) => !T.skip.has(q.id)), name = `${fileName(title())}, questions`;
+      if (T.as === 'json') download(JSON.stringify({ app: 'Quiz Maker', kind: 'questions', version: 1, title: title(), questions: list }), name + '.json', 'application/json');
+      if (T.as === 'csv') download(csv(questionRows(list)), name + '.csv', 'text/csv');
+      if (T.as === 'txt') download(typedOut(list), name + '.txt', 'text/plain');
+    },
+    dlstudent: () => { flush(); download(studentFile(), fileName(title()) + '.html', 'text/html'); toast('Saved to your downloads. Share that file with your class, and save your quiz too.'); },
+    printquiz: () => print(sheet(false), title()), printkey: () => print(sheet(true), `${title()}, answer key`), printall: () => print(allSheet(), `${title()}, results`), printone: () => { const r = Q.students.find((x) => x.id === T.who); print(oneSheet(r), `${r.name}, ${title()}`); },
+    try: () => { QM.student(app, forStudents(), { exit: () => go('give') }); },
+    addmore: () => go('add'),
+    addfiles: async () => takeFiles(await FILES.chooseFiles('.json,application/json', true)),
+    addfolder: async () => { const all = await FILES.chooseFiles('', true, true), f = all.filter((x) => /\.json$/i.test(x.name)); if (all.length && !f.length) toast('There are no answers files in that folder.'); else takeFiles(f); },
+    showpaste: () => { T.pasting = !T.pasting; render(); const p = $('#pasted'); if (p) p.focus(); },
+    addpasted: () => { const c = QM.fromCodes(T.pasted || ''); if (!c.length) { toast('We couldn’t find any answers in that. Paste the whole message, from the first bracket to the last.'); return; } T.pasted = ''; T.pasting = false; takeIn(c.map((text, i) => ({ text, label: `Pasted answers ${i + 1}` }))); },
+    fixname: (b) => { const x = issue(b), n = oneLine($('#nm-' + x.id).value); if (!n) return; Q.students.find((r) => r.id === x.rid).name = n; clear(x); changed(); render(); },
+    newer: (b) => { const x = issue(b), two = Q.students.filter((r) => r.id === x.rid || r.id === x.old).sort((p, q) => (q.when > p.when ? 1 : -1)); clear(x); if (two[1]) removeStudent(two[1].id); changed(); render(); },
+    both: (b) => { const x = issue(b), r = Q.students.find((s) => s.id === x.rid); let n = 2; while (Q.students.some((s) => sameName(s.name, `${x.name} (${n}`))) n++; if (r) r.name = `${x.name} (${n})`; clear(x); changed(); render(); toast(`The second one is now ${r ? r.name : ''}.`); },
+    unissue: (b) => { clear(issue(b)); render(); }, dropone: (b) => { removeStudent(issue(b).rid); changed(); render(); },
+    paper: () => { T.paper = T.paper || { name: '', answers: {} }; go('paper'); $('#pname').focus(); },
+    papersave: () => { if (savePaper()) go('add'); }, papermore: () => { if (savePaper()) { render(true); $('#pname').focus(); toast('Saved. Ready for the next one.'); } },
+    short: () => { const i = shorts().findIndex((q) => groups(q).some((g) => g.on === null)); T.shortAt = Math.max(0, i); go('short'); }, shortnext: () => { T.shortAt++; go('short'); }, shortback: () => { T.shortAt--; go('short'); },
+    decide: (b) => { const q = shorts()[T.shortAt], g = groups(q)[+b.dataset.i]; (Q.decided[q.id] = Q.decided[q.id] || Object.create(null))[g.key] = b.dataset.v === 'true'; changed(); render(); },
+    always: (b) => { const q = shorts()[T.shortAt], g = groups(q)[+b.dataset.i]; q.accept.push(g.text); changed(); render(); toast(`“${g.text}” now counts as right.`); },
+    student: () => go('student'), question: () => go('question'), one: (b) => { T.who = b.dataset.id; go('one'); }, csv: () => go('csv'),
+    order: () => { T.inOrder = !T.inOrder; render(); }, qsel: (b) => { T.qsel = b.dataset.id; T.allNames = false; render(); }, allnames: () => { T.allNames = !T.allNames; render(); },
+    dropstudent: (b) => { const r = Q.students.find((x) => x.id === b.dataset.id); if (confirm(`Remove ${r.name}’s answers from this quiz?`)) { removeStudent(r.id); changed(); go('student'); } },
+    docsv: () => download(csv(gradeRows()), `${fileName(title())}, scores.csv`, 'text/csv'),
+    showclass: () => {
+      const q = Q.questions.find((x) => x.id === T.qsel) || (T.inOrder ? Q.questions[0] : hardest()[0].q), d = document.createElement('dialog'); d.className = 'class-view'; d.setAttribute('aria-label', 'Question for the class');
+      d.innerHTML = `<div class="between"><p>Question ${Q.questions.indexOf(q) + 1}</p><button type="button" class="btn">Close</button></div><h2>${esc(q.text)}</h2>${q.picture ? `<img src="${esc(q.picture.src)}" alt="${esc(q.picture.alt)}">` : ''}${bars(q)}`;
+      document.body.appendChild(d); $('button', d).onclick = () => d.close(); d.onclose = () => d.remove(); d.showModal();
+    },
+  };
+  function move(by) { const i = cur(), j = i + by; if (j < 0 || j >= Q.questions.length) return; [Q.questions[i], Q.questions[j]] = [Q.questions[j], Q.questions[i]]; changed(); render(); }
+  app.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && !app.classList.contains('student') && ACT[b.dataset.act]) ACT[b.dataset.act](b); });
+
+  /* Changing the kind of a question keeps the words, and the answers when they still fit. */
+  function setKind(q, kind) {
+    const c = FILES.cleanQuestion({ ...q, kind }); if (c.choices && !c.choices.length) c.choices = blank().choices;
+    if (kind === 'choice' && c.choices.filter((x) => x.right).length > 1) c.choices.forEach((x) => { x.right = false; });
+    ['choices', 'right', 'accept', 'low', 'high', 'unit', 'partial'].forEach((k) => delete q[k]); Object.assign(q, c);
+  }
+  /* Typing updates the quiz right away. The page is redrawn only when something on it has to change. */
+  const EDIT = {
+    text: (q, t) => { q.text = t.value; }, note: (q, t) => { q.note = t.value; }, alt: (q, t) => { q.picture.alt = t.value; }, low: (q, t) => { q.low = t.value; }, high: (q, t) => { q.high = t.value; }, unit: (q, t) => { q.unit = t.value; },
+    points: (q, t) => { const n = parseFloat(t.value); if (n >= 0 && n <= 1000) q.points = n; }, accept: (q, t) => { q.accept = t.value.split(',').map(oneLine).filter(Boolean); },
+    ctext: (q, t) => { q.choices.find((c) => c.id === t.dataset.c).text = t.value; }, right: (q, t) => { q.right = t.value; }, partial: (q, t) => { q.partial = !!t.value; },
+    mark: (q, t) => { q.choices.forEach((c) => { if (c.id === t.dataset.c) c.right = t.checked; else if (q.kind === 'choice') c.right = false; }); return true; }, kind: (q, t) => { setKind(q, t.value); return true; },
+  };
+  app.addEventListener('input', (e) => {
+    const t = e.target, k = t.dataset.k, g = t.dataset.g; if (app.classList.contains('student') || !Q) return;
+    if (g) { Q[g] = t.type === 'checkbox' ? t.checked : t.value; changed(); if (g === 'title') { $('#cn').textContent = title(); document.title = `${title()} · Quiz Maker`; } return; }
+    if (t.dataset.q && EDIT[k]) {
+      const q = find(t.dataset.q), redo = EDIT[k](q, t); changed();
+      if (redo) render(); else if (T.at === 'check') { $('#foundt').innerHTML = foundTable(); $('#addf').innerHTML = addFound(); } else { const i = Q.questions.indexOf(q), s = $('#s-' + q.id); if (s) { s.innerHTML = sideItem(q, i); $('#qp').textContent = plural(total(), 'point'); } }
+      return;
+    }
+    if (k === 'typed') { T.typed = t.value; $('#typedn').textContent = typedCount(); }
+    if (k === 'pasted') T.pasted = t.value;
+    if (k === 'use') { T.found[+t.dataset.i].use = t.checked; render(); }
+    if (k === 'skip') { if (t.checked) T.skip.delete(t.dataset.id); else T.skip.add(t.dataset.id); render(); }
+    if (k === 'as') T.as = t.value;
+    if (k === 'pname') T.paper.name = t.value;
+    if (k === 'paper') T.paper.answers[t.dataset.id] = t.type === 'checkbox' ? $$('input:checked', t.closest('.picks2')).map((x) => x.value) : t.value;
+    if (k === 'rename' && oneLine(t.value)) { Q.students.find((r) => r.id === t.dataset.id).name = oneLine(t.value); changed(); }
+    if (k === 'give') { const r = Q.students.find((x) => x.id === T.who), n = parseFloat(t.value); if (n >= 0) r.points[t.dataset.id] = n; else delete r.points[t.dataset.id]; changed(); $('#score').innerHTML = `<strong>${score(r)} of ${total()}</strong>, ${percent(r)}%`; }
+    if (k === 'csv') { T.csv[t.dataset.id] = t.checked; render(); }
+    if (k === 'csvby') { T.csv.by = t.value; render(); }
+    if (k === 'csvcol') { T.csv.col = t.value; $('#csvlook').innerHTML = look(gradeRows()); }
+  });
+
+
+  /* Dropping files. A browser normally opens a dropped file in place of the page,
+     so we stop that everywhere, and take the files in on the Add answers screen. */
+  addEventListener('dragover', (e) => { e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) { const d = $('#drop'); if (d) d.classList.remove('over'); } });
+  addEventListener('drop', (e) => { e.preventDefault(); const d = $('#drop'); if (d) { d.classList.remove('over'); takeFiles([...e.dataTransfer.files]); } });
+
+  home();
+})();
+</script>
+</body>
+</html>
