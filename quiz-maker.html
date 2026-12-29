@@ -106,7 +106,7 @@ svg, img { flex: none; } [hidden] { display: none !important; }
 .home-link { display: inline-flex; border-radius: 10px; } .logo { width: 32px; height: 32px; padding: 6px; border-radius: 9px; background: #1C2730; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
 .logo i:nth-child(1) { background: #7FA6F0; border-radius: 3px 3px 3px 1.5px; } .logo i:nth-child(2) { background: #5FC49A; border-radius: 50%; } .logo i:nth-child(3) { background: #E2AB4C; border-radius: 3px; } .logo i:nth-child(4) { background: #EEF2F1; border-radius: 3px 1.5px 3px 3px; }
 .bar { min-height: 64px; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; background: var(--surface); border-bottom: 1px solid var(--line); } .bar .vr { width: 1px; height: 24px; background: var(--line); }
-.nm { padding: 4px 0; border: 0; background: none; color: var(--ink); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 12px; } .cn { max-width: 260px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm { padding: 4px 0; border: 0; background: none; color: var(--ink); font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 12px; } .main > div > .btn { text-decoration: none; } .bar h1.nm { font-size: 1.125rem; } .cn { max-width: 260px; color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs { display: flex; } .tabs button { height: 64px; padding: 3px 12px 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 0.9375rem; font-weight: 500; white-space: nowrap; } .tabs [aria-current] { border-color: var(--app); color: var(--app-dark); font-weight: 700; }
 .priv { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; } .priv svg { color: var(--app); }
 .main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 32px 32px; display: flex; flex-direction: column; gap: 18px; } .main h1 { font-size: 1.625rem; }
@@ -509,7 +509,7 @@ const FILES = (() => {
     try { data = JSON.parse(text); }
     catch (e) { return null; }                                   // not JSON at all
     if (!data || typeof data !== 'object') return null;          // JSON, but not a quiz
-    if (data.app !== 'Quiz Maker') return null;                  // someone else's file
+    if (!['quiz', 'questions', 'answers'].includes(data.kind)) return null;   // not one of the files this app makes
     return data;
   }
   function readQuizFile(text) {
@@ -702,6 +702,7 @@ const FILES = (() => {
     const data = parse(text);
     if (!data) return { problem: 'bad', what: 'This isn’t an answers file' };
     if (data.kind !== 'answers') return { problem: 'bad', what: 'This is a quiz file. Open it from the first screen.' };
+    if (typeof data.quiz !== 'string') return { problem: 'bad', what: 'This file doesn’t say which quiz it goes with' };
     if (data.quiz !== quiz.id) return { problem: 'quiz', name: oneLine(str(data.name, 80)), what: `Answers for a different quiz${data.title ? ', ' + str(data.title, 120) : ''}` };
     if (data.sealed) {
       if (!quiz.keys) return { problem: 'locked', what: 'This file is sealed, and this quiz has no key. Open the quiz file you saved when you gave the quiz.' };
@@ -710,6 +711,7 @@ const FILES = (() => {
       catch (e) { return { problem: 'locked', what: 'This file won’t open. It may have been changed or damaged.' }; }
     }
     if (quiz.keys) return { student: cleanStudent(data), unsealed: true };
+    if (!data.answers || typeof data.answers !== 'object') return { problem: 'bad', what: 'There are no answers in this file' };
     return { student: cleanStudent(data) };
   }
 
